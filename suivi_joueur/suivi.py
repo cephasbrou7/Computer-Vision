@@ -10,6 +10,9 @@ from trackers import BoTSORTTracker, ByteTrackTracker
 
 from . import video
 from .config import Suivi
+from .geometrie import part_commune
+
+PART_RACCORD = 0.5  # part de la plus petite boîte contenue dans l'autre, entre la fin d'une piste et sa suite
 
 
 def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.ndarray:
@@ -29,6 +32,39 @@ def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.nd
             if piste >= 0:  # -1 : piste pas encore confirmée
                 lignes.append((numero, *boite, confiance, piste))
     return np.array(lignes, dtype=np.float64).reshape(-1, 7)
+
+
+def raccorder(pistes: np.ndarray, trou_max: int) -> np.ndarray:
+    """Réunit une piste qui s'arrête et une piste qui naît peu après au même endroit.
+
+    Cela arrive quand un joueur est à moitié caché : sa boîte change de taille et le
+    suivi lui donne un nouveau numéro. Sa position suffit alors à le reconnaître,
+    même s'il est vu de dos après avoir été vu de face.
+    """
+    if len(pistes) == 0:
+        return pistes
+    numeros = np.unique(pistes[:, 6])
+    premieres = np.array([pistes[np.argmax(pistes[:, 6] == n)] for n in numeros])
+    dernieres = np.array([pistes[pistes[:, 6] == n][-1] for n in numeros])
+    candidats = []
+    for fin in dernieres:
+        attente = premieres[:, 0] - fin[0]
+        proches = premieres[(attente > 0) & (attente <= trou_max)]
+        for debut, score in zip(proches, part_commune(fin[1:5], proches[:, 1:5])):
+            if score >= PART_RACCORD:
+                candidats.append((-score, fin[6], debut[6]))
+
+    suite_de: dict[float, float] = {}  # nouvelle piste -> piste qu'elle prolonge
+    for _, ancienne, nouvelle in sorted(candidats):
+        if nouvelle not in suite_de and ancienne not in suite_de.values():
+            suite_de[nouvelle] = ancienne
+    raccordees = pistes.copy()
+    # Une suite commence toujours après la piste qu'elle prolonge : l'ordre du temps suffit.
+    for nouvelle in premieres[np.argsort(premieres[:, 0]), 6]:
+        if nouvelle in suite_de:
+            suite_de[nouvelle] = suite_de.get(suite_de[nouvelle], suite_de[nouvelle])
+            raccordees[pistes[:, 6] == nouvelle, 6] = suite_de[nouvelle]
+    return raccordees
 
 
 def _creer(reglages: Suivi, ips: float):

@@ -5,10 +5,11 @@ import csv
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, video
+from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, suivi, video
 from suivi_joueur.__main__ import executer
+from suivi_joueur.bandeau import Bandeaux
 from suivi_joueur.cible import Etat, Position
-from suivi_joueur.etiquette import Etiquette, boites_lissees
+from suivi_joueur.etiquette import Etiquette, boites_lissees, images_douteuses
 from suivi_joueur.silhouette import Silhouette
 
 
@@ -286,3 +287,50 @@ def test_cadre_elargi_quand_le_joueur_est_perdu():
     hauteurs = rendu.cadres(positions, video.InfosVideo(1280, 720, 25.0), config.Rendu())[:, 3]
     assert hauteurs[20] == pytest.approx(320)   # zoom sur le joueur
     assert hauteurs[250] == pytest.approx(720)  # plan large
+
+
+def test_raccord_au_meme_endroit():
+    pistes = np.array(piste(1, range(10)) + piste(5, range(12, 20)) + piste(7, range(22, 30)) + piste(8, range(30), x=400.0), dtype=float)
+    raccordees = suivi.raccorder(pistes, 5)
+    assert set(raccordees[raccordees[:, 1] < 390, 6]) == {1}  # trois morceaux, un seul joueur
+    assert set(raccordees[raccordees[:, 1] >= 390, 6]) == {8}
+
+
+def test_pas_de_raccord_trop_tard_ou_trop_loin():
+    tard = np.array(piste(1, range(10), vitesse=0) + piste(2, range(30, 40), vitesse=0), dtype=float)
+    loin = np.array(piste(1, range(10)) + piste(2, range(12, 20), x=300.0), dtype=float)
+    assert len(np.unique(suivi.raccorder(tard, 5)[:, 6])) == 2
+    assert len(np.unique(suivi.raccorder(loin, 5)[:, 6])) == 2
+
+
+def test_doute_affiche_sans_clignoter():
+    etats = [Etat.SUIVI] * 20 + [Etat.DOUTE] + [Etat.SUIVI] * 12 + [Etat.MASQUE] + [Etat.SUIVI] * 20
+    douteuses = images_douteuses([Position(i, etat) for i, etat in enumerate(etats)], ips=25)
+    assert not douteuses[9] and douteuses[10:44].all() and not douteuses[44]
+
+
+def test_bandeaux_au_debut_et_a_la_fin():
+    positions = [Position(i, Etat.SUIVI, boite=(0, 0, 10, 20)) for i in range(250)]
+    joueur = config.Joueur(nom="Élodie", numero=10, equipe="Équipe blanche", coin="bas_droite")
+    bandeaux = Bandeaux(joueur, positions, 25, 1280, 720)
+
+    def pose(rang):
+        vue = np.zeros((720, 1280, 3), np.uint8)
+        bandeaux.poser(vue, rang)
+        return vue
+
+    assert pose(40)[560:680, 640:1240].any() and not pose(40)[:, :640].any()
+    assert not pose(125).any()
+    assert pose(249)[560:680].max() == 255  # bilan encore entier sur la dernière image
+
+
+def test_bandeau_trop_long_reste_dans_l_image():
+    positions = [Position(i, Etat.PERDU) for i in range(100)]
+    joueur = config.Joueur(nom="Un nom vraiment très long " * 5, numero=10)
+    assert Bandeaux(joueur, positions, 25, 1280, 720)._debut.largeur <= 1200
+
+
+def test_raccord_d_un_joueur_a_moitie_cache():
+    # Cas réel du rugby : la boîte passe de 23 à 44 pixels de large en deux images.
+    pistes = np.array([(0, 701, 372, 724, 402, 0.3, 1), (2, 709, 368, 754, 421, 0.5, 43)], dtype=float)
+    assert set(suivi.raccorder(pistes, 30)[:, 6]) == {1}

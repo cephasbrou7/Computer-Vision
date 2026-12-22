@@ -26,6 +26,7 @@ class Detection:
 class Suivi:
     methode: str = "botsort"
     memoire_s: float = 2.0
+    raccord_s: float = 1.0           # attente maximale entre deux morceaux d'une piste au même endroit
     confiance_forte: float = 0.5     # au-dessus, une détection est associée en premier
     confiance_nouvelle: float = 0.5  # au-dessus, une détection peut créer une piste
 
@@ -52,7 +53,23 @@ class Rendu:
     lissage_s: float = 0.6
     assombrissement: float = 0.55
     silhouette: bool = True  # False : simple halo autour du joueur, sans calcul de contour
-    etiquette: str | None = None  # texte affiché au-dessus du joueur, avec un cercle à ses pieds
+
+
+@dataclass
+class Joueur:
+    """Informations affichées dans la vidéo. Une information inconnue reste vide."""
+
+    nom: str = ""
+    numero: int | str = ""
+    equipe: str = ""
+    poste: str = ""
+    competition: str = ""
+    coin: str = "bas_gauche"  # ou bas_droite : place du bandeau au début et à la fin
+
+    @property
+    def etiquette(self) -> str:
+        """Texte court affiché au-dessus du joueur."""
+        return self.nom or (f"N° {self.numero}" if self.numero != "" else "")
 
 
 @dataclass
@@ -65,6 +82,7 @@ class Config:
     contour: Contour = field(default_factory=Contour)
     arbitre: Arbitre = field(default_factory=Arbitre)
     rendu: Rendu = field(default_factory=Rendu)
+    joueur: Joueur = field(default_factory=Joueur)
 
 
 def _section(classe, valeurs: dict | None, nom: str):
@@ -77,7 +95,8 @@ def _section(classe, valeurs: dict | None, nom: str):
 
 def charger(chemin: str | Path) -> Config:
     brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
-    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "contour": Contour, "arbitre": Arbitre, "rendu": Rendu}
+    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "contour": Contour, "arbitre": Arbitre, "rendu": Rendu,
+                "joueur": Joueur}
     for nom, classe in sections.items():
         brut[nom] = _section(classe, brut.get(nom), nom)
     for cle in ("video", "sortie"):
@@ -86,6 +105,8 @@ def charger(chemin: str | Path) -> Config:
         brut[cle] = Path(brut[cle])
     config = _section(Config, brut, "configuration")
     config.cible.point = tuple(config.cible.point)
+    if config.joueur.coin not in ("bas_gauche", "bas_droite"):
+        raise ValueError(f"Coin inconnu : {config.joueur.coin} (choix : bas_gauche, bas_droite)")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:
         raise ValueError("La largeur et la hauteur du rendu doivent être paires (codec H.264)")
     return config

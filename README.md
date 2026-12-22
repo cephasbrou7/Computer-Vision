@@ -2,7 +2,7 @@
 
 À partir d'une vidéo de match et d'un clic sur un joueur, le programme suit ce joueur et produit :
 
-- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri ;
+- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, un bandeau de présentation et un bilan du suivi ;
 - `journal.csv` : son état et sa position à chaque image.
 
 **État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
@@ -45,7 +45,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le texte de l'étiquette se règle avec `rendu.etiquette`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Fonctionnement
 
@@ -60,7 +60,8 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
-| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds |
+| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds. Signale les moments à vérifier |
+| Bandeau | `bandeau.py` | Présente le joueur au début et donne le temps suivi à la fin |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
 
 ### Comment le contour évite les échanges
@@ -145,4 +146,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

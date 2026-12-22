@@ -20,7 +20,7 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
     print(f"Détection : {time.perf_counter() - debut:.1f} s")
     debut = time.perf_counter()
-    pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
+    pistes = suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi), _raccord_max(reglages))
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
 
@@ -48,7 +48,13 @@ def _verifier_contacts(
     print(f"Contour : {time.perf_counter() - debut:.1f} s")
     if np.array_equal(corrigees, pistes):
         return pistes, identites
+    # Une correction peut révéler une nouvelle coupure : raccorder encore.
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages))
     return corrigees, _identites(reglages, corrigees)
+
+
+def _raccord_max(reglages: config.Config) -> int:
+    return round(reglages.suivi.raccord_s * video.infos(reglages.video).ips)
 
 
 def _trou_max(reglages: config.Config) -> int:
@@ -92,7 +98,7 @@ def lancer(reglages: config.Config) -> None:
     else:
         images = ((image, None) for image in video.lire(reglages.video))
     rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
-                 reglages.rendu, boites_voisines(pistes, positions))
+                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
