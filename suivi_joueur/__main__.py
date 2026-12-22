@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, rendu, silhouette, suivi, video
+from .etiquette import boites_voisines
 
 
 def _pistes(reglages: config.Config) -> np.ndarray:
@@ -76,7 +77,8 @@ def lancer(reglages: config.Config) -> None:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
-    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4", reglages.rendu)
+    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
+                 reglages.rendu, boites_voisines(pistes, positions))
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))

@@ -1,0 +1,14 @@
+# Exemple : extrait de scampion/handball_video_sequences (Hugging Face)
+# Tous les réglages possibles sont expliqués dans configs/football.yaml.
+video: donnees/handball/video.mp4
+sortie: sorties/handball
+
+cible:
+  image: 0
+  point: [0, 0]
+
+suivi:
+  confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
+
+rendu:
+  etiquette: Joueur 1

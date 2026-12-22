@@ -257,3 +257,12 @@ def test_boites_lissees_sans_glisser_pendant_une_absence():
     lissees = boites_lissees(positions, 3)
     assert lissees[6] is None
     assert lissees[4][0] == pytest.approx(0) and lissees[8][0] == pytest.approx(500)
+
+
+def test_etiquette_se_releve_pour_ne_pas_cacher_un_autre_joueur():
+    etiquette = Etiquette("Joueur 1", 720)
+    boite = np.array([300, 300, 340, 400])
+    assert etiquette.hauteur_libre(boite, np.zeros((0, 4))) == 0
+    voisin = np.array([[310, 240, 350, 290]])
+    levee = etiquette.hauteur_libre(boite, voisin)
+    assert boite[1] - etiquette.ecart - levee <= 240  # le bandeau passe au-dessus du voisin

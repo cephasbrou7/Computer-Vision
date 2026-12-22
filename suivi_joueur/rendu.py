@@ -44,15 +44,21 @@ def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) 
 
 def rendre(
     images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
-    infos: video.InfosVideo, sortie: Path, reglages: Rendu,
+    infos: video.InfosVideo, sortie: Path, reglages: Rendu, voisines: list[np.ndarray] | None = None,
 ) -> None:
-    """Écrit la vidéo isolée. `images` associe à chaque image la silhouette du joueur, ou None."""
+    """Écrit la vidéo isolée.
+
+    `images` associe à chaque image la silhouette du joueur, ou None. `voisines` donne
+    les boîtes des autres joueurs, pour que l'étiquette ne les cache pas.
+    """
     dimensions = (reglages.largeur, reglages.hauteur)
     cadrage = cadres(positions, infos, reglages)
     etiquette = Etiquette(reglages.etiquette, reglages.hauteur) if reglages.etiquette else None
     boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6)
+    levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips) if etiquette and voisines else np.zeros(len(boites))
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
-        for (image, silhouette), position, boite, (x, y, largeur, _) in zip(images, positions, boites, cadrage):
+        for (image, silhouette), position, boite, levee, (x, y, largeur, _) in zip(
+                images, positions, boites, levees, cadrage):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -65,8 +71,21 @@ def rendre(
             vue = _assombrir(vue, lumiere, reglages.assombrissement)
             if etiquette and boite is not None:
                 joueur = lumiere if silhouette is not None else np.zeros_like(lumiere)
-                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, joueur)
+                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, joueur, levee)
             ecrivain.ecrire(vue)
+
+
+def _levees(
+    etiquette: Etiquette, boites: list[np.ndarray | None], voisines: list[np.ndarray],
+    cadrage: np.ndarray, reglages: Rendu, ips: float,
+) -> np.ndarray:
+    """Hauteur ajoutée à l'étiquette à chaque image, lissée pour qu'elle glisse au lieu de sauter."""
+    levees = np.zeros(len(boites))
+    for rang, (boite, autres, (x, y, largeur, _)) in enumerate(zip(boites, voisines, cadrage)):
+        if boite is not None:
+            origine, echelle = np.array([x, y, x, y]), reglages.largeur / largeur
+            levees[rang] = etiquette.hauteur_libre((boite - origine) * echelle, (autres - origine) * echelle)
+    return lisser(levees, reglages.lissage_s * ips / 3)
 
 
 def _lumiere_silhouette(
