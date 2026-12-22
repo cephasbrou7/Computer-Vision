@@ -32,10 +32,12 @@ def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) 
     sigma = reglages.lissage_s * infos.ips / 2
     centre_x, centre_y = lisser(centre_x, sigma), lisser(centre_y, sigma)
     # La taille varie avec la posture : un lissage plus fort évite un zoom nerveux.
-    hauteur = lisser(taille, 3 * sigma) * reglages.zoom
-
     rapport = reglages.largeur / reglages.hauteur
-    hauteur = np.minimum(hauteur, min(infos.hauteur, infos.largeur / rapport))
+    plan_large = min(infos.hauteur, infos.largeur / rapport)
+    hauteur = np.minimum(taille * reglages.zoom, plan_large)
+    # Joueur perdu : le cadre s'élargit au lieu de rester zoomé sur un endroit vide.
+    hauteur[[p.boite is None for p in positions]] = plan_large
+    hauteur = lisser(hauteur, 3 * sigma)
     largeur = hauteur * rapport
     x = np.clip(centre_x - largeur / 2, 0, infos.largeur - largeur)
     y = np.clip(centre_y - hauteur / 2, 0, infos.hauteur - hauteur)

@@ -278,3 +278,11 @@ def test_contour_suit_seulement_les_voisins_les_plus_proches():
     foule = np.array([ligne for n in range(9) for ligne in piste(n, range(20), x=100.0 + 8 * n)], dtype=float)
     _, _, joueurs = contacts._preparer(foule, contacts.Episode(5, 8, (0, 1)))
     assert joueurs == [0, 1, 2, 3, 4]
+
+
+def test_cadre_elargi_quand_le_joueur_est_perdu():
+    positions = [Position(i, Etat.SUIVI, boite=(600, 300, 640, 380)) for i in range(100)]
+    positions += [Position(i, Etat.PERDU) for i in range(100, 300)]
+    hauteurs = rendu.cadres(positions, video.InfosVideo(1280, 720, 25.0), config.Rendu())[:, 3]
+    assert hauteurs[20] == pytest.approx(320)   # zoom sur le joueur
+    assert hauteurs[250] == pytest.approx(720)  # plan large
