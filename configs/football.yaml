@@ -17,6 +17,11 @@ suivi:
   methode: botsort    # botsort (compense la caméra) ou bytetrack (référence)
   memoire_s: 2.0      # durée pendant laquelle une piste perdue peut être reprise
 
+arbitre:
+  actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
+  ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
+  ecart: 0.03         # avance exigée sur le deuxième candidat
+
 rendu:
   largeur: 1280
   hauteur: 720

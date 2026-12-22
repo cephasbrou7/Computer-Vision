@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import cible, config, detection, evaluation, journal, rendu, suivi, video
+from . import apparence, arbitre, cible, config, detection, evaluation, journal, rendu, suivi, video
 
 
 def _pistes(reglages: config.Config) -> np.ndarray:
@@ -21,6 +21,21 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
+
+
+def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
+    if not reglages.arbitre.actif:
+        return {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
+    debut = time.perf_counter()
+    empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz")
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre)
+    print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
+          f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
+    return identites
+
+
+def _trou_max(reglages: config.Config) -> int:
+    return round(reglages.suivi.memoire_s * video.infos(reglages.video).ips)
 
 
 def _nb_images(reglages: config.Config) -> int:
@@ -48,19 +63,22 @@ def apercu(reglages: config.Config) -> None:
 def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
     piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    positions = cible.trajectoire(pistes, piste, _nb_images(reglages))
+    du_joueur = arbitre.memes_pistes(_identites(reglages, pistes), piste)
+    positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
     rendu.rendre(reglages.video, positions, reglages.sortie / "joueur_isole.mp4", reglages.rendu)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
-    print(f"Piste {piste} : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
+    print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
     print(f"Résultats dans {reglages.sortie}")
 
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:
     pistes = _pistes(reglages)
-    resultats = evaluation.evaluer_tous(pistes, evaluation.lire_annotations(annotations), _nb_images(reglages))
+    resultats = evaluation.evaluer_tous(
+        pistes, _identites(reglages, pistes), evaluation.lire_annotations(annotations),
+        _nb_images(reglages), _trou_max(reglages))
     print("joueur  bien suivi  avant sortie du champ  transferts")
     for r in resultats:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")

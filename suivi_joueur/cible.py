@@ -1,9 +1,4 @@
-"""Modules 1 et 4 : désignation du joueur, puis état du joueur à chaque image.
-
-Cette première version fait confiance au numéro de piste donné par le suivi.
-L'arbitre d'identité (étape 2) remplacera `trajectoire` sans changer le format
-de sortie : il ajoutera les états DOUTE et REACQUIS.
-"""
+"""Modules 1 et 4c : désignation du joueur, puis état du joueur à chaque image."""
 
 from __future__ import annotations
 
@@ -12,14 +7,19 @@ from enum import Enum
 
 import numpy as np
 
-TOLERANCE = 0.5  # distance acceptée entre le clic et le joueur, en hauteurs de joueur
+from .geometrie import iou
+
+TOLERANCE = 0.25  # distance acceptée entre le clic et le joueur, en hauteurs de joueur
 DELAI = 5  # une piste n'est confirmée qu'après quelques images : on la cherche jusque-là
+CONTACT = 0.3  # IoU avec un autre joueur à partir duquel l'identité est incertaine
 
 
 class Etat(str, Enum):
-    SUIVI = "SUIVI"    # le joueur est vu
-    MASQUE = "MASQUE"  # il disparaît brièvement, puis sa piste reprend : boîte interpolée
-    PERDU = "PERDU"    # aucune position fiable
+    SUIVI = "SUIVI"        # le joueur est vu
+    DOUTE = "DOUTE"        # il est vu, mais un autre joueur le chevauche
+    MASQUE = "MASQUE"      # il disparaît brièvement : sa boîte est interpolée
+    PERDU = "PERDU"        # aucune position fiable
+    REACQUIS = "REACQUIS"  # première image où l'arbitre le retrouve
 
 
 @dataclass
@@ -32,15 +32,20 @@ class Position:
 
 
 def designer(pistes: np.ndarray, image: int, point: tuple[float, float]) -> int:
-    """Renvoie le numéro de la piste désignée par un clic sur une image."""
-    for numero in range(image, image + DELAI + 1):
-        piste = _piste_proche(pistes[pistes[:, 0] == numero], point)
-        if piste is not None:
-            return piste
+    """Renvoie le numéro de la piste désignée par un clic sur une image.
+
+    On cherche d'abord un joueur sous le clic, y compris juste après : un voisin
+    déjà suivi ne doit pas prendre la place d'un joueur détecté un peu plus tard.
+    """
+    for tolerance in (0.0, TOLERANCE):
+        for numero in range(image, image + DELAI + 1):
+            piste = _piste_proche(pistes[pistes[:, 0] == numero], point, tolerance)
+            if piste is not None:
+                return piste
     raise ValueError(f"Aucun joueur près du point ({point[0]:g}, {point[1]:g}) sur l'image {image}")
 
 
-def _piste_proche(presentes: np.ndarray, point: tuple[float, float]) -> int | None:
+def _piste_proche(presentes: np.ndarray, point: tuple[float, float], tolerance: float) -> int | None:
     if len(presentes) == 0:
         return None
     x, y = point
@@ -48,28 +53,45 @@ def _piste_proche(presentes: np.ndarray, point: tuple[float, float]) -> int | No
     ecart = np.hypot(np.maximum(np.maximum(x1 - x, x - x2), 0), np.maximum(np.maximum(y1 - y, y - y2), 0))
     au_centre = np.hypot((x1 + x2) / 2 - x, (y1 + y2) / 2 - y)
     choix = np.lexsort((au_centre, ecart))[0]  # boîte la plus proche, puis centre le plus proche
-    if ecart[choix] > TOLERANCE * (y2 - y1)[choix]:
+    if ecart[choix] > tolerance * (y2 - y1)[choix]:
         return None
     return int(presentes[choix, 6])
 
 
-def trajectoire(pistes: np.ndarray, piste: int, nb_images: int) -> list[Position]:
-    """Donne une position par image pour la piste choisie."""
-    lignes = pistes[pistes[:, 6] == piste]
-    vues = {int(ligne[0]): ligne for ligne in lignes}
-    if not vues:
-        raise ValueError(f"Piste inconnue : {piste}")
-    reperes = np.array(sorted(vues))
-    boites = np.array([vues[i][1:5] for i in reperes])
+def trajectoire(pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_max: int) -> list[Position]:
+    """Donne une position par image, à partir de toutes les pistes attribuées au joueur.
 
-    positions = []
-    for image in range(nb_images):
-        if image in vues:
-            ligne = vues[image]
-            positions.append(Position(image, Etat.SUIVI, piste, tuple(map(float, ligne[1:5])), float(ligne[5])))
-        elif reperes[0] < image < reperes[-1]:
-            boite = tuple(float(np.interp(image, reperes, boites[:, c])) for c in range(4))
-            positions.append(Position(image, Etat.MASQUE, piste, boite))
-        else:
-            positions.append(Position(image, Etat.PERDU))
+    Une absence d'au plus `trou_max` images est interpolée ; au-delà, le joueur est perdu.
+    """
+    lignes = pistes[np.isin(pistes[:, 6], du_joueur)]
+    if len(lignes) == 0:
+        raise ValueError(f"Pistes inconnues : {du_joueur}")
+    # Deux pistes du joueur peuvent se croiser sur quelques images : garder la plus sûre.
+    vues = {int(ligne[0]): ligne for ligne in lignes[np.argsort(lignes[:, 5])]}
+
+    positions = [Position(image, Etat.PERDU) for image in range(nb_images)]
+    precedente = None
+    for image in sorted(vues):
+        ligne = vues[image]
+        etat = Etat.DOUTE if _au_contact(ligne, pistes) else Etat.SUIVI
+        if precedente is not None:
+            if image - precedente - 1 <= trou_max:
+                _interpoler(positions, vues[precedente], ligne)
+            if ligne[6] != vues[precedente][6]:
+                etat = Etat.REACQUIS
+        positions[image] = Position(image, etat, int(ligne[6]), tuple(map(float, ligne[1:5])), float(ligne[5]))
+        precedente = image
     return positions
+
+
+def _au_contact(ligne: np.ndarray, pistes: np.ndarray) -> bool:
+    autres = pistes[(pistes[:, 0] == ligne[0]) & (pistes[:, 6] != ligne[6])]
+    return len(autres) > 0 and iou(ligne[1:5], autres[:, 1:5]).max() >= CONTACT
+
+
+def _interpoler(positions: list[Position], avant: np.ndarray, apres: np.ndarray) -> None:
+    debut, fin = int(avant[0]), int(apres[0])
+    for image in range(debut + 1, fin):
+        part = (image - debut) / (fin - debut)
+        boite = (1 - part) * avant[1:5] + part * apres[1:5]
+        positions[image] = Position(image, Etat.MASQUE, int(avant[6]), tuple(map(float, boite)))

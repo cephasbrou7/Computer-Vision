@@ -7,7 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .arbitre import memes_pistes
 from .cible import Position, designer, trajectoire
+from .geometrie import iou
 
 IOU_MINIMUM = 0.5
 
@@ -36,15 +38,6 @@ def lire_annotations(chemin: Path) -> np.ndarray:
     brut = np.loadtxt(chemin, delimiter=",", ndmin=2)
     image, joueur, x, y, largeur, hauteur = brut[:, :6].T
     return np.stack([image - 1, x, y, x + largeur, y + hauteur, joueur], axis=1)
-
-
-def iou(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
-    coin1 = np.maximum(boite[:2], boites[:, :2])
-    coin2 = np.minimum(boite[2:], boites[:, 2:])
-    commun = np.prod(np.clip(coin2 - coin1, 0, None), axis=1)
-    aire = np.prod(boite[2:] - boite[:2])
-    aires = np.prod(boites[:, 2:] - boites[:, :2], axis=1)
-    return commun / (aire + aires - commun)
 
 
 def mesurer(positions: list[Position], annotations: np.ndarray, joueur: int) -> Resultat:
@@ -80,14 +73,16 @@ def _premiere_sortie(annotations: np.ndarray, joueur: int) -> tuple[int, int]:
     return int(images[nombre - 1]), nombre
 
 
-def evaluer_tous(pistes: np.ndarray, annotations: np.ndarray, nb_images: int) -> list[Resultat]:
+def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
+                 nb_images: int, trou_max: int) -> list[Resultat]:
     """Simule un clic au centre de chaque joueur visible sur la première image."""
     resultats = []
     for ligne in annotations[annotations[:, 0] == 0]:
         joueur = int(ligne[5])
         centre = ((ligne[1] + ligne[3]) / 2, (ligne[2] + ligne[4]) / 2)
         try:
-            positions = trajectoire(pistes, designer(pistes, 0, centre), nb_images)
+            du_joueur = memes_pistes(identites, designer(pistes, 0, centre))
+            positions = trajectoire(pistes, du_joueur, nb_images, trou_max)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:
             total = int((annotations[:, 5] == joueur).sum())
