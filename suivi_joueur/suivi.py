@@ -11,8 +11,6 @@ from trackers import BoTSORTTracker, ByteTrackTracker
 from . import video
 from .config import Suivi
 
-SEUIL_SUR = 0.5  # au-dessus, une détection peut créer une piste
-
 
 def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.ndarray:
     """Renvoie un tableau (n, 7) : image, x1, y1, x2, y2, confiance, numéro de piste."""
@@ -37,8 +35,8 @@ def _creer(reglages: Suivi, ips: float):
     communs = {
         "lost_track_buffer": round(reglages.memoire_s * 30),  # la bibliothèque compte à 30 images/s
         "frame_rate": ips,
-        "track_activation_threshold": SEUIL_SUR,
-        "high_conf_det_threshold": SEUIL_SUR,
+        "track_activation_threshold": reglages.confiance_nouvelle,
+        "high_conf_det_threshold": reglages.confiance_forte,
     }
     if reglages.methode == "botsort":
         return BoTSORTTracker(**communs)

@@ -1,16 +1,18 @@
-"""Ligne de commande : python -m suivi_joueur {apercu,lancer,evaluer} configuration.yaml"""
+"""Ligne de commande : python -m suivi_joueur {apercu,lancer,evaluer} configuration.yaml [autre.yaml ...]"""
 
 from __future__ import annotations
 
 import argparse
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, rendu, silhouette, suivi, video
+from .etiquette import boites_voisines
 
 
 def _pistes(reglages: config.Config) -> np.ndarray:
@@ -20,10 +22,6 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     debut = time.perf_counter()
     pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
-    if reglages.contour.actif:
-        debut = time.perf_counter()
-        pistes = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz")
-        print(f"Contour : {time.perf_counter() - debut:.1f} s")
     return pistes
 
 
@@ -36,6 +34,21 @@ def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
     print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
           f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
     return identites
+
+
+def _verifier_contacts(
+    reglages: config.Config, pistes: np.ndarray, identites: dict[int, int], choisies: list[int],
+) -> tuple[np.ndarray, dict[int, int]]:
+    """Vérifie par le contour les contacts des joueurs choisis, puis refait les identités."""
+    if not reglages.contour.actif:
+        return pistes, identites
+    debut = time.perf_counter()
+    cibles = {p for piste in choisies for p in arbitre.memes_pistes(identites, piste)}
+    corrigees = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz", cibles)
+    print(f"Contour : {time.perf_counter() - debut:.1f} s")
+    if np.array_equal(corrigees, pistes):
+        return pistes, identites
+    return corrigees, _identites(reglages, corrigees)
 
 
 def _trou_max(reglages: config.Config) -> int:
@@ -67,7 +80,10 @@ def apercu(reglages: config.Config) -> None:
 def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
     piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    du_joueur = arbitre.memes_pistes(_identites(reglages, pistes), piste)
+    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), [piste])
+    # Une correction a pu changer le numéro sous le clic : le relire.
+    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
+    du_joueur = arbitre.memes_pistes(identites, piste)
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
@@ -75,7 +91,8 @@ def lancer(reglages: config.Config) -> None:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
-    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4", reglages.rendu)
+    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
+                 reglages.rendu, boites_voisines(pistes, positions))
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
@@ -84,9 +101,11 @@ def lancer(reglages: config.Config) -> None:
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:
     pistes = _pistes(reglages)
+    attendus = evaluation.lire_annotations(annotations)
+    pistes, identites = _verifier_contacts(
+        reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
     resultats = evaluation.evaluer_tous(
-        pistes, _identites(reglages, pistes), evaluation.lire_annotations(annotations),
-        _nb_images(reglages), _trou_max(reglages))
+        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages))
     print("joueur  bien suivi  avant sortie du champ  transferts")
     for r in resultats:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")
@@ -101,21 +120,29 @@ def evaluer(reglages: config.Config, annotations: Path) -> None:
 def main() -> None:
     analyseur = argparse.ArgumentParser(prog="suivi_joueur", description=__doc__)
     analyseur.add_argument("commande", choices=["apercu", "lancer", "evaluer"])
-    analyseur.add_argument("configuration", type=Path)
+    analyseur.add_argument("configurations", type=Path, nargs="+")
     analyseur.add_argument("--annotations", type=Path, help="fichier gt.txt, pour « evaluer »")
     arguments = analyseur.parse_args()
-    if arguments.commande == "evaluer" and arguments.annotations is None:
-        analyseur.error("« evaluer » demande --annotations")
-    try:
-        reglages = config.charger(arguments.configuration)
-        if arguments.commande == "apercu":
-            apercu(reglages)
-        elif arguments.commande == "lancer":
-            lancer(reglages)
-        else:
-            evaluer(reglages, arguments.annotations)
-    except (ValueError, FileNotFoundError) as erreur:
-        raise SystemExit(f"Erreur : {erreur}") from erreur
+    if arguments.commande == "evaluer" and (arguments.annotations is None or len(arguments.configurations) > 1):
+        analyseur.error("« evaluer » demande --annotations et une seule configuration")
+    actions = {"apercu": apercu, "lancer": lancer,
+               "evaluer": lambda reglages: evaluer(reglages, arguments.annotations)}
+    echecs = executer(actions[arguments.commande], arguments.configurations)
+    if echecs:
+        raise SystemExit("\n".join(f"Erreur, {chemin} : {erreur}" for chemin, erreur in echecs.items()))
+
+
+def executer(action: Callable[[config.Config], None], configurations: list[Path]) -> dict[Path, Exception]:
+    """Traite les configurations à la suite. Une vidéo manquante n'empêche pas de traiter les autres."""
+    echecs = {}
+    for chemin in configurations:
+        if len(configurations) > 1:
+            print(f"\n=== {chemin.stem} ===", flush=True)
+        try:
+            action(config.charger(chemin))
+        except (ValueError, FileNotFoundError) as erreur:
+            echecs[chemin] = erreur
+    return echecs
 
 
 if __name__ == "__main__":

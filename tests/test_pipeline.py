@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 
 from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, video
+from suivi_joueur.__main__ import executer
 from suivi_joueur.cible import Etat, Position
+from suivi_joueur.etiquette import Etiquette, boites_lissees
 from suivi_joueur.silhouette import Silhouette
 
 
@@ -216,3 +218,71 @@ def test_episodes_contact_et_interruption():
     pistes = np.array(piste(1, [*range(5), *range(10, 15)]) + piste(2, [2, 3], x=105.0), dtype=float)
     trouves = contacts.episodes(pistes, seuil_contact=0.3)
     assert [(e.debut, e.fin, e.joueurs) for e in trouves] == [(2, 3, (1, 2)), (4, 10, (1,))]
+
+
+def test_un_echec_n_arrete_pas_les_autres_sports(tmp_path):
+    faits = []
+    for nom in ("football", "rugby"):
+        (tmp_path / f"{nom}.yaml").write_text(f"video: {nom}.mp4\nsortie: {nom}\n", encoding="utf-8")
+
+    def action(reglages):
+        if reglages.sortie.name == "football":
+            raise FileNotFoundError("Vidéo introuvable")
+        faits.append(reglages.sortie.name)
+
+    echecs = executer(action, [tmp_path / "football.yaml", tmp_path / "rugby.yaml"])
+    assert faits == ["rugby"]
+    assert [chemin.stem for chemin in echecs] == ["football"]
+
+
+def test_etiquette_au_dessus_et_cercle_derriere_le_joueur():
+    vue = np.zeros((360, 640, 3), np.uint8)
+    joueur = np.zeros((360, 640), np.uint8)
+    joueur[150:260, 300:340] = 255
+    Etiquette("N°10", 360).dessiner(vue, np.array([300, 150, 340, 250]), joueur)
+    assert vue[100:150, 250:390].any()                # étiquette au-dessus de la tête
+    assert vue[240:262, 270:300].any()                # cercle visible à côté des pieds
+    assert not vue[160:260, 305:335].any()            # rien ne recouvre le joueur
+
+
+def test_etiquette_entiere_au_bord_de_l_image():
+    vue = np.zeros((360, 640, 3), np.uint8)
+    Etiquette("Joueur 1", 360).dessiner(vue, np.array([0, 2, 20, 90]), np.zeros((360, 640), np.uint8))
+    assert vue[0].any() and vue[:, 0].any()
+
+
+def test_boites_lissees_sans_glisser_pendant_une_absence():
+    boites = [(0, 0, 10, 20)] * 5 + [None] * 3 + [(500, 0, 510, 20)] * 5
+    positions = [Position(i, Etat.SUIVI if b else Etat.PERDU, boite=b) for i, b in enumerate(boites)]
+    lissees = boites_lissees(positions, 3)
+    assert lissees[6] is None
+    assert lissees[4][0] == pytest.approx(0) and lissees[8][0] == pytest.approx(500)
+
+
+def test_etiquette_se_releve_pour_ne_pas_cacher_un_autre_joueur():
+    etiquette = Etiquette("Joueur 1", 720)
+    boite = np.array([300, 300, 340, 400])
+    assert etiquette.hauteur_libre(boite, np.zeros((0, 4))) == 0
+    voisin = np.array([[310, 240, 350, 290]])
+    levee = etiquette.hauteur_libre(boite, voisin)
+    assert boite[1] - etiquette.ecart - levee <= 240  # le bandeau passe au-dessus du voisin
+
+
+def test_contacts_limites_aux_joueurs_choisis():
+    liste = [contacts.Episode(0, 5, (8, 9)), contacts.Episode(10, 15, (1, 2))]
+    assert contacts._suivant(liste, (-1, -1, ()), {1}).joueurs == (1, 2)
+    assert contacts._suivant(liste, (-1, -1, ()), {3}) is None
+
+
+def test_contour_suit_seulement_les_voisins_les_plus_proches():
+    foule = np.array([ligne for n in range(9) for ligne in piste(n, range(20), x=100.0 + 8 * n)], dtype=float)
+    _, _, joueurs = contacts._preparer(foule, contacts.Episode(5, 8, (0, 1)))
+    assert joueurs == [0, 1, 2, 3, 4]
+
+
+def test_cadre_elargi_quand_le_joueur_est_perdu():
+    positions = [Position(i, Etat.SUIVI, boite=(600, 300, 640, 380)) for i in range(100)]
+    positions += [Position(i, Etat.PERDU) for i in range(100, 300)]
+    hauteurs = rendu.cadres(positions, video.InfosVideo(1280, 720, 25.0), config.Rendu())[:, 3]
+    assert hauteurs[20] == pytest.approx(320)   # zoom sur le joueur
+    assert hauteurs[250] == pytest.approx(720)  # plan large

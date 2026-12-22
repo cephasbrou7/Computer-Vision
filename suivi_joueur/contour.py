@@ -16,6 +16,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .calcul import precision_rapide
+
 ADRESSE = "https://dl.fbaipublicfiles.com/segment_anything_2/092824/"
 MODELES = {  # nom : (configuration, poids)
     "tiny": ("configs/sam2.1/sam2.1_hiera_t.yaml", "sam2.1_hiera_tiny.pt"),
@@ -53,7 +55,7 @@ class Contoureur:
         coins = coins_zone(centres, rayon)
         # SAM affiche plusieurs barres de progression par appel : elles sont masquées.
         silence = contextlib.redirect_stderr(io.StringIO())
-        with tempfile.TemporaryDirectory() as dossier, self._torch.inference_mode(), silence:
+        with tempfile.TemporaryDirectory() as dossier, self._torch.inference_mode(), precision_rapide(), silence:
             for rang, (image, coin) in enumerate(zip(images, coins)):
                 cv2.imwrite(f"{dossier}/{rang:05d}.jpg", _decouper(image, coin, rayon))
             etat = self._modele.init_state(dossier, offload_video_to_cpu=True)

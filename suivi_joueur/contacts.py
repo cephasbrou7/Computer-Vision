@@ -24,6 +24,7 @@ DUREE_MAXIMALE = 100 # images ; au-delà, le contour dérive et ne prouve plus r
 FUSION = 15          # images ; deux contacts plus proches forment un seul épisode
 VERDICT = 5          # dernières images utilisées pour conclure
 IOU_VERDICT = 0.5
+VOISINS = 3          # voisins les plus proches suivis en plus : le temps de calcul dépend du nombre de joueurs
 TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
 
 
@@ -34,9 +35,16 @@ class Episode:
     joueurs: tuple[int, ...]
 
 
-def corriger(chemin_video: Path, pistes: np.ndarray, reglages: Contour, cache: Path) -> np.ndarray:
-    """Renvoie les pistes, avec les numéros corrigés après les échanges constatés."""
-    cle = hashlib.sha256(repr((reglages.modele, reglages.contact)).encode() + pistes.tobytes()).hexdigest()
+def corriger(
+    chemin_video: Path, pistes: np.ndarray, reglages: Contour, cache: Path, cibles: set[int],
+) -> np.ndarray:
+    """Renvoie les pistes, avec les numéros corrigés après les échanges constatés.
+
+    Seuls les épisodes qui concernent une piste de `cibles` sont vérifiés : inutile de
+    passer du temps sur les contacts entre spectateurs.
+    """
+    options = repr((reglages.modele, reglages.contact, VOISINS, sorted(cibles)))
+    cle = hashlib.sha256(options.encode() + pistes.tobytes()).hexdigest()
     if cache.is_file():
         with np.load(cache) as contenu:
             if str(contenu["cle"]) == cle:
@@ -48,7 +56,7 @@ def corriger(chemin_video: Path, pistes: np.ndarray, reglages: Contour, cache: P
     dernier = (-1, -1, ())
     corrections = verifies = 0
     # Une correction change les numéros : les épisodes suivants sont donc recalculés.
-    while (episode := _suivant(episodes(resultat, reglages.contact), dernier)) is not None:
+    while (episode := _suivant(episodes(resultat, reglages.contact), dernier, cibles)) is not None:
         dernier = _ordre(episode)
         plan = _preparer(resultat, episode)
         if plan is None:
@@ -91,8 +99,8 @@ def _ordre(episode: Episode) -> tuple:
     return episode.debut, episode.fin, episode.joueurs
 
 
-def _suivant(liste: list[Episode], dernier: tuple) -> Episode | None:
-    return next((e for e in liste if _ordre(e) > dernier), None)
+def _suivant(liste: list[Episode], dernier: tuple, cibles: set[int]) -> Episode | None:
+    return next((e for e in liste if _ordre(e) > dernier and cibles.intersection(e.joueurs)), None)
 
 
 def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]] | None:
@@ -107,13 +115,18 @@ def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]
     if fin - debut + 1 > DUREE_MAXIMALE:
         return None
     # Ajouter les voisins : SAM distingue mieux un joueur quand il connaît ceux d'à côté.
-    joueurs = list(episode.joueurs)
+    proches: list[tuple[float, int]] = []
     for joueur in episode.joueurs:
         x1, y1, x2, y2 = presents[presents[:, 6] == joueur][0, 1:5]
         distance = np.hypot((presents[:, 1] + presents[:, 3] - x1 - x2) / 2,
                             (presents[:, 2] + presents[:, 4] - y1 - y2) / 2)
-        joueurs += presents[distance < 1.5 * (y2 - y1), 6].astype(int).tolist()
-    return debut, fin, sorted(set(joueurs))
+        proches += [(ecart, int(piste)) for ecart, piste in zip(distance, presents[:, 6])
+                    if ecart < 1.5 * (y2 - y1) and piste not in episode.joueurs]
+    joueurs = list(episode.joueurs)
+    for _, voisin in sorted(proches):
+        if voisin not in joueurs and len(joueurs) < len(episode.joueurs) + VOISINS:
+            joueurs.append(voisin)
+    return debut, fin, sorted(joueurs)
 
 
 def _suivre_contours(

@@ -13,6 +13,7 @@ import numpy as np
 import supervision as sv
 
 from . import video
+from .calcul import precision_rapide
 from .geometrie import iou
 
 ENCODEUR = "osnet_x1_0_sportsmot"  # entraîné sur du football, du basketball et du volleyball
@@ -63,11 +64,14 @@ def _encoder(chemin_video: Path, vues: np.ndarray) -> np.ndarray:
     from reid import ReIDModel  # import tardif : lourd, et inutile quand le cache suffit
 
     modele = ReIDModel.from_pretrained(ENCODEUR)
+    # NumPy ne connaît pas bfloat16 : la sortie du réseau est remise en float32.
+    modele._backbone.register_forward_hook(lambda _module, _entree, sortie: sortie.float())
     morceaux = []
     for numero, image in enumerate(video.lire(chemin_video)):
         du_moment = vues[vues[:, 0] == numero]
         if len(du_moment):
-            morceaux.append(modele.extract_embeddings(sv.Detections(xyxy=du_moment[:, 1:5]), image))
+            with precision_rapide():
+                morceaux.append(modele.extract_embeddings(sv.Detections(xyxy=du_moment[:, 1:5]), image))
     vecteurs = np.concatenate(morceaux)
     return vecteurs / np.linalg.norm(vecteurs, axis=1, keepdims=True)
 

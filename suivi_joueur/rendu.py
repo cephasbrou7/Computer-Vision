@@ -11,6 +11,8 @@ import numpy as np
 from . import video
 from .cible import Position
 from .config import Rendu
+from .etiquette import Etiquette, boites_lissees
+from .geometrie import lisser
 from .silhouette import Silhouette
 
 
@@ -28,36 +30,37 @@ def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) 
     taille = np.interp(tous, reperes, boites[:, 3] - boites[:, 1])
 
     sigma = reglages.lissage_s * infos.ips / 2
-    centre_x, centre_y = _lisser(centre_x, sigma), _lisser(centre_y, sigma)
+    centre_x, centre_y = lisser(centre_x, sigma), lisser(centre_y, sigma)
     # La taille varie avec la posture : un lissage plus fort évite un zoom nerveux.
-    hauteur = _lisser(taille, 3 * sigma) * reglages.zoom
-
     rapport = reglages.largeur / reglages.hauteur
-    hauteur = np.minimum(hauteur, min(infos.hauteur, infos.largeur / rapport))
+    plan_large = min(infos.hauteur, infos.largeur / rapport)
+    hauteur = np.minimum(taille * reglages.zoom, plan_large)
+    # Joueur perdu : le cadre s'élargit au lieu de rester zoomé sur un endroit vide.
+    hauteur[[p.boite is None for p in positions]] = plan_large
+    hauteur = lisser(hauteur, 3 * sigma)
     largeur = hauteur * rapport
     x = np.clip(centre_x - largeur / 2, 0, infos.largeur - largeur)
     y = np.clip(centre_y - hauteur / 2, 0, infos.hauteur - hauteur)
     return np.stack([x, y, largeur, hauteur], axis=1)
 
 
-def _lisser(valeurs: np.ndarray, sigma: float) -> np.ndarray:
-    """Moyenne pondérée centrée : pas de retard, car toute la vidéo est connue."""
-    if sigma <= 0:
-        return valeurs
-    rayon = int(np.ceil(3 * sigma))
-    poids = np.exp(-0.5 * (np.arange(-rayon, rayon + 1) / sigma) ** 2)
-    return np.convolve(np.pad(valeurs, rayon, mode="edge"), poids / poids.sum(), mode="valid")
-
-
 def rendre(
     images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
-    infos: video.InfosVideo, sortie: Path, reglages: Rendu,
+    infos: video.InfosVideo, sortie: Path, reglages: Rendu, voisines: list[np.ndarray] | None = None,
 ) -> None:
-    """Écrit la vidéo isolée. `images` associe à chaque image la silhouette du joueur, ou None."""
+    """Écrit la vidéo isolée.
+
+    `images` associe à chaque image la silhouette du joueur, ou None. `voisines` donne
+    les boîtes des autres joueurs, pour que l'étiquette ne les cache pas.
+    """
     dimensions = (reglages.largeur, reglages.hauteur)
     cadrage = cadres(positions, infos, reglages)
+    etiquette = Etiquette(reglages.etiquette, reglages.hauteur) if reglages.etiquette else None
+    boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6)
+    levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips) if etiquette and voisines else np.zeros(len(boites))
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
-        for (image, silhouette), position, (x, y, largeur, _) in zip(images, positions, cadrage):
+        for (image, silhouette), position, boite, levee, (x, y, largeur, _) in zip(
+                images, positions, boites, levees, cadrage):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -67,7 +70,24 @@ def rendre(
                 lumiere = _lumiere_halo((np.array(position.boite) - [x, y, x, y]) * echelle, dimensions)
             else:  # joueur perdu : toute l'image est assombrie
                 lumiere = np.zeros(dimensions[::-1], np.uint8)
-            ecrivain.ecrire(_assombrir(vue, lumiere, reglages.assombrissement))
+            vue = _assombrir(vue, lumiere, reglages.assombrissement)
+            if etiquette and boite is not None:
+                joueur = lumiere if silhouette is not None else np.zeros_like(lumiere)
+                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, joueur, levee)
+            ecrivain.ecrire(vue)
+
+
+def _levees(
+    etiquette: Etiquette, boites: list[np.ndarray | None], voisines: list[np.ndarray],
+    cadrage: np.ndarray, reglages: Rendu, ips: float,
+) -> np.ndarray:
+    """Hauteur ajoutée à l'étiquette à chaque image, lissée pour qu'elle glisse au lieu de sauter."""
+    levees = np.zeros(len(boites))
+    for rang, (boite, autres, (x, y, largeur, _)) in enumerate(zip(boites, voisines, cadrage)):
+        if boite is not None:
+            origine, echelle = np.array([x, y, x, y]), reglages.largeur / largeur
+            levees[rang] = etiquette.hauteur_libre((boite - origine) * echelle, (autres - origine) * echelle)
+    return lisser(levees, reglages.lissage_s * ips / 3)
 
 
 def _lumiere_silhouette(

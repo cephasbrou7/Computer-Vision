@@ -5,9 +5,31 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 2 sur 4 terminée.** La chaîne complète fonctionne sur le football. Elle retrouve un joueur qui sort du champ puis revient, et vérifie les contacts entre joueurs grâce à leur contour. Les trois autres sports et Docker viennent ensuite.
+**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
 
-## Utilisation
+## Utilisation avec Docker
+
+Placez les vidéos aux emplacements indiqués dans `configs/`, puis lancez une seule commande :
+
+```bash
+docker compose up --build
+```
+
+Elle traite les quatre sports à la suite et range chaque vidéo isolée et son journal dans `sorties/<sport>/`. Si une vidéo manque, les autres sont quand même traitées, et l'erreur est affichée à la fin.
+
+Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne sans Internet. Elle utilise le processeur par défaut. Avec une carte NVIDIA, le calcul est bien plus rapide :
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml up --build
+```
+
+Pour choisir le joueur d'un sport :
+
+```bash
+docker compose run --rm suivi apercu configs/rugby.yaml
+```
+
+## Utilisation sans Docker
 
 Il faut Python 3.11 ou plus récent et ffmpeg. Un GPU est conseillé. Sans GPU local, utilisez le notebook [`notebooks/colab_football.ipynb`](notebooks/colab_football.ipynb) dans Google Colab.
 
@@ -23,7 +45,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le texte de l'étiquette se règle avec `rendu.etiquette`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Fonctionnement
 
@@ -38,11 +60,12 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
+| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
 
 ### Comment le contour évite les échanges
 
-Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
+Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Seuls les contacts du joueur choisi sont vérifiés, pour ne pas passer du temps sur le public. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
 
 ### Comment l'arbitre retrouve un joueur
 
@@ -86,7 +109,28 @@ Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux
 
 Sans arbitre, BoT-SORT et ByteTrack ont été comparés sur les trois premiers extraits : 61,9 % contre 57,5 % en moyenne, avec 2 transferts contre 6.
 
-Pour refaire une mesure :
+## Résultats sur le basketball
+
+Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
+
+| Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
+| --- | --- | --- | --- | --- | --- |
+| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 58,4 % | en cours | 8 / 25 / en cours |
+| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
+
+Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
+
+## Handball et rugby
+
+Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
+
+- **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
+- **Rugby à sept** (19 s). L'ailier est suivi pendant 14 secondes. Quand il croise un coéquipier, le suivi par boîtes échange les deux joueurs et le contour corrige l'erreur. Il est ensuite perdu dans un groupe et n'est pas retrouvé.
+- **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
+
+Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
+
+## Refaire une mesure
 
 ```bash
 python -m suivi_joueur evaluer configs/football.yaml --annotations donnees/v_G-vNjfx1GGc_c008/gt.txt

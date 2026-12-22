@@ -1,0 +1,8 @@
+# Une seule commande : docker compose up --build
+services:
+  suivi:
+    build: .
+    volumes:
+      - ./donnees:/app/donnees:ro
+      - ./sorties:/app/sorties
+      - ./configs:/app/configs:ro

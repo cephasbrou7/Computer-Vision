@@ -1,0 +1,14 @@
+# Exemple : extrait SportsMOT téléchargé par scripts/telecharger_sportsmot.py
+# Tous les réglages possibles sont expliqués dans configs/football.yaml.
+video: donnees/v_BgwzTUxJaeU_c008/video.mp4
+sortie: sorties/basketball
+
+cible:
+  image: 0
+  point: [416, 322]
+
+suivi:
+  confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
+
+rendu:
+  etiquette: Joueur 1
