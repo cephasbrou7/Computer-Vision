@@ -5,8 +5,9 @@ import csv
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, arbitre, cible, config, evaluation, journal, rendu, video
+from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, video
 from suivi_joueur.cible import Etat, Position
+from suivi_joueur.silhouette import Silhouette
 
 
 def piste(numero, images, x=100.0, vitesse=2.0):
@@ -152,8 +153,66 @@ def test_rendu_complet_sur_video_fabriquee(tmp_path, pistes):
         for _ in range(30):
             ecrivain.ecrire(np.full((360, 640, 3), 200, np.uint8))
     reglages = config.Rendu(largeur=320, hauteur=180)
-    rendu.rendre(source, cible.trajectoire(pistes, [1], 30, trou_max=5), sortie, reglages)
+    sources = [(image, None) for image in video.lire(source)]
+    rendu.rendre(sources, cible.trajectoire(pistes, [1], 30, trou_max=5), video.infos(source), sortie, reglages)
     images = list(video.lire(sortie))
     assert len(images) == 30 and images[0].shape == (180, 320, 3)
     assert images[3].max() > 180   # le joueur reste clair
     assert images[29].max() < 120  # joueur perdu : tout est assombri
+
+
+def test_seule_la_silhouette_reste_claire(tmp_path):
+    masque = np.zeros((60, 60), bool)
+    masque[20:40, 25:35] = True
+    image = np.full((360, 640, 3), 200, np.uint8)
+    positions = [Position(0, Etat.SUIVI, 1, (125, 120, 135, 140))]
+    reglages = config.Rendu(largeur=640, hauteur=360, zoom=100)  # cadre = image entière
+    infos = video.InfosVideo(640, 360, 25)
+    sortie = tmp_path / "isole.mp4"
+    rendu.rendre([(image, Silhouette(masque, np.array([100, 100])))], positions, infos, sortie, reglages)
+    vue = next(video.lire(sortie))
+    assert vue[130, 130].min() > 180
+    assert vue[130, 160].max() < 120
+
+
+def suite(pistes, numero, images):
+    """Boîtes d'un contour qui suivrait exactement cette piste."""
+    return [pistes[(pistes[:, 6] == numero) & (pistes[:, 0] == i)][0, 1:5] for i in images]
+
+
+def test_contour_repare_un_echange_entre_deux_joueurs():
+    justes = np.array(piste(1, range(20)) + piste(2, range(20), x=300.0), dtype=float)
+    contours = {n: suite(justes, n, range(20)) for n in (1, 2)}
+    echangees = justes.copy()
+    apres = echangees[:, 0] >= 10
+    echangees[apres, 6] = 3 - echangees[apres, 6]
+    assert contacts.appliquer_verdict(echangees, contours, debut=0) == 2
+    assert (echangees == justes).all()
+
+
+def test_contour_ne_change_rien_quand_le_suivi_est_juste():
+    pistes = np.array(piste(1, range(20)) + piste(2, range(20), x=300.0), dtype=float)
+    copie = pistes.copy()
+    assert contacts.appliquer_verdict(copie, {n: suite(pistes, n, range(20)) for n in (1, 2)}, debut=0) == 0
+    assert (copie == pistes).all()
+
+
+def test_contour_vide_ne_conclut_rien():
+    pistes = np.array(piste(1, range(20)), dtype=float)
+    assert contacts.appliquer_verdict(pistes, {1: [None] * 20}, debut=0) == 0
+
+
+def test_piste_volee_recoit_un_nouveau_numero():
+    # La piste 1 passe sur un inconnu à l'image 10, le vrai joueur devient la piste 2.
+    vraie = np.array(piste(1, range(20)), dtype=float)
+    pistes = np.array(piste(1, range(10)) + piste(2, range(10, 20)) + [
+        (i, 400, 50, 420, 100, 0.9, 1) for i in range(10, 20)], dtype=float)
+    assert contacts.appliquer_verdict(pistes, {1: suite(vraie, 1, range(20))}, debut=0) == 1
+    assert (pistes[pistes[:, 6] == 1, 0] == range(20)).all()
+    assert set(pistes[pistes[:, 1] == 400, 6]) == {3}
+
+
+def test_episodes_contact_et_interruption():
+    pistes = np.array(piste(1, [*range(5), *range(10, 15)]) + piste(2, [2, 3], x=105.0), dtype=float)
+    trouves = contacts.episodes(pistes, seuil_contact=0.3)
+    assert [(e.debut, e.fin, e.joueurs) for e in trouves] == [(2, 3, (1, 2)), (4, 10, (1,))]

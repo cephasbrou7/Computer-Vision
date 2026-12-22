@@ -17,6 +17,11 @@ suivi:
   methode: botsort    # botsort (compense la caméra) ou bytetrack (référence)
   memoire_s: 2.0      # durée pendant laquelle une piste perdue peut être reprise
 
+contour:
+  actif: true         # false : ne pas vérifier les contacts entre joueurs avec SAM 2.1
+  modele: tiny        # tiny, small ou base
+  contact: 0.2        # chevauchement de deux joueurs à partir duquel on vérifie
+
 arbitre:
   actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
   ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
@@ -28,3 +33,4 @@ rendu:
   zoom: 4.0           # hauteur du cadre = zoom x hauteur du joueur
   lissage_s: 0.6      # plus grand = caméra virtuelle plus stable, mais moins réactive
   assombrissement: 0.55
+  silhouette: true    # false : halo autour du joueur, plus rapide sans GPU

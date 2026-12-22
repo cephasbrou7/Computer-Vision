@@ -1,0 +1,205 @@
+"""Module 3b : vérifie par le contour les moments où le suivi risque de se tromper.
+
+Deux situations sont vérifiées : deux joueurs se chevauchent, ou une piste
+s'interrompt puis reprend. SAM suit les joueurs concernés d'avant à après
+l'épisode. Si son contour finit sur une autre piste, les numéros sont corrigés.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from . import video
+from .config import Contour
+from .contour import Contoureur, boite_du_masque, coins_zone
+from .geometrie import iou
+
+MARGE = 8            # images ajoutées avant et après un épisode
+DUREE_MAXIMALE = 100 # images ; au-delà, le contour dérive et ne prouve plus rien
+FUSION = 15          # images ; deux contacts plus proches forment un seul épisode
+VERDICT = 5          # dernières images utilisées pour conclure
+IOU_VERDICT = 0.5
+TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
+
+
+@dataclass(frozen=True)
+class Episode:
+    debut: int
+    fin: int
+    joueurs: tuple[int, ...]
+
+
+def corriger(chemin_video: Path, pistes: np.ndarray, reglages: Contour, cache: Path) -> np.ndarray:
+    """Renvoie les pistes, avec les numéros corrigés après les échanges constatés."""
+    cle = hashlib.sha256(repr((reglages.modele, reglages.contact)).encode() + pistes.tobytes()).hexdigest()
+    if cache.is_file():
+        with np.load(cache) as contenu:
+            if str(contenu["cle"]) == cle:
+                return contenu["pistes"]
+
+    resultat = pistes.copy()
+    memoire = _Memoire(chemin_video)
+    contoureur = None
+    dernier = (-1, -1, ())
+    corrections = verifies = 0
+    # Une correction change les numéros : les épisodes suivants sont donc recalculés.
+    while (episode := _suivant(episodes(resultat, reglages.contact), dernier)) is not None:
+        dernier = _ordre(episode)
+        plan = _preparer(resultat, episode)
+        if plan is None:
+            continue
+        contoureur = contoureur or Contoureur(reglages.modele)
+        verifies += 1
+        debut, fin, joueurs = plan
+        boites = _suivre_contours(contoureur, memoire.extraire(debut, fin), resultat, debut, fin, joueurs)
+        corrections += appliquer_verdict(resultat, boites, debut)
+        print(f"\rContour : {verifies} épisodes vérifiés, {corrections} corrigés", end="", flush=True)
+    if verifies:
+        print()
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(cache, cle=cle, pistes=resultat)
+    return resultat
+
+
+def episodes(pistes: np.ndarray, seuil_contact: float) -> list[Episode]:
+    contacts: dict[tuple[int, int], list[int]] = {}
+    for image in np.unique(pistes[:, 0]).astype(int):
+        presents = pistes[pistes[:, 0] == image]
+        for rang, ligne in enumerate(presents[:-1]):
+            suivants = presents[rang + 1:]
+            for autre in suivants[iou(ligne[1:5], suivants[:, 1:5]) >= seuil_contact]:
+                paire = tuple(sorted((int(ligne[6]), int(autre[6]))))
+                contacts.setdefault(paire, []).append(image)
+    trouves = []
+    for paire, images in contacts.items():
+        for groupe in np.split(images, np.flatnonzero(np.diff(images) > FUSION) + 1):
+            trouves.append(Episode(int(groupe[0]), int(groupe[-1]), paire))
+    for piste in np.unique(pistes[:, 6]).astype(int):
+        images = pistes[pistes[:, 6] == piste, 0].astype(int)
+        for avant, apres in zip(images[:-1], images[1:]):
+            if apres - avant - 1 >= TROU:
+                trouves.append(Episode(int(avant), int(apres), (int(piste),)))
+    return sorted(trouves, key=_ordre)
+
+
+def _ordre(episode: Episode) -> tuple:
+    return episode.debut, episode.fin, episode.joueurs
+
+
+def _suivant(liste: list[Episode], dernier: tuple) -> Episode | None:
+    return next((e for e in liste if _ordre(e) > dernier), None)
+
+
+def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]] | None:
+    """Choisit la fenêtre d'images et les joueurs à suivre, ou None si rien n'est vérifiable."""
+    fin = min(episode.fin + MARGE, int(pistes[:, 0].max()))
+    for debut in range(max(0, episode.debut - MARGE), episode.debut + 1):
+        presents = pistes[pistes[:, 0] == debut]
+        if np.isin(episode.joueurs, presents[:, 6]).all():
+            break
+    else:
+        return None
+    if fin - debut + 1 > DUREE_MAXIMALE:
+        return None
+    # Ajouter les voisins : SAM distingue mieux un joueur quand il connaît ceux d'à côté.
+    joueurs = list(episode.joueurs)
+    for joueur in episode.joueurs:
+        x1, y1, x2, y2 = presents[presents[:, 6] == joueur][0, 1:5]
+        distance = np.hypot((presents[:, 1] + presents[:, 3] - x1 - x2) / 2,
+                            (presents[:, 2] + presents[:, 4] - y1 - y2) / 2)
+        joueurs += presents[distance < 1.5 * (y2 - y1), 6].astype(int).tolist()
+    return debut, fin, sorted(set(joueurs))
+
+
+def _suivre_contours(
+    contoureur: Contoureur, images: list[np.ndarray], pistes: np.ndarray, debut: int, fin: int, joueurs: list[int],
+) -> dict[int, list[np.ndarray | None]]:
+    fenetre = pistes[(pistes[:, 0] >= debut) & (pistes[:, 0] <= fin) & np.isin(pistes[:, 6], joueurs)]
+    milieux = np.stack([(fenetre[:, 1] + fenetre[:, 3]) / 2, (fenetre[:, 2] + fenetre[:, 4]) / 2], axis=1)
+    numeros = np.unique(fenetre[:, 0])
+    # La zone suit le milieu du groupe, donc aussi le mouvement de la caméra.
+    moyens = np.array([milieux[fenetre[:, 0] == n].mean(axis=0) for n in numeros])
+    centres = np.stack([np.interp(np.arange(debut, fin + 1), numeros, moyens[:, c]) for c in range(2)], axis=1)
+    ecart = max(np.abs(milieux - centres[fenetre[:, 0].astype(int) - debut]).max(), 0)
+    rayon = int(ecart + 1.5 * np.max(fenetre[:, 4] - fenetre[:, 2]))
+
+    premieres = {int(l[6]): l[1:5] for l in fenetre if l[0] == debut}
+    masques = contoureur.suivre(images, centres, rayon, {0: premieres})
+    coins = coins_zone(centres, rayon)
+    return {j: [boite_du_masque(m[j], coin) for m, coin in zip(masques, coins)] for j in premieres}
+
+
+def appliquer_verdict(pistes: np.ndarray, boites: dict[int, list[np.ndarray | None]], debut: int) -> int:
+    """Corrige `pistes` sur place à partir des boîtes de contour. Renvoie le nombre de corrections."""
+    duree = len(next(iter(boites.values())))
+    accords = {joueur: _accords(pistes, suite, debut) for joueur, suite in boites.items()}
+    nouveaux: dict[int, int] = {}  # numéro actuel -> joueur réel, d'après le contour
+    for joueur, accord in accords.items():
+        fin = {piste: np.nansum(scores[-VERDICT:]) / VERDICT for piste, scores in accord.items()}
+        if not fin:
+            continue
+        piste = max(fin, key=fin.get)
+        # Une piste étrangère à l'épisode n'est crédible que si elle est née pendant celui-ci.
+        nee_pendant = pistes[pistes[:, 6] == piste, 0].min() > debut
+        if fin[piste] >= IOU_VERDICT and (piste in boites or nee_pendant):
+            if piste in nouveaux:
+                return 0  # deux contours sur la même piste : aucune conclusion possible
+            nouveaux[piste] = joueur
+    changes = {piste: joueur for piste, joueur in nouveaux.items() if piste != joueur}
+    if not changes:
+        return 0
+
+    origine = pistes[:, 6].copy()
+    suivant = int(origine.max()) + 1
+    for piste, joueur in changes.items():
+        coupe = debut + _debut_echange(accords[joueur].get(joueur), accords[joueur][piste], duree)
+        pistes[(origine == piste) & (pistes[:, 0] >= coupe), 6] = joueur
+        if joueur not in nouveaux:
+            # La suite de l'ancienne piste n'appartient à personne de connu : nouveau numéro.
+            pistes[(origine == joueur) & (pistes[:, 0] >= coupe), 6] = suivant
+            suivant += 1
+    return len(changes)
+
+
+def _accords(pistes: np.ndarray, suite: list[np.ndarray | None], debut: int) -> dict[int, np.ndarray]:
+    """IoU entre un contour et chaque piste, image par image (nan : piste ou contour absent)."""
+    accords: dict[int, np.ndarray] = {}
+    for rang, boite in enumerate(suite):
+        presents = pistes[pistes[:, 0] == debut + rang]
+        if boite is None or len(presents) == 0:
+            continue
+        for piste, score in zip(presents[:, 6].astype(int), iou(boite, presents[:, 1:5])):
+            accords.setdefault(piste, np.full(len(suite), np.nan))[rang] = score
+    return accords
+
+
+def _debut_echange(ancien: np.ndarray | None, nouveau: np.ndarray, duree: int) -> int:
+    """Premier rang à partir duquel le contour colle durablement à la nouvelle piste."""
+    ancien = np.zeros(duree) if ancien is None else np.nan_to_num(ancien)
+    fidele = np.flatnonzero(ancien > np.nan_to_num(nouveau))
+    return int(fidele[-1]) + 1 if len(fidele) else 0
+
+
+class _Memoire:
+    """Donne des tranches d'images en lisant la vidéo une seule fois."""
+
+    def __init__(self, chemin_video: Path) -> None:
+        self._images: Iterator[np.ndarray] = video.lire(chemin_video)
+        self._gardees: dict[int, np.ndarray] = {}
+        self._suivante = 0
+
+    def extraire(self, debut: int, fin: int) -> list[np.ndarray]:
+        # Les épisodes sont triés, et une fenêtre commence au plus MARGE images avant le sien.
+        for numero in [n for n in self._gardees if n < debut - MARGE]:
+            del self._gardees[numero]
+        while self._suivante <= fin:
+            image = next(self._images)
+            if self._suivante >= debut - MARGE:
+                self._gardees[self._suivante] = image
+            self._suivante += 1
+        return [self._gardees[n] for n in range(debut, fin + 1)]
