@@ -5,7 +5,7 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 1 sur 4.** La chaîne complète fonctionne sur le football. L'arbitre d'identité, les trois autres sports et Docker viennent ensuite.
+**État du projet : étape 2 sur 4, en cours.** La chaîne complète fonctionne sur le football et retrouve un joueur qui sort du champ puis revient. Le suivi du contour, les trois autres sports et Docker viennent ensuite.
 
 ## Utilisation
 
@@ -23,7 +23,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Les détections sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Fonctionnement
 
@@ -31,33 +31,50 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | --- | --- | --- |
 | Détection | `detection.py` | RF-DETR repère les personnes |
 | Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra |
+| Apparence | `apparence.py` | OSNet résume l'aspect de chaque piste à partir de quelques vues dégagées |
+| Arbitre | `arbitre.py` | Réunit les pistes d'un même joueur |
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py` | Recadre avec un mouvement lissé et assombrit le fond |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
 
-États du journal :
+### Comment l'arbitre retrouve un joueur
+
+Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre compare toutes les pistes et réunit d'abord les deux qui se ressemblent le plus, puis recommence. Trois règles limitent les erreurs :
+
+1. Deux pistes visibles en même temps sont deux joueurs différents.
+2. Tous les joueurs sont traités ensemble. Une piste déjà attribuée à un coéquipier n'est plus disponible pour la cible.
+3. Si un autre joueur ressemble presque autant, l'arbitre s'abstient et le joueur reste `PERDU`.
+
+### États du journal
 
 - `SUIVI` : le joueur est vu.
-- `MASQUE` : il disparaît brièvement puis sa piste reprend ; sa position est interpolée.
+- `DOUTE` : il est vu, mais un autre joueur le chevauche.
+- `MASQUE` : il disparaît brièvement ; sa position est interpolée.
 - `PERDU` : aucune position fiable. Les colonnes de position sont vides et toute l'image est assombrie.
+- `REACQUIS` : première image où l'arbitre le retrouve.
 
-## Premiers résultats
+## Résultats sur le football
 
-Mesures sur trois extraits de football de SportsMOT (18 à 22 secondes, 720p), avec RF-DETR Medium. On simule un clic sur chaque joueur visible à la première image, puis on compte les images où le suivi est sur le bon joueur (IoU d'au moins 0,5).
+Mesures sur cinq extraits de SportsMOT (18 à 22 secondes, 720p), avec RF-DETR Medium. On simule un clic sur chaque joueur visible à la première image, puis on compte les images où le suivi est sur le bon joueur (IoU d'au moins 0,5).
 
-| Extrait | Joueurs | Méthode | Bien suivi | Avant sortie du champ | Transferts |
-| --- | --- | --- | --- | --- | --- |
-| `v_G-vNjfx1GGc_c008` | 12 | BoT-SORT | 76,0 % | 91,4 % | 0 |
-| | | ByteTrack | 68,1 % | 83,4 % | 0 |
-| `v_ITo3sCnpw_k_c010` | 12 | BoT-SORT | 42,9 % | 87,9 % | 2 |
-| | | ByteTrack | 42,5 % | 86,4 % | 3 |
-| `v_2QhNRucNC7E_c017` | 19 | BoT-SORT | 66,7 % | 88,8 % | 0 |
-| | | ByteTrack | 67,2 % | 89,1 % | 2 |
+| Extrait | Joueurs | Bien suivi sans arbitre | Bien suivi avec arbitre | Transferts sans / avec |
+| --- | --- | --- | --- | --- |
+| `v_G-vNjfx1GGc_c008` | 12 | 76,0 % | 91,3 % | 0 / 1 |
+| `v_ITo3sCnpw_k_c010` | 12 | 42,9 % | 72,6 % | 2 / 3 |
+| `v_2QhNRucNC7E_c017` | 19 | 66,7 % | 86,8 % | 0 / 2 |
+| `v_i2_L4qquVg0_c009` (contrôle) | 17 | 53,6 % | 77,5 % | 2 / 25 |
+| `v_dw7LOz17Omg_c053` (contrôle) | 20 | 36,3 % | 52,8 % | 9 / 20 |
 
-« Avant sortie du champ » ne compte que les images précédant la première absence du joueur. « Transferts » compte les passages vers un autre joueur.
+« Transferts » compte les passages du suivi vers un autre joueur. Les seuils de l'arbitre ont été comparés sur les trois premiers extraits seulement. Les deux extraits de contrôle ont ensuite servi à corriger la règle du clic, mais pas les seuils. OSNet a été entraîné sur la partie « train » de SportsMOT ; ces extraits viennent de la partie « val ».
 
-**Limite principale :** un joueur qui sort du champ de la caméra puis revient reçoit un nouveau numéro et n'est pas retrouvé. C'est la cause de la plupart des pertes, et l'objet de l'étape 2.
+**Limites constatées :**
+
+- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic.
+- **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. C'est la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
+- **Échange pendant un contact.** Si le suivi change de joueur au milieu d'une piste, l'arbitre ne le voit pas. Le suivi du contour doit traiter ce cas.
+
+Sans arbitre, BoT-SORT et ByteTrack ont été comparés sur les trois premiers extraits : 61,9 % contre 57,5 % en moyenne, avec 2 transferts contre 6.
 
 Pour refaire une mesure :
 
@@ -74,4 +91,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large) et trackers sont sous licence Apache 2.0.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), trackers et reid sont sous licence Apache 2.0.

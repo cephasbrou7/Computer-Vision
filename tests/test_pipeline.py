@@ -5,7 +5,7 @@ import csv
 import numpy as np
 import pytest
 
-from suivi_joueur import cible, config, evaluation, journal, rendu, video
+from suivi_joueur import apparence, arbitre, cible, config, evaluation, journal, rendu, video
 from suivi_joueur.cible import Etat, Position
 
 
@@ -34,13 +34,19 @@ def test_clic_sur_une_piste_confirmee_peu_apres():
     assert cible.designer(tardive, 0, (110, 75)) == 4
 
 
+def test_clic_prefere_le_joueur_vise_a_un_voisin_deja_suivi():
+    # Le clic tombe sur la piste 4, confirmée à l'image 2 ; la piste 1 est juste à côté.
+    pistes = np.array(piste(1, range(10), x=122.0) + piste(4, range(2, 10), x=96.0), dtype=float)
+    assert cible.designer(pistes, 0, (110, 75)) == 4
+
+
 def test_clic_dans_deux_boites_choisit_le_centre_le_plus_proche():
     proches = np.array(piste(1, [0], x=100.0) + piste(2, [0], x=110.0), dtype=float)
     assert cible.designer(proches, 0, (118, 75)) == 2
 
 
 def test_etats_et_interpolation(pistes):
-    positions = cible.trajectoire(pistes, 1, 30)
+    positions = cible.trajectoire(pistes, [1], 30, trou_max=5)
     etats = [p.etat for p in positions]
     assert etats[:8] == [Etat.SUIVI] * 8
     assert etats[8:12] == [Etat.MASQUE] * 4
@@ -49,8 +55,57 @@ def test_etats_et_interpolation(pistes):
     assert positions[25].boite is None
 
 
+def test_longue_absence_puis_reacquisition():
+    pistes = np.array(piste(1, range(5)) + piste(3, range(15, 20)), dtype=float)
+    etats = [p.etat for p in cible.trajectoire(pistes, [1, 3], 20, trou_max=5)]
+    assert etats[5:15] == [Etat.PERDU] * 10  # trop long pour interpoler
+    assert etats[15] == Etat.REACQUIS
+    assert etats[16:] == [Etat.SUIVI] * 4
+
+
+def test_doute_quand_un_autre_joueur_chevauche():
+    pistes = np.array(piste(1, [0, 1]) + piste(2, [1], x=105.0), dtype=float)
+    etats = [p.etat for p in cible.trajectoire(pistes, [1], 2, trou_max=5)]
+    assert etats == [Etat.SUIVI, Etat.DOUTE]
+
+
+def vecteur(angle, vues=3):
+    """Empreintes identiques ; deux joueurs se ressemblent si leurs angles sont proches."""
+    return np.tile([np.cos(angle), np.sin(angle)], (vues, 1))
+
+
+def regrouper(pistes, angles):
+    empreintes = {numero: vecteur(angle) for numero, angle in angles.items()}
+    return arbitre.regrouper(np.array(pistes, dtype=float), empreintes, config.Arbitre())
+
+
+def test_arbitre_reunit_les_pistes_d_un_joueur_qui_revient():
+    pistes = piste(1, range(10)) + piste(2, range(30), x=300.0) + piste(3, range(20, 30))
+    identites = regrouper(pistes, {1: 0.0, 2: 1.0, 3: 0.1})
+    assert arbitre.memes_pistes(identites, 1) == [1, 3]
+    assert arbitre.memes_pistes(identites, 2) == [2]
+
+
+def test_arbitre_ne_reunit_jamais_deux_pistes_simultanees():
+    identites = regrouper(piste(1, range(10)) + piste(2, range(10), x=300.0), {1: 0.0, 2: 0.0})
+    assert identites == {1: 1, 2: 2}
+
+
+def test_arbitre_s_abstient_si_deux_candidats_se_valent():
+    # Les pistes 2 et 3 reviennent ensemble et ressemblent autant à la piste 1.
+    pistes = piste(1, range(10)) + piste(2, range(20, 30)) + piste(3, range(20, 30), x=300.0)
+    assert regrouper(pistes, {1: 0.0, 2: 0.1, 3: -0.1}) == {1: 1, 2: 2, 3: 3}
+
+
+def test_vues_choisies_loin_des_autres_joueurs():
+    # La piste 2 recouvre la piste 1 sur les images paires.
+    pistes = np.array(piste(1, range(16)) + piste(2, range(0, 16, 2)), dtype=float)
+    vues = apparence.choisir_vues(pistes)
+    assert (vues[vues[:, 6] == 1, 0] % 2 == 1).all()
+
+
 def test_journal_une_ligne_par_image(tmp_path, pistes):
-    journal.ecrire(tmp_path / "j.csv", cible.trajectoire(pistes, 1, 30), ips=25)
+    journal.ecrire(tmp_path / "j.csv", cible.trajectoire(pistes, [1], 30, trou_max=5), ips=25)
     lignes = list(csv.DictReader((tmp_path / "j.csv").open(encoding="utf-8")))
     assert len(lignes) == 30
     assert lignes[5]["etat"] == "SUIVI" and lignes[5]["temps_s"] == "0.200"
@@ -97,7 +152,7 @@ def test_rendu_complet_sur_video_fabriquee(tmp_path, pistes):
         for _ in range(30):
             ecrivain.ecrire(np.full((360, 640, 3), 200, np.uint8))
     reglages = config.Rendu(largeur=320, hauteur=180)
-    rendu.rendre(source, cible.trajectoire(pistes, 1, 30), sortie, reglages)
+    rendu.rendre(source, cible.trajectoire(pistes, [1], 30, trou_max=5), sortie, reglages)
     images = list(video.lire(sortie))
     assert len(images) == 30 and images[0].shape == (180, 320, 3)
     assert images[3].max() > 180   # le joueur reste clair

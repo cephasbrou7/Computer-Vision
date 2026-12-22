@@ -1,0 +1,15 @@
+"""Calculs sur les boîtes (x1, y1, x2, y2)."""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def iou(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
+    """Part commune entre une boîte et chacune des autres, de 0 à 1."""
+    coin1 = np.maximum(boite[:2], boites[:, :2])
+    coin2 = np.minimum(boite[2:], boites[:, 2:])
+    commun = np.prod(np.clip(coin2 - coin1, 0, None), axis=1)
+    aire = np.prod(boite[2:] - boite[:2])
+    aires = np.prod(boites[:, 2:] - boites[:, :2], axis=1)
+    return commun / (aire + aires - commun)

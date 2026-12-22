@@ -29,6 +29,13 @@ class Suivi:
 
 
 @dataclass
+class Arbitre:
+    actif: bool = True
+    ressemblance: float = 0.80  # minimum pour réunir deux pistes (1 = identiques)
+    ecart: float = 0.03         # avance exigée sur le deuxième candidat
+
+
+@dataclass
 class Rendu:
     largeur: int = 1280
     hauteur: int = 720
@@ -44,6 +51,7 @@ class Config:
     cible: Cible = field(default_factory=Cible)
     detection: Detection = field(default_factory=Detection)
     suivi: Suivi = field(default_factory=Suivi)
+    arbitre: Arbitre = field(default_factory=Arbitre)
     rendu: Rendu = field(default_factory=Rendu)
 
 
@@ -57,7 +65,7 @@ def _section(classe, valeurs: dict | None, nom: str):
 
 def charger(chemin: str | Path) -> Config:
     brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
-    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "rendu": Rendu}
+    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "arbitre": Arbitre, "rendu": Rendu}
     for nom, classe in sections.items():
         brut[nom] = _section(classe, brut.get(nom), nom)
     for cle in ("video", "sortie"):
