@@ -1,0 +1,25 @@
+# Exemple : extrait SportsMOT téléchargé par scripts/telecharger_sportsmot.py
+video: donnees/v_G-vNjfx1GGc_c008/video.mp4
+sortie: sorties/football
+
+# Joueur à suivre : un point (x, y) en pixels sur une image de la vidéo.
+# `python -m suivi_joueur apercu` crée une image numérotée pour le choisir.
+cible:
+  image: 60
+  point: [300, 152]
+
+detection:
+  modele: medium      # nano, small, medium ou large
+  seuil: 0.25         # bas exprès : le suivi exploite aussi les détections peu sûres
+  lot: 4              # images traitées ensemble ; augmenter sur GPU
+
+suivi:
+  methode: botsort    # botsort (compense la caméra) ou bytetrack (référence)
+  memoire_s: 2.0      # durée pendant laquelle une piste perdue peut être reprise
+
+rendu:
+  largeur: 1280
+  hauteur: 720
+  zoom: 4.0           # hauteur du cadre = zoom x hauteur du joueur
+  lissage_s: 0.6      # plus grand = caméra virtuelle plus stable, mais moins réactive
+  assombrissement: 0.55

@@ -1,0 +1,104 @@
+"""Tests sur des données fabriquées : ni modèle, ni vidéo de match nécessaires."""
+
+import csv
+
+import numpy as np
+import pytest
+
+from suivi_joueur import cible, config, evaluation, journal, rendu, video
+from suivi_joueur.cible import Etat, Position
+
+
+def piste(numero, images, x=100.0, vitesse=2.0):
+    return [(i, x + vitesse * i, 50, x + vitesse * i + 20, 100, 0.9, numero) for i in images]
+
+
+@pytest.fixture
+def pistes():
+    vues = [i for i in range(20) if not 8 <= i <= 11]  # piste 1 masquée de 8 à 11
+    return np.array(piste(1, vues) + piste(2, range(30), x=300.0), dtype=float)
+
+
+def test_clic_dans_la_boite(pistes):
+    assert cible.designer(pistes, 0, (110, 75)) == 1
+    assert cible.designer(pistes, 0, (310, 75)) == 2
+
+
+def test_clic_loin_de_tout_joueur(pistes):
+    with pytest.raises(ValueError, match="Aucun joueur près"):
+        cible.designer(pistes, 0, (600, 400))
+
+
+def test_clic_sur_une_piste_confirmee_peu_apres():
+    tardive = np.array(piste(4, range(2, 10)), dtype=float)
+    assert cible.designer(tardive, 0, (110, 75)) == 4
+
+
+def test_clic_dans_deux_boites_choisit_le_centre_le_plus_proche():
+    proches = np.array(piste(1, [0], x=100.0) + piste(2, [0], x=110.0), dtype=float)
+    assert cible.designer(proches, 0, (118, 75)) == 2
+
+
+def test_etats_et_interpolation(pistes):
+    positions = cible.trajectoire(pistes, 1, 30)
+    etats = [p.etat for p in positions]
+    assert etats[:8] == [Etat.SUIVI] * 8
+    assert etats[8:12] == [Etat.MASQUE] * 4
+    assert etats[20:] == [Etat.PERDU] * 10
+    assert positions[10].boite == pytest.approx((120, 50, 140, 100))
+    assert positions[25].boite is None
+
+
+def test_journal_une_ligne_par_image(tmp_path, pistes):
+    journal.ecrire(tmp_path / "j.csv", cible.trajectoire(pistes, 1, 30), ips=25)
+    lignes = list(csv.DictReader((tmp_path / "j.csv").open(encoding="utf-8")))
+    assert len(lignes) == 30
+    assert lignes[5]["etat"] == "SUIVI" and lignes[5]["temps_s"] == "0.200"
+    assert lignes[25]["etat"] == "PERDU" and lignes[25]["x1"] == ""
+
+
+def test_cadre_reste_dans_l_image_et_garde_son_format():
+    infos = video.InfosVideo(1280, 720, 25)
+    positions = [Position(i, Etat.SUIVI, 1, (i * 25.0, 600.0, i * 25.0 + 30, 700.0)) for i in range(50)]
+    x, y, largeur, hauteur = rendu.cadres(positions, infos, config.Rendu()).T
+    assert (x >= 0).all() and (x + largeur <= 1280 + 1e-6).all()
+    assert (y >= 0).all() and (y + hauteur <= 720 + 1e-6).all()
+    assert largeur / hauteur == pytest.approx(16 / 9)
+
+
+def test_transfert_vers_un_coequipier_est_compte():
+    # Joueur 1 à gauche, joueur 2 à droite ; le suivi saute de 1 à 2 à l'image 5.
+    annotations = np.array([(i, x, 0, x + 10, 20, j) for i in range(10) for j, x in ((1, 0), (2, 100))], float)
+    positions = [Position(i, Etat.SUIVI, 7, (0, 0, 10, 20) if i < 5 else (100, 0, 110, 20)) for i in range(10)]
+    resultat = evaluation.mesurer(positions, annotations, 1)
+    assert (resultat.images, resultat.correctes, resultat.transferts) == (10, 5, 1)
+
+
+def test_sortie_du_champ_mesuree_a_part():
+    # Le joueur sort de 5 à 9, revient, et le suivi ne le retrouve pas.
+    presences = [*range(5), *range(10, 15)]
+    annotations = np.array([(i, 0, 0, 10, 20, 1) for i in presences], float)
+    positions = [Position(i, Etat.SUIVI, 7, (0, 0, 10, 20)) if i < 5 else Position(i, Etat.PERDU) for i in range(15)]
+    resultat = evaluation.mesurer(positions, annotations, 1)
+    assert resultat.part_correcte == 0.5
+    assert resultat.part_avant_sortie == 1.0
+
+
+def test_configuration_refuse_une_cle_inconnue(tmp_path):
+    fichier = tmp_path / "c.yaml"
+    fichier.write_text("video: a.mp4\nsortie: s\nrendu: {zom: 3}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="zom"):
+        config.charger(fichier)
+
+
+def test_rendu_complet_sur_video_fabriquee(tmp_path, pistes):
+    source, sortie = tmp_path / "source.mp4", tmp_path / "isole.mp4"
+    with video.Ecrivain(source, 640, 360, 25) as ecrivain:
+        for _ in range(30):
+            ecrivain.ecrire(np.full((360, 640, 3), 200, np.uint8))
+    reglages = config.Rendu(largeur=320, hauteur=180)
+    rendu.rendre(source, cible.trajectoire(pistes, 1, 30), sortie, reglages)
+    images = list(video.lire(sortie))
+    assert len(images) == 30 and images[0].shape == (180, 320, 3)
+    assert images[3].max() > 180   # le joueur reste clair
+    assert images[29].max() < 120  # joueur perdu : tout est assombri

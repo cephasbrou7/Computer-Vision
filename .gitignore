@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
+
+# Vidéos de match, poids et résultats : jamais dans Git (droits, taille)
+donnees/
+sorties/
+poids/
+*.pth
+*.mp4
