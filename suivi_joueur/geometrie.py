@@ -13,3 +13,12 @@ def iou(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
     aire = np.prod(boite[2:] - boite[:2])
     aires = np.prod(boites[:, 2:] - boites[:, :2], axis=1)
     return commun / (aire + aires - commun)
+
+
+def lisser(valeurs: np.ndarray, sigma: float) -> np.ndarray:
+    """Moyenne pondérée centrée : pas de retard, car toute la vidéo est connue."""
+    if sigma <= 0:
+        return valeurs
+    rayon = int(np.ceil(3 * sigma))
+    poids = np.exp(-0.5 * (np.arange(-rayon, rayon + 1) / sigma) ** 2)
+    return np.convolve(np.pad(valeurs, rayon, mode="edge"), poids / poids.sum(), mode="valid")

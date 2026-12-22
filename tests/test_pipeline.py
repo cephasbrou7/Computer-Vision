@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 
 from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, video
+from suivi_joueur.__main__ import executer
 from suivi_joueur.cible import Etat, Position
+from suivi_joueur.etiquette import Etiquette, boites_lissees
 from suivi_joueur.silhouette import Silhouette
 
 
@@ -216,3 +218,42 @@ def test_episodes_contact_et_interruption():
     pistes = np.array(piste(1, [*range(5), *range(10, 15)]) + piste(2, [2, 3], x=105.0), dtype=float)
     trouves = contacts.episodes(pistes, seuil_contact=0.3)
     assert [(e.debut, e.fin, e.joueurs) for e in trouves] == [(2, 3, (1, 2)), (4, 10, (1,))]
+
+
+def test_un_echec_n_arrete_pas_les_autres_sports(tmp_path):
+    faits = []
+    for nom in ("football", "rugby"):
+        (tmp_path / f"{nom}.yaml").write_text(f"video: {nom}.mp4\nsortie: {nom}\n", encoding="utf-8")
+
+    def action(reglages):
+        if reglages.sortie.name == "football":
+            raise FileNotFoundError("Vidéo introuvable")
+        faits.append(reglages.sortie.name)
+
+    echecs = executer(action, [tmp_path / "football.yaml", tmp_path / "rugby.yaml"])
+    assert faits == ["rugby"]
+    assert [chemin.stem for chemin in echecs] == ["football"]
+
+
+def test_etiquette_au_dessus_et_cercle_derriere_le_joueur():
+    vue = np.zeros((360, 640, 3), np.uint8)
+    joueur = np.zeros((360, 640), np.uint8)
+    joueur[150:260, 300:340] = 255
+    Etiquette("N°10", 360).dessiner(vue, np.array([300, 150, 340, 250]), joueur)
+    assert vue[100:150, 250:390].any()                # étiquette au-dessus de la tête
+    assert vue[240:262, 270:300].any()                # cercle visible à côté des pieds
+    assert not vue[160:260, 305:335].any()            # rien ne recouvre le joueur
+
+
+def test_etiquette_entiere_au_bord_de_l_image():
+    vue = np.zeros((360, 640, 3), np.uint8)
+    Etiquette("Joueur 1", 360).dessiner(vue, np.array([0, 2, 20, 90]), np.zeros((360, 640), np.uint8))
+    assert vue[0].any() and vue[:, 0].any()
+
+
+def test_boites_lissees_sans_glisser_pendant_une_absence():
+    boites = [(0, 0, 10, 20)] * 5 + [None] * 3 + [(500, 0, 510, 20)] * 5
+    positions = [Position(i, Etat.SUIVI if b else Etat.PERDU, boite=b) for i, b in enumerate(boites)]
+    lissees = boites_lissees(positions, 3)
+    assert lissees[6] is None
+    assert lissees[4][0] == pytest.approx(0) and lissees[8][0] == pytest.approx(500)

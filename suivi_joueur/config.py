@@ -26,6 +26,8 @@ class Detection:
 class Suivi:
     methode: str = "botsort"
     memoire_s: float = 2.0
+    confiance_forte: float = 0.5     # au-dessus, une détection est associée en premier
+    confiance_nouvelle: float = 0.5  # au-dessus, une détection peut créer une piste
 
 
 @dataclass
@@ -50,6 +52,7 @@ class Rendu:
     lissage_s: float = 0.6
     assombrissement: float = 0.55
     silhouette: bool = True  # False : simple halo autour du joueur, sans calcul de contour
+    etiquette: str | None = None  # texte affiché au-dessus du joueur, avec un cercle à ses pieds
 
 
 @dataclass

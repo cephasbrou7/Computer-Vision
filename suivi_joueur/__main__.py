@@ -1,10 +1,11 @@
-"""Ligne de commande : python -m suivi_joueur {apercu,lancer,evaluer} configuration.yaml"""
+"""Ligne de commande : python -m suivi_joueur {apercu,lancer,evaluer} configuration.yaml [autre.yaml ...]"""
 
 from __future__ import annotations
 
 import argparse
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import cv2
@@ -101,21 +102,29 @@ def evaluer(reglages: config.Config, annotations: Path) -> None:
 def main() -> None:
     analyseur = argparse.ArgumentParser(prog="suivi_joueur", description=__doc__)
     analyseur.add_argument("commande", choices=["apercu", "lancer", "evaluer"])
-    analyseur.add_argument("configuration", type=Path)
+    analyseur.add_argument("configurations", type=Path, nargs="+")
     analyseur.add_argument("--annotations", type=Path, help="fichier gt.txt, pour « evaluer »")
     arguments = analyseur.parse_args()
-    if arguments.commande == "evaluer" and arguments.annotations is None:
-        analyseur.error("« evaluer » demande --annotations")
-    try:
-        reglages = config.charger(arguments.configuration)
-        if arguments.commande == "apercu":
-            apercu(reglages)
-        elif arguments.commande == "lancer":
-            lancer(reglages)
-        else:
-            evaluer(reglages, arguments.annotations)
-    except (ValueError, FileNotFoundError) as erreur:
-        raise SystemExit(f"Erreur : {erreur}") from erreur
+    if arguments.commande == "evaluer" and (arguments.annotations is None or len(arguments.configurations) > 1):
+        analyseur.error("« evaluer » demande --annotations et une seule configuration")
+    actions = {"apercu": apercu, "lancer": lancer,
+               "evaluer": lambda reglages: evaluer(reglages, arguments.annotations)}
+    echecs = executer(actions[arguments.commande], arguments.configurations)
+    if echecs:
+        raise SystemExit("\n".join(f"Erreur, {chemin} : {erreur}" for chemin, erreur in echecs.items()))
+
+
+def executer(action: Callable[[config.Config], None], configurations: list[Path]) -> dict[Path, Exception]:
+    """Traite les configurations à la suite. Une vidéo manquante n'empêche pas de traiter les autres."""
+    echecs = {}
+    for chemin in configurations:
+        if len(configurations) > 1:
+            print(f"\n=== {chemin.stem} ===", flush=True)
+        try:
+            action(config.charger(chemin))
+        except (ValueError, FileNotFoundError) as erreur:
+            echecs[chemin] = erreur
+    return echecs
 
 
 if __name__ == "__main__":
