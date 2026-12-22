@@ -5,7 +5,7 @@ import csv
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, suivi, video
+from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, maillots, rendu, suivi, video
 from suivi_joueur.__main__ import executer
 from suivi_joueur.bandeau import Bandeaux
 from suivi_joueur.cible import Etat, Position
@@ -334,3 +334,25 @@ def test_raccord_d_un_joueur_a_moitie_cache():
     # Cas réel du rugby : la boîte passe de 23 à 44 pixels de large en deux images.
     pistes = np.array([(0, 701, 372, 724, 402, 0.3, 1), (2, 709, 368, 754, 421, 0.5, 43)], dtype=float)
     assert set(suivi.raccorder(pistes, 30)[:, 6]) == {1}
+
+
+def test_correction_refusee_si_le_retour_ne_confirme_pas():
+    sur, ailleurs = np.full(10, 0.8), np.full(10, 0.1)
+    assert contacts.retour_confirme({1: sur, 2: ailleurs}, piste=2, joueur=1)
+    assert not contacts.retour_confirme({1: ailleurs, 2: sur}, piste=2, joueur=1)
+    assert not contacts.retour_confirme({}, piste=2, joueur=1)
+
+
+def test_couleur_du_maillot_soutient_la_bonne_correction():
+    # Un joueur rouge (piste 1) et un bleu (piste 2) échangent leurs numéros à l'image 10.
+    images, lignes = [], []
+    for i in range(20):
+        image = np.zeros((100, 200, 3), np.uint8)
+        image[10:90, 20:60], image[10:90, 120:160] = (0, 0, 220), (220, 0, 0)
+        images.append(image)
+        rouge, bleu = (1, 2) if i < 10 else (2, 1)
+        lignes += [(i, 20, 10, 60, 90, 0.9, rouge), (i, 120, 10, 160, 90, 0.9, bleu)]
+    pistes = np.array(lignes, dtype=float)
+    assert maillots.gain(images, pistes, 0, 19, 8, {2: 1, 1: 2}) > 0.9
+    assert maillots.gain(images, pistes, 0, 9, 4, {2: 1, 1: 2}) < -0.9
+    assert maillots.gain(images, pistes, 0, 19, 8, {7: 1}) == 0

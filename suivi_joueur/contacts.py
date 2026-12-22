@@ -8,13 +8,13 @@ l'épisode. Si son contour finit sur une autre piste, les numéros sont corrigé
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from . import video
+from . import maillots, video
 from .config import Contour
 from .contour import Contoureur, boite_du_masque, coins_zone
 from .geometrie import iou
@@ -25,6 +25,7 @@ FUSION = 15          # images ; deux contacts plus proches forment un seul épis
 VERDICT = 5          # dernières images utilisées pour conclure
 IOU_VERDICT = 0.5
 VOISINS = 3          # voisins les plus proches suivis en plus : le temps de calcul dépend du nombre de joueurs
+GAIN_MAILLOT = 0.15  # gain de ressemblance des maillots qui suffit à confirmer une correction
 TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
 
 
@@ -43,7 +44,7 @@ def corriger(
     Seuls les épisodes qui concernent une piste de `cibles` sont vérifiés : inutile de
     passer du temps sur les contacts entre spectateurs.
     """
-    options = repr((reglages.modele, reglages.contact, VOISINS, sorted(cibles)))
+    options = repr(("aller-retour-maillot", reglages.modele, reglages.contact, VOISINS, sorted(cibles)))
     cle = hashlib.sha256(options.encode() + pistes.tobytes()).hexdigest()
     if cache.is_file():
         with np.load(cache) as contenu:
@@ -64,8 +65,11 @@ def corriger(
         contoureur = contoureur or Contoureur(reglages.modele)
         verifies += 1
         debut, fin, joueurs = plan
-        boites = _suivre_contours(contoureur, memoire.extraire(debut, fin), resultat, debut, fin, joueurs)
-        corrections += appliquer_verdict(resultat, boites, debut)
+        images = memoire.extraire(debut, fin)
+        boites = _suivre_contours(contoureur, images, resultat, debut, fin, joueurs)
+        corrections += appliquer_verdict(
+            resultat, boites, debut,
+            lambda changes: _confirmer(contoureur, images, resultat, debut, fin, joueurs, changes))
         print(f"\rContour : {verifies} épisodes vérifiés, {corrections} corrigés", end="", flush=True)
     if verifies:
         print()
@@ -131,7 +135,9 @@ def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]
 
 def _suivre_contours(
     contoureur: Contoureur, images: list[np.ndarray], pistes: np.ndarray, debut: int, fin: int, joueurs: list[int],
+    a_rebours: bool = False,
 ) -> dict[int, list[np.ndarray | None]]:
+    """Boîte du contour de chaque joueur, de `debut` à `fin`, ou de `fin` à `debut` si `a_rebours`."""
     fenetre = pistes[(pistes[:, 0] >= debut) & (pistes[:, 0] <= fin) & np.isin(pistes[:, 6], joueurs)]
     milieux = np.stack([(fenetre[:, 1] + fenetre[:, 3]) / 2, (fenetre[:, 2] + fenetre[:, 4]) / 2], axis=1)
     numeros = np.unique(fenetre[:, 0])
@@ -141,13 +147,47 @@ def _suivre_contours(
     ecart = max(np.abs(milieux - centres[fenetre[:, 0].astype(int) - debut]).max(), 0)
     rayon = int(ecart + 1.5 * np.max(fenetre[:, 4] - fenetre[:, 2]))
 
-    premieres = {int(l[6]): l[1:5] for l in fenetre if l[0] == debut}
+    if a_rebours:
+        images, centres = images[::-1], centres[::-1]
+    premieres = {int(l[6]): l[1:5] for l in fenetre if l[0] == (fin if a_rebours else debut)}
     masques = contoureur.suivre(images, centres, rayon, {0: premieres})
     coins = coins_zone(centres, rayon)
     return {j: [boite_du_masque(m[j], coin) for m, coin in zip(masques, coins)] for j in premieres}
 
 
-def appliquer_verdict(pistes: np.ndarray, boites: dict[int, list[np.ndarray | None]], debut: int) -> int:
+def _confirmer(
+    contoureur: Contoureur, images: list[np.ndarray], pistes: np.ndarray, debut: int, fin: int,
+    joueurs: list[int], changes: dict[int, int],
+) -> bool:
+    """Demande un second avis avant de corriger, car le contour peut glisser sur un voisin.
+
+    La couleur des maillots suffit si elle soutient nettement la correction. Sinon, le contour
+    est refait à rebours : chaque piste corrigée doit revenir sur le joueur annoncé.
+    """
+    if maillots.gain(images, pistes, debut, fin, MARGE, changes) >= GAIN_MAILLOT:
+        return True
+    for depart in range(fin, fin - VERDICT, -1):
+        if np.isin(list(changes), pistes[pistes[:, 0] == depart, 6]).all():
+            break
+    else:
+        return False
+    concernes = sorted({*joueurs, *changes})
+    boites = _suivre_contours(contoureur, images[:depart - debut + 1], pistes, debut, depart, concernes, a_rebours=True)
+    return all(
+        retour_confirme(_accords(pistes, boites[piste][::-1], debut), piste, joueur)
+        for piste, joueur in changes.items())
+
+
+def retour_confirme(accords: dict[int, np.ndarray], piste: int, joueur: int) -> bool:
+    """Vrai si, au début de l'épisode, le contour parti de `piste` se trouve sur `joueur`."""
+    debut = {numero: np.nansum(scores[:VERDICT]) / VERDICT for numero, scores in accords.items()}
+    return debut.get(joueur, 0.0) >= IOU_VERDICT and debut[joueur] > debut.get(piste, 0.0)
+
+
+def appliquer_verdict(
+    pistes: np.ndarray, boites: dict[int, list[np.ndarray | None]], debut: int,
+    confirmer: Callable[[dict[int, int]], bool] = lambda changes: True,
+) -> int:
     """Corrige `pistes` sur place à partir des boîtes de contour. Renvoie le nombre de corrections."""
     duree = len(next(iter(boites.values())))
     accords = {joueur: _accords(pistes, suite, debut) for joueur, suite in boites.items()}
@@ -164,7 +204,7 @@ def appliquer_verdict(pistes: np.ndarray, boites: dict[int, list[np.ndarray | No
                 return 0  # deux contours sur la même piste : aucune conclusion possible
             nouveaux[piste] = joueur
     changes = {piste: joueur for piste, joueur in nouveaux.items() if piste != joueur}
-    if not changes:
+    if not changes or not confirmer(changes):
         return 0
 
     origine = pistes[:, 6].copy()
