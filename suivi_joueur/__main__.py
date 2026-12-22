@@ -22,10 +22,6 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     debut = time.perf_counter()
     pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
-    if reglages.contour.actif:
-        debut = time.perf_counter()
-        pistes = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz")
-        print(f"Contour : {time.perf_counter() - debut:.1f} s")
     return pistes
 
 
@@ -38,6 +34,21 @@ def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
     print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
           f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
     return identites
+
+
+def _verifier_contacts(
+    reglages: config.Config, pistes: np.ndarray, identites: dict[int, int], choisies: list[int],
+) -> tuple[np.ndarray, dict[int, int]]:
+    """Vérifie par le contour les contacts des joueurs choisis, puis refait les identités."""
+    if not reglages.contour.actif:
+        return pistes, identites
+    debut = time.perf_counter()
+    cibles = {p for piste in choisies for p in arbitre.memes_pistes(identites, piste)}
+    corrigees = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz", cibles)
+    print(f"Contour : {time.perf_counter() - debut:.1f} s")
+    if np.array_equal(corrigees, pistes):
+        return pistes, identites
+    return corrigees, _identites(reglages, corrigees)
 
 
 def _trou_max(reglages: config.Config) -> int:
@@ -69,7 +80,10 @@ def apercu(reglages: config.Config) -> None:
 def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
     piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    du_joueur = arbitre.memes_pistes(_identites(reglages, pistes), piste)
+    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), [piste])
+    # Une correction a pu changer le numéro sous le clic : le relire.
+    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
+    du_joueur = arbitre.memes_pistes(identites, piste)
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
@@ -87,9 +101,11 @@ def lancer(reglages: config.Config) -> None:
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:
     pistes = _pistes(reglages)
+    attendus = evaluation.lire_annotations(annotations)
+    pistes, identites = _verifier_contacts(
+        reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
     resultats = evaluation.evaluer_tous(
-        pistes, _identites(reglages, pistes), evaluation.lire_annotations(annotations),
-        _nb_images(reglages), _trou_max(reglages))
+        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages))
     print("joueur  bien suivi  avant sortie du champ  transferts")
     for r in resultats:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")

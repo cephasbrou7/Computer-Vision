@@ -73,15 +73,29 @@ def _premiere_sortie(annotations: np.ndarray, joueur: int) -> tuple[int, int]:
     return int(images[nombre - 1]), nombre
 
 
+def pistes_designees(pistes: np.ndarray, annotations: np.ndarray) -> list[int]:
+    """Pistes obtenues en cliquant sur chaque joueur visible sur la première image."""
+    trouvees = []
+    for ligne in annotations[annotations[:, 0] == 0]:
+        try:
+            trouvees.append(designer(pistes, 0, _centre(ligne)))
+        except ValueError:  # joueur non détecté : evaluer_tous le signale
+            continue
+    return trouvees
+
+
+def _centre(ligne: np.ndarray) -> tuple[float, float]:
+    return (ligne[1] + ligne[3]) / 2, (ligne[2] + ligne[4]) / 2
+
+
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
                  nb_images: int, trou_max: int) -> list[Resultat]:
     """Simule un clic au centre de chaque joueur visible sur la première image."""
     resultats = []
     for ligne in annotations[annotations[:, 0] == 0]:
         joueur = int(ligne[5])
-        centre = ((ligne[1] + ligne[3]) / 2, (ligne[2] + ligne[4]) / 2)
         try:
-            du_joueur = memes_pistes(identites, designer(pistes, 0, centre))
+            du_joueur = memes_pistes(identites, designer(pistes, 0, _centre(ligne)))
             positions = trajectoire(pistes, du_joueur, nb_images, trou_max)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:

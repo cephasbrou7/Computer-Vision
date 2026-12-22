@@ -5,7 +5,7 @@ sortie: sorties/handball
 
 cible:
   image: 0
-  point: [0, 0]
+  point: [414, 602]
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui

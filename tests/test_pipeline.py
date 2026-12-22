@@ -266,3 +266,15 @@ def test_etiquette_se_releve_pour_ne_pas_cacher_un_autre_joueur():
     voisin = np.array([[310, 240, 350, 290]])
     levee = etiquette.hauteur_libre(boite, voisin)
     assert boite[1] - etiquette.ecart - levee <= 240  # le bandeau passe au-dessus du voisin
+
+
+def test_contacts_limites_aux_joueurs_choisis():
+    liste = [contacts.Episode(0, 5, (8, 9)), contacts.Episode(10, 15, (1, 2))]
+    assert contacts._suivant(liste, (-1, -1, ()), {1}).joueurs == (1, 2)
+    assert contacts._suivant(liste, (-1, -1, ()), {3}) is None
+
+
+def test_contour_suit_seulement_les_voisins_les_plus_proches():
+    foule = np.array([ligne for n in range(9) for ligne in piste(n, range(20), x=100.0 + 8 * n)], dtype=float)
+    _, _, joueurs = contacts._preparer(foule, contacts.Episode(5, 8, (0, 1)))
+    assert joueurs == [0, 1, 2, 3, 4]

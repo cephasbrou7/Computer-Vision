@@ -5,9 +5,31 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 2 sur 4 terminée.** La chaîne complète fonctionne sur le football. Elle retrouve un joueur qui sort du champ puis revient, et vérifie les contacts entre joueurs grâce à leur contour. Les trois autres sports et Docker viennent ensuite.
+**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
 
-## Utilisation
+## Utilisation avec Docker
+
+Placez les vidéos aux emplacements indiqués dans `configs/`, puis lancez une seule commande :
+
+```bash
+docker compose up --build
+```
+
+Elle traite les quatre sports à la suite et range chaque vidéo isolée et son journal dans `sorties/<sport>/`. Si une vidéo manque, les autres sont quand même traitées, et l'erreur est affichée à la fin.
+
+Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne sans Internet. Elle utilise le processeur par défaut. Avec une carte NVIDIA, le calcul est bien plus rapide :
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml up --build
+```
+
+Pour choisir le joueur d'un sport :
+
+```bash
+docker compose run --rm suivi apercu configs/rugby.yaml
+```
+
+## Utilisation sans Docker
 
 Il faut Python 3.11 ou plus récent et ffmpeg. Un GPU est conseillé. Sans GPU local, utilisez le notebook [`notebooks/colab_football.ipynb`](notebooks/colab_football.ipynb) dans Google Colab.
 
@@ -23,7 +45,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le texte de l'étiquette se règle avec `rendu.etiquette`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Fonctionnement
 
@@ -38,11 +60,12 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
+| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
 
 ### Comment le contour évite les échanges
 
-Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
+Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Seuls les contacts du joueur choisi sont vérifiés, pour ne pas passer du temps sur le public. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
 
 ### Comment l'arbitre retrouve un joueur
 
