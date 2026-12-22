@@ -29,6 +29,13 @@ class Suivi:
 
 
 @dataclass
+class Contour:
+    actif: bool = True
+    modele: str = "tiny"
+    contact: float = 0.2  # IoU entre deux joueurs à partir duquel le contour vérifie le suivi
+
+
+@dataclass
 class Arbitre:
     actif: bool = True
     ressemblance: float = 0.80  # minimum pour réunir deux pistes (1 = identiques)
@@ -42,6 +49,7 @@ class Rendu:
     zoom: float = 4.0
     lissage_s: float = 0.6
     assombrissement: float = 0.55
+    silhouette: bool = True  # False : simple halo autour du joueur, sans calcul de contour
 
 
 @dataclass
@@ -51,6 +59,7 @@ class Config:
     cible: Cible = field(default_factory=Cible)
     detection: Detection = field(default_factory=Detection)
     suivi: Suivi = field(default_factory=Suivi)
+    contour: Contour = field(default_factory=Contour)
     arbitre: Arbitre = field(default_factory=Arbitre)
     rendu: Rendu = field(default_factory=Rendu)
 
@@ -65,7 +74,7 @@ def _section(classe, valeurs: dict | None, nom: str):
 
 def charger(chemin: str | Path) -> Config:
     brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
-    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "arbitre": Arbitre, "rendu": Rendu}
+    sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "contour": Contour, "arbitre": Arbitre, "rendu": Rendu}
     for nom, classe in sections.items():
         brut[nom] = _section(classe, brut.get(nom), nom)
     for cle in ("video", "sortie"):

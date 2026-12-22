@@ -7,7 +7,6 @@ ce qui garde un temps de calcul raisonnable.
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -27,12 +26,15 @@ def empreintes(chemin_video: Path, pistes: np.ndarray, cache: Path) -> dict[int,
     Les vues sont dans l'ordre du temps.
     """
     vues = choisir_vues(pistes)
-    cle = hashlib.sha256(ENCODEUR.encode() + vues.tobytes()).hexdigest()
-    vecteurs = _lire_cache(cache, cle)
-    if vecteurs is None:
-        vecteurs = _encoder(chemin_video, vues)
+    connus = _lire_cache(cache)
+    # Une vue ne dépend que de l'image et de la boîte : corriger un numéro de piste ne la recalcule pas.
+    manquantes = np.array([_cle(vue) not in connus for vue in vues], dtype=bool)
+    if manquantes.any():
+        for vue, vecteur in zip(vues[manquantes], _encoder(chemin_video, vues[manquantes])):
+            connus[_cle(vue)] = vecteur
         cache.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(cache, cle=cle, vecteurs=vecteurs)
+        np.savez_compressed(cache, encodeur=ENCODEUR, vues=np.array(list(connus)), vecteurs=np.stack(list(connus.values())))
+    vecteurs = np.stack([connus[_cle(vue)] for vue in vues])
     return {int(piste): vecteurs[vues[:, 6] == piste] for piste in np.unique(vues[:, 6])}
 
 
@@ -70,8 +72,14 @@ def _encoder(chemin_video: Path, vues: np.ndarray) -> np.ndarray:
     return vecteurs / np.linalg.norm(vecteurs, axis=1, keepdims=True)
 
 
-def _lire_cache(cache: Path, cle: str) -> np.ndarray | None:
+def _cle(vue: np.ndarray) -> tuple[float, ...]:
+    return tuple(vue[:5].tolist())  # image et boîte
+
+
+def _lire_cache(cache: Path) -> dict[tuple[float, ...], np.ndarray]:
     if not cache.is_file():
-        return None
+        return {}
     with np.load(cache) as contenu:
-        return contenu["vecteurs"] if str(contenu["cle"]) == cle else None
+        if str(contenu["encodeur"]) != ENCODEUR:
+            return {}
+        return {tuple(vue.tolist()): vecteur for vue, vecteur in zip(contenu["vues"], contenu["vecteurs"])}

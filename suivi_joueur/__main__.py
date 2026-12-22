@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, cible, config, detection, evaluation, journal, rendu, suivi, video
+from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, rendu, silhouette, suivi, video
 
 
 def _pistes(reglages: config.Config) -> np.ndarray:
@@ -20,6 +20,10 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     debut = time.perf_counter()
     pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
+    if reglages.contour.actif:
+        debut = time.perf_counter()
+        pistes = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz")
+        print(f"Contour : {time.perf_counter() - debut:.1f} s")
     return pistes
 
 
@@ -67,7 +71,11 @@ def lancer(reglages: config.Config) -> None:
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
-    rendu.rendre(reglages.video, positions, reglages.sortie / "joueur_isole.mp4", reglages.rendu)
+    if reglages.rendu.silhouette:
+        images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
+    else:
+        images = ((image, None) for image in video.lire(reglages.video))
+    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4", reglages.rendu)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))

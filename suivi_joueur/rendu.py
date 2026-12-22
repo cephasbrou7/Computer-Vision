@@ -1,7 +1,8 @@
-"""Module 5 : vidéo isolée, avec un cadre qui suit le joueur et un fond assombri."""
+"""Module 5b : vidéo isolée, avec un cadre qui suit le joueur et un fond assombri."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 import cv2
@@ -10,6 +11,7 @@ import numpy as np
 from . import video
 from .cible import Position
 from .config import Rendu
+from .silhouette import Silhouette
 
 
 def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) -> np.ndarray:
@@ -47,37 +49,54 @@ def _lisser(valeurs: np.ndarray, sigma: float) -> np.ndarray:
     return np.convolve(np.pad(valeurs, rayon, mode="edge"), poids / poids.sum(), mode="valid")
 
 
-def rendre(chemin_video: Path, positions: list[Position], sortie: Path, reglages: Rendu) -> None:
-    infos = video.infos(chemin_video)
+def rendre(
+    images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
+    infos: video.InfosVideo, sortie: Path, reglages: Rendu,
+) -> None:
+    """Écrit la vidéo isolée. `images` associe à chaque image la silhouette du joueur, ou None."""
     dimensions = (reglages.largeur, reglages.hauteur)
     cadrage = cadres(positions, infos, reglages)
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
-        for image, position, (x, y, largeur, hauteur) in zip(video.lire(chemin_video), positions, cadrage):
+        for (image, silhouette), position, (x, y, largeur, _) in zip(images, positions, cadrage):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-            boite = None
-            if position.boite:
-                boite = (np.array(position.boite) - [x, y, x, y]) * echelle
-            ecrivain.ecrire(_assombrir(vue, boite, reglages.assombrissement))
+            if silhouette is not None:
+                lumiere = _lumiere_silhouette(silhouette, (x, y), echelle, dimensions)
+            elif position.boite:
+                lumiere = _lumiere_halo((np.array(position.boite) - [x, y, x, y]) * echelle, dimensions)
+            else:  # joueur perdu : toute l'image est assombrie
+                lumiere = np.zeros(dimensions[::-1], np.uint8)
+            ecrivain.ecrire(_assombrir(vue, lumiere, reglages.assombrissement))
 
 
-def _assombrir(vue: np.ndarray, boite: np.ndarray | None, force: float) -> np.ndarray:
-    """Assombrit tout sauf une ellipse douce autour du joueur.
+def _lumiere_silhouette(
+    silhouette: Silhouette, origine: tuple[float, float], echelle: float, dimensions: tuple[int, int],
+) -> np.ndarray:
+    """Zone claire qui suit le contour du joueur, avec un bord adouci."""
+    decalage = (silhouette.coin - np.array(origine)) * echelle
+    matrice = np.array([[echelle, 0, decalage[0]], [0, echelle, decalage[1]]])
+    masque = cv2.warpAffine(silhouette.masque.astype(np.uint8) * 255, matrice, dimensions, flags=cv2.INTER_LINEAR)
+    # Élargir un peu avant d'adoucir : le bord du joueur ne doit pas être assombri.
+    masque = cv2.dilate(masque, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    return cv2.GaussianBlur(masque, (0, 0), 3)
 
-    Sans position, toute l'image est assombrie : on voit que le joueur est perdu.
-    """
-    hauteur, largeur = vue.shape[:2]
-    reduction = 4  # le masque est flou : le calculer en petit suffit
+
+def _lumiere_halo(boite: np.ndarray, dimensions: tuple[int, int]) -> np.ndarray:
+    """Ellipse claire et douce autour du joueur, quand son contour n'est pas disponible."""
+    largeur, hauteur = dimensions
+    reduction = 4  # le halo est flou : le calculer en petit suffit
     masque = np.zeros((hauteur // reduction, largeur // reduction), np.uint8)
-    if boite is not None:
-        x1, y1, x2, y2 = boite / reduction
-        demi_h = 0.62 * (y2 - y1)
-        demi_l = max(0.75 * (x2 - x1), 0.4 * demi_h)
-        centre = (round((x1 + x2) / 2), round((y1 + y2) / 2))
-        cv2.ellipse(masque, centre, (round(demi_l), round(demi_h)), 0, 0, 360, 255, -1)
-        masque = cv2.GaussianBlur(masque, (0, 0), max(1.0, 0.08 * demi_h))
-    masque = cv2.resize(masque, (largeur, hauteur), interpolation=cv2.INTER_LINEAR)
+    x1, y1, x2, y2 = boite / reduction
+    demi_h = 0.62 * (y2 - y1)
+    demi_l = max(0.75 * (x2 - x1), 0.4 * demi_h)
+    centre = (round((x1 + x2) / 2), round((y1 + y2) / 2))
+    cv2.ellipse(masque, centre, (round(demi_l), round(demi_h)), 0, 0, 360, 255, -1)
+    masque = cv2.GaussianBlur(masque, (0, 0), max(1.0, 0.08 * demi_h))
+    return cv2.resize(masque, dimensions, interpolation=cv2.INTER_LINEAR)
+
+
+def _assombrir(vue: np.ndarray, lumiere: np.ndarray, force: float) -> np.ndarray:
     sombre = cv2.convertScaleAbs(vue, alpha=1 - force)
-    lumiere = cv2.merge([masque] * 3)
+    lumiere = cv2.merge([lumiere] * 3)
     return cv2.add(cv2.multiply(vue, lumiere, scale=1 / 255), cv2.multiply(sombre, 255 - lumiere, scale=1 / 255))
