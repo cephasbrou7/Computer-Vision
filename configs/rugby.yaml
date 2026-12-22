@@ -5,7 +5,7 @@ sortie: sorties/rugby
 
 cible:
   image: 0
-  point: [0, 0]
+  point: [569, 396]
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
