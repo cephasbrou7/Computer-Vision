@@ -109,7 +109,28 @@ Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux
 
 Sans arbitre, BoT-SORT et ByteTrack ont été comparés sur les trois premiers extraits : 61,9 % contre 57,5 % en moyenne, avec 2 transferts contre 6.
 
-Pour refaire une mesure :
+## Résultats sur le basketball
+
+Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
+
+| Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
+| --- | --- | --- | --- | --- | --- |
+| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 58,4 % | en cours | 8 / 25 / en cours |
+| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
+
+Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
+
+## Handball et rugby
+
+Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
+
+- **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
+- **Rugby à sept** (19 s). L'ailier est suivi pendant 14 secondes. Quand il croise un coéquipier, le suivi par boîtes échange les deux joueurs et le contour corrige l'erreur. Il est ensuite perdu dans un groupe et n'est pas retrouvé.
+- **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
+
+Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
+
+## Refaire une mesure
 
 ```bash
 python -m suivi_joueur evaluer configs/football.yaml --annotations donnees/v_G-vNjfx1GGc_c008/gt.txt
