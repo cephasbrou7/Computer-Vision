@@ -16,8 +16,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import shutil
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -31,7 +34,7 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
 from suivi_joueur import __main__ as programme  # noqa: E402
-from suivi_joueur import config, evaluation, video  # noqa: E402
+from suivi_joueur import config, evaluation  # noqa: E402
 
 BANC = RACINE / "banc"
 HUB = "https://huggingface.co/datasets"
@@ -63,9 +66,21 @@ def _telecharger(adresse: str, chemin: Path) -> Path:
     if not chemin.is_file():
         chemin.parent.mkdir(parents=True, exist_ok=True)
         temporaire = chemin.with_suffix(".partiel")
-        urllib.request.urlretrieve(adresse, temporaire)
+        with _ouvrir(adresse) as reponse, open(temporaire, "wb") as fichier:
+            shutil.copyfileobj(reponse, fichier)
         temporaire.rename(chemin)
     return chemin
+
+
+def _ouvrir(adresse: str | urllib.request.Request, essais: int = 6):
+    """Ouvre une adresse. Hugging Face refuse parfois quand on demande trop vite : attendre, puis réessayer."""
+    for essai in range(essais):
+        try:
+            return urllib.request.urlopen(adresse, timeout=60)
+        except urllib.error.HTTPError as erreur:
+            if erreur.code not in (429, 503) or essai == essais - 1:
+                raise
+            time.sleep(int(erreur.headers.get("Retry-After") or 5 * 2 ** essai))
 
 
 def _panorama(passage: dict, dossier: Path, destination: Path) -> None:
@@ -89,10 +104,11 @@ def _panorama(passage: dict, dossier: Path, destination: Path) -> None:
 
     for _ in range(debut):
         capture.grab()
-    with video.Ecrivain(destination / "video.mp4", *TAILLE, ips) as ecrivain:
+    images = ["-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{TAILLE[0]}x{TAILLE[1]}", "-r", str(ips), "-i", "-"]
+    with subprocess.Popen(_commande(images, destination / "video.mp4"), stdin=subprocess.PIPE) as encodeur:
         for x, y in zip(gauche, haut):
             _, image = capture.read()
-            ecrivain.ecrire(cv2.resize(image[y:y + hauteur, x:x + largeur], TAILLE, interpolation=cv2.INTER_CUBIC))
+            encodeur.stdin.write(cv2.resize(image[y:y + hauteur, x:x + largeur], TAILLE, interpolation=cv2.INTER_CUBIC).tobytes())
     capture.release()
 
     rang, echelle = boites.frame.to_numpy() - debut, TAILLE[0] / largeur
@@ -121,7 +137,7 @@ def _sportsmot(passage: dict, dossier: Path, destination: Path) -> None:
         def extraire(element: tuple) -> None:
             rang, (adresse, debut, taille) = element
             requete = urllib.request.Request(adresse, headers={"Range": f"bytes={debut}-{debut + taille - 1}"})
-            with urllib.request.urlopen(requete, timeout=60) as reponse:
+            with _ouvrir(requete) as reponse:
                 (Path(temporaire) / f"{rang:06d}.jpg").write_bytes(reponse.read())
 
         with ThreadPoolExecutor(8) as ouvriers:
@@ -136,14 +152,21 @@ def _fichier(passage: dict, dossier: Path, destination: Path) -> None:
         if "adresse" not in passage:
             raise SystemExit(f"{passage['nom']} : déposez « {passage['fichier']} » dans {source.parent}")
         _telecharger(passage["adresse"], source)
+    if source.suffix == ".mp4":  # extrait déjà à la bonne taille : le garder tel quel
+        shutil.copyfile(source, destination / "video.mp4")
+        return
     debut = passage.get("debut", 0)
     filtre = f"trim=start_frame={debut}:end_frame={debut + passage['images']},setpts=PTS-STARTPTS,scale=1280:720"
     _encoder(["-i", str(source), "-an", "-vf", filtre], destination / "video.mp4")
 
 
 def _encoder(entree: list[str], sortie: Path) -> None:
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entree, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
-                    "-pix_fmt", "yuv420p", str(sortie)], check=True)
+    subprocess.run(_commande(entree, sortie), check=True)
+
+
+def _commande(entree: list[str], sortie: Path) -> list[str]:
+    return ["ffmpeg", "-y", "-loglevel", "error", *entree, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+            "-pix_fmt", "yuv420p", str(sortie)]
 
 
 # --- Mesurer --------------------------------------------------------------------------------------------------------
