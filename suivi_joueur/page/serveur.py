@@ -161,7 +161,9 @@ class Atelier:
             etat = {"texte": "Suivi de tous les joueurs", "part": 0.62}
         elif contacts:
             # Leur nombre n'est pas connu d'avance : montrer au moins que le calcul avance.
-            etat = {"texte": f"Vérification des contacts : {contacts[1]} faits", "part": min(0.98, 0.8 + 0.01 * int(contacts[1]))}
+            nombre = int(contacts[1])
+            etat = {"texte": f"Vérification des contacts : {nombre} fait{'s' if nombre > 1 else ''}",
+                    "part": min(0.98, 0.8 + 0.01 * nombre)}
         elif etape:
             etat = {"texte": ETAPES[etape[1]], "part": {"identité": 0.72, "contacts": 0.8}[etape[1]]}
         else:
