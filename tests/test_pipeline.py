@@ -507,3 +507,32 @@ def test_un_rappel_remplace_la_mauvaise_piste():
     assert du_joueur == [1, 2]
     assert [p.piste for p in cible.trajectoire(reprises, du_joueur, 20, 5)] == [1] * 10 + [2] * 10
     assert cible.reprendre(pistes, {1: 1, 2: 1}, [1, 2])[1] == [1, 2]
+
+
+def test_moments_de_la_vitrine():
+    from scripts.exporter_vitrine import bandes, moments
+
+    visible = np.ones(100, dtype=bool)
+    visible[60:70] = False
+    douteuse = np.zeros(100, dtype=bool)
+    douteuse[[10, 11, 14, 15]] = True                # coupure courte : un seul moment
+    autour = np.where(visible, 0, -1)
+    autour[20:30], autour[40:42] = 3, 3              # le second est trop court pour être un moment
+    s = stats.Stats(10.0, visible, douteuse, [stats.Passage(0, 60), stats.Passage(70, 100)], autour, None)
+    assert [(m["genre"], m["debut"], m["fin"]) for m in moments(s)] == [
+        ("verifier", 10, 16), ("entoure", 20, 30), ("seul", 30, 60), ("absent", 60, 70), ("seul", 70, 100)]
+    assert bandes(s)["visible"] == [[0, 60, 1], [70, 100, 1]]
+    assert bandes(s)["autour"][1] == [20, 30, 2]
+
+
+def test_controle_de_la_vitrine():
+    pytest.importorskip("pandas")
+    from scripts.controler_vitrine import classer
+
+    joueur, autre = np.array([0.0, 0.0, 100.0, 200.0]), np.array([[90.0, 0.0, 150.0, 200.0]])
+    assert classer(np.array([10.0, 10.0, 90.0, 190.0]), joueur, autre) == "bon"
+    assert classer(np.array([95.0, 0.0, 150.0, 200.0]), joueur, autre) == "autre"
+    assert classer(np.array([85.0, 0.0, 105.0, 200.0]), joueur, autre) == "superposes"  # la mesure ne tranche pas
+    assert classer(None, joueur, autre) == "manque"
+    assert classer(None, None, autre) == "hors"
+    assert classer(np.array([95.0, 0.0, 150.0, 200.0]), None, autre) == "autre"

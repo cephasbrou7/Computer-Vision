@@ -1,0 +1,15 @@
+# Vitrine en ligne. TeamTrack (© 2023 Atom Scott, licence MIT), extrait 2nd_fisheye_360-390, 12 s à partir de 3 s, cadre 800x450+600+0.
+video: donnees/vitrine/handball/video.mp4
+sortie: sorties/vitrine/handball
+cible:
+  image: 0
+  point:
+  - 986
+  - 328
+suivi:
+  confiance_forte: 0.3
+joueur:
+  numero: 14
+  equipe: Équipe blanche
+  competition: Match universitaire
+  coin: bas_droite

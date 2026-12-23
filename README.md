@@ -49,6 +49,76 @@ python -m suivi_joueur apercu configs/football.yaml
 
 L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
+## Page web
+
+La page sert à choisir le joueur en cliquant dessus, à répondre au programme quand il hésite, puis à récupérer les résultats. Elle est facultative : la commande Docker ci-dessus fonctionne sans elle et ne pose aucune question.
+
+```bash
+python -m suivi_joueur.page          # sans Docker, puis http://localhost:8000
+docker compose up --build page       # avec Docker, puis http://localhost:8000
+```
+
+Dans Colab, utilisez [`notebooks/colab_page.ipynb`](notebooks/colab_page.ipynb).
+
+1. **Vidéo** : déposez un match et gardez un passage de 60 secondes au plus.
+2. **Choisir** : cliquez sur un joueur détecté, puis indiquez le sport et les informations du bandeau.
+3. **Vérifier** : le programme montre les moments où il hésite, avec trois candidats au plus. On peut répondre, dire « aucun d'eux », ou continuer sans répondre. Puis on coche ce que la vidéo doit afficher : bandeau, étiquette, temps à l'écran, frise… La page lit cette liste dans `config.Affichage`.
+4. **Récupérer** : ses passages bout à bout, la vidéo isolée, le journal et une fiche imprimable.
+
+| Fichier de `suivi_joueur/page/` | Rôle |
+| --- | --- |
+| `serveur.py` | Reçoit les demandes de la page (bibliothèque standard de Python) |
+| `matchs.py` | Garde la vidéo, les choix et les résultats d'un match dans `sorties/page/` |
+| `travail.py` | Lance les calculs longs dans un processus à part, avec les mêmes modules que la ligne de commande |
+| `questions.py` | Trouve les moments douteux et applique les réponses |
+| `exemples.py` | Enregistre chaque réponse comme exemple corrigé |
+| `index.html`, `page.css`, `page.js` | La page elle-même |
+
+### Quand une question est posée
+
+- **Absence** : le joueur est perdu, et des pistes sans propriétaire lui ressemblent.
+- **Retour** : l'arbitre pense l'avoir retrouvé, mais la ressemblance est inférieure à 0,90.
+- **Contact** : après un contact, l'autre joueur ressemble plus à la cible qu'elle-même.
+
+Quand le joueur est perdu sans qu'aucune question soit posée, la page liste ces moments. On peut en ouvrir un et montrer le joueur soi-même. C'est l'équivalent de `cible.rappels` dans la configuration, sans relancer l'analyse.
+
+Effet des réponses, mesuré avec `scripts/evaluer_questions.py` sur 5 extraits de football annotés. Un clic est simulé sur chaque joueur, puis les annotations répondent aux questions.
+
+| Extrait | Part correcte sans réponse | Avec réponses | Questions par joueur | Transferts sans / avec |
+| --- | --- | --- | --- | --- |
+| `v_2QhNRucNC7E_c017` | 91,6 % | 97,3 % | 1,2 | 2 / 0 |
+| `v_G-vNjfx1GGc_c008` | 99,6 % | 99,6 % | 1,1 | 1 / 0 |
+| `v_ITo3sCnpw_k_c010` | 72,7 % | 93,2 % | 1,2 | 4 / 2 |
+| `v_i2_L4qquVg0_c009` (contrôle) | 82,4 % | 85,4 % | 0,5 | 24 / 24 |
+| `v_dw7LOz17Omg_c053` (contrôle) | 58,8 % | 74,7 % | 1,6 | 20 / 18 |
+
+Ces chiffres sont un maximum : la personne simulée ne se trompe jamais. Le contour a été coupé pour ce calcul, afin de le finir sans carte graphique, donc la colonne « sans réponse » diffère des résultats plus bas. Les seuils des questions n'ont pas été réglés sur ces extraits.
+
+**Limite : une erreur que le programme ne remarque pas ne donne pas de question.** Les réponses aident surtout à retrouver un joueur perdu. Elles corrigent peu les transferts, par exemple quand le clic a désigné le mauvais joueur dès le départ.
+
+### Exemples corrigés
+
+Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fichier JSON avec la bonne réponse, et le portrait de chaque candidat. Ces exemples pourront servir à réentraîner le modèle d'apparence. Ce réentraînement n'est pas fait ici. Les portraits montrent des personnes réelles : ils restent sur la machine et ne sont jamais ajoutés au dépôt.
+
+## Vitrine en ligne
+
+Adresse publique : https://cephasbrou-repere.static.hf.space
+
+Le dossier `vitrine/` contient un site sans calcul : sept passages déjà analysés, où l'on coche ce que la vidéo affiche. Le navigateur pose l'habillage sur la vidéo isolée, avec les dessins et les places calculés par le programme.
+
+```bash
+python -m http.server 8010 -d vitrine     # puis http://localhost:8010
+python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby     # refaire un match
+```
+
+Sous la vidéo, trois bandes montrent quand le joueur est à l'écran, quand il est à vérifier et combien de joueurs l'entourent. La liste des moments permet d'y aller directement et de télécharger l'extrait, avec les éléments cochés. Les réglages des autres passages sont dans `configs/vitrine/`.
+
+Le football, le basketball et le handball ont chacun un passage où le joueur est dégagé et un passage difficile, avec sortie de l'image et joueurs serrés. TeamTrack publie la position de chaque joueur : `scripts/controler_vitrine.py` la compare au suivi et ajoute les erreurs au site, dans une bande et dans la liste des moments.
+
+Le site public lit ces fichiers sur GitHub, à une version précise : `scripts/page_publique.html` contient cette version, à remplacer pour le mettre à jour.
+
+Un nouveau match ne doit être ajouté que si sa licence permet de le publier. Les sources sont citées en bas du site.
+
 ## Fonctionnement
 
 | Module | Fichier | Rôle |
@@ -196,4 +266,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0. Les polices Anton et Barlow Condensed sont sous licence OFL.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt, sauf les extraits de `vitrine/matchs/`. Ceux-ci viennent de [TeamTrack](https://github.com/AtomScott/TeamTrack) (© 2023 Atom Scott, [licence MIT](vitrine/matchs/LICENCE-TeamTrack.txt)) et, pour le rugby, d'une vidéo de NaBUru38 sur Wikimedia Commons (CC BY-SA 4.0, comme les vidéos qui en sont tirées). [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

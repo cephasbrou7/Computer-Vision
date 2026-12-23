@@ -10,3 +10,5 @@ sorties/
 poids/
 *.pth
 *.mp4
+# Sauf les quatre extraits de la vitrine, dont la licence permet la publication
+!vitrine/matchs/*/*.mp4
