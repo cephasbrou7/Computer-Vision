@@ -1,0 +1,50 @@
+# Vitrine en ligne, passage difficile. TeamTrack (© 2023 Atom Scott, licence MIT), extrait F_20200220_1_0270_0300, 15,5 s à partir de 7 s, cadre 762x428+3508+502.
+# Le rappel redonne le joueur à son retour : sans lui, il est perdu jusqu'à la fin.
+video: donnees/vitrine/football_difficile/video.mp4
+sortie: sorties/vitrine/football_difficile
+cible:
+  image: 0
+  point:
+  - 531
+  - 392
+  rappels:
+  - - 285
+    - 1040
+    - 470
+detection:
+  modele: medium
+  seuil: 0.25
+  lot: 4
+suivi:
+  methode: botsort
+  memoire_s: 2.0
+contour:
+  actif: true
+  modele: tiny
+  contact: 0.2
+arbitre:
+  actif: true
+  ressemblance: 0.8
+  ecart: 0.03
+rendu:
+  largeur: 1280
+  hauteur: 720
+  zoom: 4.0
+  lissage_s: 0.6
+  assombrissement: 0.55
+  silhouette: true
+joueur:
+  numero: '4'
+  equipe: Équipe bleue
+  competition: Match universitaire
+  coin: bas_droite
+affichage:
+  bandeau: true
+  etiquette: true
+  cercle: true
+  temps_ecran: true
+  joueurs_autour: true
+  zone_autour: false
+  reapparitions: true
+  frise: true
+  bilan: true

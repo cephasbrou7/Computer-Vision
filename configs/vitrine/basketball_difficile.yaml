@@ -1,0 +1,15 @@
+# Vitrine en ligne, passage difficile. TeamTrack (© 2023 Atom Scott, licence MIT), extrait Q4_side_480-510, 16 s à partir de 8,7 s, cadre 1024x576+344+690.
+video: donnees/vitrine/basketball_difficile/video.mp4
+sortie: sorties/vitrine/basketball_difficile
+cible:
+  image: 0
+  point:
+  - 910
+  - 304
+suivi:
+  confiance_forte: 0.3
+joueur:
+  numero: '12'
+  equipe: Équipe jaune
+  competition: Match universitaire
+  coin: bas_gauche

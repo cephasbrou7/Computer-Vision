@@ -1,0 +1,15 @@
+# Vitrine en ligne, passage difficile. TeamTrack (© 2023 Atom Scott, licence MIT), extrait 2nd_fisheye_300-330, 16 s à partir de 11,6 s, cadre 712x400+800+0.
+video: donnees/vitrine/handball_difficile/video.mp4
+sortie: sorties/vitrine/handball_difficile
+cible:
+  image: 0
+  point:
+  - 289
+  - 249
+suivi:
+  confiance_forte: 0.3
+joueur:
+  numero: '14'
+  equipe: Équipe blanche
+  competition: Match universitaire
+  coin: bas_droite

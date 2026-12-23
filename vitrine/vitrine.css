@@ -3,7 +3,7 @@
 :root{color-scheme:light dark;--champ:#1d3f94;
   --fond:light-dark(#fff,#12151a);--encre:light-dark(#14181f,#eef0f3);--gris:light-dark(#555d69,#a9b0bb);
   --trait:light-dark(#d9dce1,#333a44);--doux:light-dark(#eceef1,#242a33);--lien:light-dark(#1d3f94,#a9c1ff);
-  --vu:light-dark(#3f9b73,#4fae84);--doute:#f5a800;--autour:light-dark(#5b8fd0,#8fb7e8);--numero:Numero,Impact,sans-serif}
+  --vu:light-dark(#3f9b73,#4fae84);--doute:#f5a800;--erreur:light-dark(#c8322b,#ff6b61);--autour:light-dark(#5b8fd0,#8fb7e8);--numero:Numero,Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 Texte,system-ui,sans-serif}
@@ -28,6 +28,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #numero{font:900 clamp(150px,20vw,300px)/.8 var(--numero)}
 #equipe{margin-top:20px;font-size:26px;line-height:1.2}
 #competition{font-size:17px}
+#passages{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}#passages:empty{display:none}
+#passages button{min-height:44px;padding:0 16px;border:2px solid #ffffff99;border-radius:22px;background:none;font-weight:600}
+#passages button:hover{border-color:#fff}#passages button[aria-pressed=true]{background:#fff;border-color:#fff;color:#14181f}
 #chiffres{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:auto;padding-top:16px}
 #chiffres div{display:flex;flex-direction:column-reverse}
 #chiffres dd{font:900 46px/1 var(--numero);font-variant-numeric:tabular-nums}
@@ -45,12 +48,12 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .choix button{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:none;font-weight:600}
 .choix button[aria-pressed=true]{background:var(--encre);color:var(--fond)}
 #bandes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
-.noms,#pistes{display:grid;grid-template-rows:repeat(3,22px);gap:8px}
+.noms,#pistes{display:grid;grid-template-rows:repeat(var(--lignes,3),22px);gap:8px}
 .noms span{font-size:15px;line-height:22px;color:var(--gris)}
 #pistes{position:relative}
 #pistes>div{position:relative;overflow:hidden;border-radius:4px;background:var(--doux)}
 #pistes b{position:absolute;bottom:0;height:100%}
-#visible b{background:var(--vu)}#douteuse b{background:var(--doute)}#autour b{background:var(--autour)}
+#visible b{background:var(--vu)}#douteuse b{background:var(--doute)}#autour b{background:var(--autour)}#erreurs b{background:var(--erreur);min-width:3px}
 #tete{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:var(--encre);box-shadow:0 0 0 2px var(--fond);pointer-events:none}
 #position{position:absolute;inset:-5px 0;width:100%;height:calc(100% + 10px);margin:0;opacity:0;cursor:pointer;appearance:none;touch-action:pan-y}
 #position::-webkit-slider-thumb{appearance:none;width:1px;height:90px}#position::-moz-range-thumb{width:1px;height:90px;border:0}
@@ -58,6 +61,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 
 /* moments */
 #moments{padding-top:22px}
+#note{margin-top:8px;font-size:15px;color:var(--gris)}
 #liste{list-style:none;margin-top:12px}
 #liste li{display:flex;border-top:1px solid var(--trait)}
 #liste li:last-child{border-bottom:1px solid var(--trait)}
@@ -93,7 +97,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #vignettes button{position:relative;padding:0;border:0;border-radius:8px;overflow:hidden;background:#0c0f14;color:#fff;aspect-ratio:16/8}
 #vignettes img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}
 #vignettes button:hover img{transform:scale(1.05)}
-#vignettes span{position:absolute;left:0;bottom:0;padding:6px 14px 8px;background:var(--c);border-radius:0 8px 0 0;font-size:19px;font-weight:700;line-height:1.2}
+#vignettes span{position:absolute;left:0;bottom:0;padding:6px 14px 8px;background:var(--c);border-radius:0 8px 0 0;font-size:19px;font-weight:700;line-height:1.2;text-align:left}
+#vignettes small{display:block;font-size:14px;font-weight:500}
 #vignettes [aria-pressed=true]{outline:4px solid var(--encre);outline-offset:3px}
 
 footer{border-top:1px solid var(--trait)}
@@ -103,7 +108,7 @@ footer{border-top:1px solid var(--trait)}
   .grille,.suite{grid-template-columns:minmax(0,1fr)}
   #lecteur{order:-1}
   #joueur{display:grid;grid-template-columns:1fr auto;padding:14px 0 20px}
-  #numero{font-size:190px}#equipe{font-size:21px;margin-top:14px}#competition{grid-row:2}
+  #numero{font-size:190px}#equipe{font-size:21px;margin-top:14px}#competition{grid-row:2}#passages{grid-column:1/3}
   #chiffres{grid-area:1/2/3/3;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:14px;margin:0;padding:0;text-align:right}#chiffres dd{font-size:40px}
   #vignettes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
