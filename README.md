@@ -78,7 +78,19 @@ Dans Colab, utilisez [`notebooks/colab_page.ipynb`](notebooks/colab_page.ipynb).
 - **Retour** : l'arbitre pense l'avoir retrouvé, mais la ressemblance est inférieure à 0,90.
 - **Contact** : après un contact, l'autre joueur ressemble plus à la cible qu'elle-même.
 
-MESURES
+Effet des réponses, mesuré avec `scripts/evaluer_questions.py` sur 5 extraits de football annotés. Un clic est simulé sur chaque joueur, puis les annotations répondent aux questions.
+
+| Extrait | Part correcte sans réponse | Avec réponses | Questions par joueur | Transferts sans / avec |
+| --- | --- | --- | --- | --- |
+| `v_2QhNRucNC7E_c017` | 91,6 % | 97,3 % | 1,2 | 2 / 0 |
+| `v_G-vNjfx1GGc_c008` | 99,6 % | 99,6 % | 1,1 | 1 / 0 |
+| `v_ITo3sCnpw_k_c010` | 72,7 % | 93,2 % | 1,2 | 4 / 2 |
+| `v_i2_L4qquVg0_c009` (contrôle) | 82,4 % | 85,4 % | 0,5 | 24 / 24 |
+| `v_dw7LOz17Omg_c053` (contrôle) | 58,8 % | 74,7 % | 1,6 | 20 / 18 |
+
+Ces chiffres sont un maximum : la personne simulée ne se trompe jamais. Le contour a été coupé pour ce calcul, afin de le finir sans carte graphique, donc la colonne « sans réponse » diffère des résultats plus bas. Les seuils des questions n'ont pas été réglés sur ces extraits.
+
+**Limite : une erreur que le programme ne remarque pas ne donne pas de question.** Les réponses aident surtout à retrouver un joueur perdu. Elles corrigent peu les transferts, par exemple quand le clic a désigné le mauvais joueur dès le départ.
 
 ### Exemples corrigés
 
