@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Brouillon du 23 décembre 2026. Les cases « à mesurer » seront remplies avec les dernières mesures. Aucun chiffre n'est estimé.
+> Brouillon du 23 décembre 2026. Il manque le temps de calcul sur GPU et les résultats sur les vidéos officielles.
 
 ## 1. Le problème
 
@@ -111,7 +111,7 @@ L'erreur du n° 10 a conduit à la coupure au maillot, qui la corrige : il est a
 
 ## 5. Analyse par sport
 
-**Football.** Les joueurs sont espacés, le suivi est donc le plus stable. Le problème est leur taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut et certains ne sont pas détectés au moment du clic.
+**Football.** Les joueurs sont espacés, le suivi est donc le plus stable. Le problème est leur taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut à la première image, et certains ne sont pas détectés au moment du clic. Sur nos sept extraits de football, le détecteur trouve 95 % des joueurs de 35 à 45 pixels, mais seulement 60 % en dessous de 35 pixels. Ces derniers ne représentent que 0,4 % des boîtes.
 
 **Basketball.** Sur `v_BgwzTUxJaeU_c008`, 41 % des boîtes chevauchent nettement celle d'un autre joueur, contre 2 % sur un extrait de football. Le détecteur hésite davantage, et nous avons abaissé le seuil de confiance du suivi de 0,5 à 0,3.
 
@@ -121,7 +121,20 @@ L'erreur du n° 10 a conduit à la coupure au maillot, qui la corrige : il est a
 
 ## 6. Coût de calcul
 
-À mesurer sur une machine sans autre calcul en cours, puis sur un GPU T4 de Google Colab.
+Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur :
+
+| Étape | Football, 480 images en 1280 × 720 | Rugby, 570 images en 960 × 720 |
+| --- | --- | --- |
+| Détecter | 159 s | 178 s |
+| Suivre | 4 s | 7 s |
+| Arbitre | 13 s | 19 s |
+| Contacts (contour et maillots) | 20 s | 290 s |
+| Produire la vidéo | 147 s | 179 s |
+| **Total, chargement compris** | **5 min 46 s** | **11 min 16 s** |
+
+L'écart vient des contacts : onze épisodes ont été vérifiés dans l'extrait de rugby. Pour un autre joueur de la même vidéo, les détections et les empreintes déjà calculées sont réutilisées.
+
+Le temps sur un GPU T4 reste à mesurer avec cette version.
 
 ## 7. Ce que nous avons essayé puis abandonné
 
@@ -131,6 +144,6 @@ L'erreur du n° 10 a conduit à la coupure au maillot, qui la corrige : il est a
 
 ## 8. Limites et suite
 
-La faiblesse principale est la reconnaissance d'un joueur qui revient après une sortie du champ. Lire le numéro du maillot serait la piste la plus directe, quand il est lisible. Pour les joueurs très petits, on pourrait détecter par morceaux d'image, au prix d'un calcul plus long.
+La faiblesse principale est la reconnaissance d'un joueur qui revient après une sortie du champ. Lire le numéro du maillot serait la piste la plus directe, quand il est lisible. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 
 En attendant, un rappel suffit dans les deux cas essayés. Le n° 18 du handball passe de 136 à 391 images suivies sur 432. La joueuse n° 16 du rugby est suivie jusqu'à l'image 530 sur 580.
