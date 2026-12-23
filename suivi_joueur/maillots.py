@@ -1,11 +1,17 @@
-"""Couleur des maillots, second avis avant de corriger un échange de numéros."""
+"""Couleur des maillots : second avis avant une correction, et alerte si une piste change d'équipe."""
 
 from __future__ import annotations
+
+from collections.abc import Iterable
+from pathlib import Path
 
 import cv2
 import numpy as np
 
+from . import video
 from .geometrie import iou
+
+Vue = tuple[float, np.ndarray]  # part cachée par un autre joueur, couleurs du torse
 
 VUES = 5  # vues les plus dégagées, avant et après l'épisode
 
@@ -25,30 +31,46 @@ def gain(
         corrigee = _couleurs(images, pistes, debut, piste, apres)
         actuelle = _couleurs(images, pistes, debut, joueur, apres)
         if reference is not None and corrigee is not None and actuelle is not None:
-            gains.append(_ressemblance(reference, corrigee) - _ressemblance(reference, actuelle))
+            gains.append(ressemblance(reference, corrigee) - ressemblance(reference, actuelle))
     return float(np.mean(gains)) if gains else 0.0
 
 
+def relever(chemin_video: Path, pistes: np.ndarray, demandes: dict[int, set[int]]) -> dict[tuple[int, int], Vue]:
+    """Lit la vidéo une fois et garde le maillot des pistes demandées, image par image."""
+    vues = {}
+    for numero, image in enumerate(video.lire(chemin_video)):
+        for piste in demandes.get(numero, ()):
+            if (vue := _vue(image, pistes[pistes[:, 0] == numero], piste)) is not None:
+                vues[numero, piste] = vue
+    return vues
+
+
+def moyenne(vues: Iterable[Vue | None]) -> np.ndarray | None:
+    """Couleurs moyennes sur les vues où le joueur est le plus dégagé."""
+    degagees = sorted((vue for vue in vues if vue is not None), key=lambda vue: vue[0])[:VUES]
+    return np.mean([couleurs for _, couleurs in degagees], axis=0) if degagees else None
+
+
 def _couleurs(images: list[np.ndarray], pistes: np.ndarray, debut: int, piste: int, numeros: range) -> np.ndarray | None:
-    """Histogramme moyen du torse, sur les vues où le joueur est le plus dégagé."""
-    vues = []
-    for numero in numeros:
-        presents = pistes[pistes[:, 0] == numero]
-        lui = presents[presents[:, 6] == piste]
-        if len(lui) == 0 or not 0 <= numero - debut < len(images):
-            continue
-        autres = presents[presents[:, 6] != piste]
-        x1, y1, x2, y2 = lui[0, 1:5]
-        largeur, hauteur = x2 - x1, y2 - y1
-        torse = images[numero - debut][
-            max(0, int(y1 + 0.15 * hauteur)):max(0, int(y1 + 0.5 * hauteur)),
-            max(0, int(x1 + 0.25 * largeur)):max(0, int(x2 - 0.25 * largeur))]
-        if torse.size:
-            vues.append((iou(lui[0, 1:5], autres[:, 1:5]).max(initial=0.0), _histogramme(torse)))
-    if not vues:
+    return moyenne(
+        _vue(images[numero - debut], pistes[pistes[:, 0] == numero], piste)
+        for numero in numeros if 0 <= numero - debut < len(images))
+
+
+def _vue(image: np.ndarray, presents: np.ndarray, piste: int) -> Vue | None:
+    """Couleurs du torse d'un joueur, et part cachée par un autre."""
+    lui = presents[presents[:, 6] == piste]
+    if len(lui) == 0:
         return None
-    vues.sort(key=lambda vue: vue[0])
-    return np.mean([histogramme for _, histogramme in vues[:VUES]], axis=0)
+    x1, y1, x2, y2 = lui[0, 1:5]
+    largeur, hauteur = x2 - x1, y2 - y1
+    torse = image[
+        max(0, int(y1 + 0.15 * hauteur)):max(0, int(y1 + 0.5 * hauteur)),
+        max(0, int(x1 + 0.25 * largeur)):max(0, int(x2 - 0.25 * largeur))]
+    if torse.size == 0:
+        return None
+    autres = presents[presents[:, 6] != piste]
+    return iou(lui[0, 1:5], autres[:, 1:5]).max(initial=0.0), _histogramme(torse)
 
 
 def _histogramme(torse: np.ndarray) -> np.ndarray:
@@ -57,6 +79,6 @@ def _histogramme(torse: np.ndarray) -> np.ndarray:
     return histogramme / histogramme.sum()
 
 
-def _ressemblance(a: np.ndarray, b: np.ndarray) -> float:
+def ressemblance(a: np.ndarray, b: np.ndarray) -> float:
     """Coefficient de Bhattacharyya : 1 pour des couleurs identiques, 0 sans couleur commune."""
     return float(np.sqrt(a * b).sum())

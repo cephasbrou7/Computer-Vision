@@ -74,6 +74,8 @@ Le contour peut lui aussi glisser sur un voisin. Une correction demande donc un 
 - **La couleur des maillots.** Après la correction, chaque joueur doit porter un maillot nettement plus proche de celui qu'il avait avant le contact.
 - **Le contour à rebours.** Il est refait de la fin vers le début, et doit revenir sur le joueur annoncé.
 
+Un dernier filet compare les maillots après chaque contact du joueur choisi. Si sa piste porte maintenant le maillot d'un voisin, elle est coupée : mieux vaut le perdre que suivre un adversaire. L'arbitre peut ensuite le retrouver.
+
 ### Comment une piste coupée est raccordée
 
 Un joueur qui passe derrière un autre peut perdre son numéro, puis en recevoir un nouveau presque au même endroit. Si une piste s'arrête et qu'une autre commence là en moins d'une seconde (`suivi.raccord_s`), les deux sont réunies.
@@ -85,6 +87,19 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 1. Deux pistes visibles en même temps sont deux joueurs différents.
 2. Tous les joueurs sont traités ensemble. Une piste déjà attribuée à un coéquipier n'est plus disponible pour la cible.
 3. Si un autre joueur ressemble presque autant, l'arbitre s'abstient et le joueur reste `PERDU`.
+
+### Aider le programme quand le joueur revient
+
+Quand plusieurs coéquipiers se ressemblent, l'arbitre s'abstient et le joueur reste `PERDU`. On peut alors le désigner une nouvelle fois, sans recalculer les détections. Chaque rappel donne une image et un point :
+
+```yaml
+cible:
+  image: 0
+  point: [706, 465]
+  rappels: [[235, 512, 272]]
+```
+
+Cette aide est facultative. Tous les résultats ci-dessous sont mesurés sans elle.
 
 ### États du journal
 

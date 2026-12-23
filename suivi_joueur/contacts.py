@@ -25,6 +25,8 @@ FUSION = 15          # images ; deux contacts plus proches forment un seul épis
 VERDICT = 5          # dernières images utilisées pour conclure
 IOU_VERDICT = 0.5
 VOISINS = 3          # voisins les plus proches suivis en plus : le temps de calcul dépend du nombre de joueurs
+MAILLOT_CHANGE = 0.6  # ressemblance des maillots sous laquelle une piste a changé de joueur
+MAILLOT_VOISIN = 0.3   # avance du maillot d'un voisin à partir de laquelle la piste est coupée
 GAIN_MAILLOT = 0.15  # gain de ressemblance des maillots qui suffit à confirmer une correction
 TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
 
@@ -131,6 +133,53 @@ def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]
         if voisin not in joueurs and len(joueurs) < len(episode.joueurs) + VOISINS:
             joueurs.append(voisin)
     return debut, fin, sorted(joueurs)
+
+
+def couper(chemin_video: Path, pistes: np.ndarray, seuil_contact: float, cibles: set[int]) -> tuple[np.ndarray, set[tuple[int, int]]]:
+    """Coupe une piste de `cibles` si, après un contact, elle porte le maillot d'un voisin.
+
+    C'est le dernier filet : le contour n'a pas vu l'échange, mais un joueur ne change pas
+    d'équipe. Mieux vaut perdre le joueur que suivre un adversaire. Renvoie les pistes et
+    les paires (ancienne, nouvelle) à ne pas raccorder.
+    """
+    a_verifier = [(max(0, e.debut - MARGE), e.fin + MARGE, piste)
+                  for e in episodes(pistes, seuil_contact) for piste in e.joueurs if piste in cibles]
+    voisins = [_voisins(pistes, *episode) for episode in a_verifier]
+    demandes: dict[int, set[int]] = {}
+    for (debut, fin, piste), proches in zip(a_verifier, voisins):
+        for image in range(debut, fin + 1):
+            demandes.setdefault(image, set()).update({piste}, proches)
+    vues = maillots.relever(chemin_video, pistes, demandes)
+
+    coupees, separees = pistes.copy(), set()
+    for (debut, fin, piste), proches in zip(a_verifier, voisins):
+        # Une coupe précédente a pu donner la suite de cette piste à un autre numéro.
+        derniere = min(fin, int(coupees[coupees[:, 6] == piste, 0].max()))
+        avant = maillots.moyenne(vues.get((i, piste)) for i in range(debut, min(debut + MARGE, derniere) + 1))
+        apres = maillots.moyenne(vues.get((i, piste)) for i in range(fin - MARGE, derniere + 1))
+        if avant is None or apres is None:
+            continue
+        fidelite = maillots.ressemblance(avant, apres)
+        maillots_voisins = [maillots.moyenne(vues.get((i, voisin)) for i in range(debut, debut + MARGE + 1)) for voisin in proches]
+        rival = max((maillots.ressemblance(m, apres) for m in maillots_voisins if m is not None), default=0.0)
+        if fidelite >= MAILLOT_CHANGE or rival - fidelite < MAILLOT_VOISIN:
+            continue
+        fideles = [i for i in range(debut, derniere + 1) if (i, piste) in vues
+                   and maillots.ressemblance(vues[i, piste][1], avant) > maillots.ressemblance(vues[i, piste][1], apres)]
+        nouvelle = int(coupees[:, 6].max()) + 1
+        coupees[(coupees[:, 6] == piste) & (coupees[:, 0] > max(fideles, default=debut)), 6] = nouvelle
+        separees.add((piste, nouvelle))
+    return coupees, separees
+
+
+def _voisins(pistes: np.ndarray, debut: int, fin: int, piste: int) -> set[int]:
+    """Pistes dont la boîte touche celle du joueur pendant l'épisode."""
+    proches: set[int] = set()
+    fenetre = pistes[(pistes[:, 0] >= debut) & (pistes[:, 0] <= fin)]
+    for ligne in fenetre[fenetre[:, 6] == piste]:
+        autres = fenetre[(fenetre[:, 0] == ligne[0]) & (fenetre[:, 6] != piste)]
+        proches.update(autres[iou(ligne[1:5], autres[:, 1:5]) > 0, 6].astype(int).tolist())
+    return proches
 
 
 def _suivre_contours(

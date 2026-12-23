@@ -45,11 +45,13 @@ def _verifier_contacts(
     debut = time.perf_counter()
     cibles = {p for piste in choisies for p in arbitre.memes_pistes(identites, piste)}
     corrigees = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz", cibles)
-    print(f"Contour : {time.perf_counter() - debut:.1f} s")
-    if np.array_equal(corrigees, pistes):
-        return pistes, identites
     # Une correction peut révéler une nouvelle coupure : raccorder encore.
     corrigees = suivi.raccorder(corrigees, _raccord_max(reglages))
+    corrigees, separees = contacts.couper(reglages.video, corrigees, reglages.contour.contact, cibles)
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), separees)
+    print(f"Contour : {time.perf_counter() - debut:.1f} s, {len(separees)} pistes coupées par la couleur du maillot")
+    if np.array_equal(corrigees, pistes):
+        return pistes, identites
     return corrigees, _identites(reglages, corrigees)
 
 
@@ -85,11 +87,11 @@ def apercu(reglages: config.Config) -> None:
 
 def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), [piste])
+    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     # Une correction a pu changer le numéro sous le clic : le relire.
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    du_joueur = arbitre.memes_pistes(identites, piste)
+    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    du_joueur = sorted({p for piste in designees for p in arbitre.memes_pistes(identites, piste)})
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()

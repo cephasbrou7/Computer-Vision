@@ -34,12 +34,13 @@ def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.nd
     return np.array(lignes, dtype=np.float64).reshape(-1, 7)
 
 
-def raccorder(pistes: np.ndarray, trou_max: int) -> np.ndarray:
+def raccorder(pistes: np.ndarray, trou_max: int, separees: set[tuple[int, int]] = frozenset()) -> np.ndarray:
     """Réunit une piste qui s'arrête et une piste qui naît peu après au même endroit.
 
     Cela arrive quand un joueur est à moitié caché : sa boîte change de taille et le
     suivi lui donne un nouveau numéro. Sa position suffit alors à le reconnaître,
-    même s'il est vu de dos après avoir été vu de face.
+    même s'il est vu de dos après avoir été vu de face. Les paires de `separees` ne sont
+    jamais réunies : la couleur du maillot a montré que ce sont deux joueurs.
     """
     if len(pistes) == 0:
         return pistes
@@ -51,7 +52,7 @@ def raccorder(pistes: np.ndarray, trou_max: int) -> np.ndarray:
         attente = premieres[:, 0] - fin[0]
         proches = premieres[(attente > 0) & (attente <= trou_max)]
         for debut, score in zip(proches, part_commune(fin[1:5], proches[:, 1:5])):
-            if score >= PART_RACCORD:
+            if score >= PART_RACCORD and (fin[6], debut[6]) not in separees:
                 candidats.append((-score, fin[6], debut[6]))
 
     suite_de: dict[float, float] = {}  # nouvelle piste -> piste qu'elle prolonge
