@@ -50,6 +50,8 @@ class Arbitre:
     actif: bool = True
     ressemblance: float = 0.80  # minimum pour réunir deux pistes (1 = identiques)
     ecart: float = 0.03         # avance exigée sur le deuxième candidat
+    meme_equipe: float = 0.65   # minimum pour croire deux pistes au même numéro ; deux adversaires peuvent le partager
+    apparence: Path | None = None  # poids SOLIDER ; les trois seuils ci-dessus dépendent du modèle. Vide : OSNet
 
 
 @dataclass
@@ -141,6 +143,7 @@ def charger(chemin: str | Path) -> Config:
             raise ValueError(f"La clé « {cle} » manque dans {chemin}")
         brut[cle] = Path(brut[cle])
     config = _section(Config, brut, "configuration")
+    config.arbitre.apparence = Path(config.arbitre.apparence) if config.arbitre.apparence else None
     config.cible.point = tuple(config.cible.point)
     if any(len(rappel) != 3 for rappel in config.cible.rappels):
         raise ValueError("Chaque élément de « cible.rappels » doit être [image, x, y]")

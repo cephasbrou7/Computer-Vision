@@ -53,6 +53,16 @@ class Reseau(nn.Module):
         return F.normalize(self.projection(self.norme(x)).float(), dim=1)
 
 
+def charger(chemin: Path) -> Reseau:
+    """Réseau entraîné par scripts/entrainer_apparence.py, prêt à servir."""
+    from safetensors import safe_open
+
+    with safe_open(chemin, "pt") as fichier:
+        reseau = Reseau(fichier.metadata()["taille"])
+        reseau.load_state_dict({nom: fichier.get_tensor(nom) for nom in fichier.keys()})
+    return reseau.float().eval()
+
+
 def poids_de_depart(reseau: Reseau, chemin: Path) -> None:
     """Lit les poids publics de SOLIDER, dont les noms et deux conventions diffèrent de timm."""
     from safetensors.torch import load_file

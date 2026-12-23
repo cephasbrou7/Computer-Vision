@@ -30,7 +30,7 @@ def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
     if not reglages.arbitre.actif:
         return {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
     debut = time.perf_counter()
-    empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz")
+    empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz", reglages.arbitre.apparence)
     identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre)
     print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
           f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
@@ -73,10 +73,10 @@ def _utiliser_numeros(
         for image, point in points:
             lectures = numeros.ajouter_choix(lectures, cible.designer(pistes, image, point), image, connu)
     cache = reglages.sortie / "empreintes.npz"
-    empreintes = apparence.empreintes(reglages.video, pistes, cache)
-    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes)
+    empreintes = apparence.empreintes(reglages.video, pistes, cache, reglages.arbitre.apparence)
+    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes, reglages.arbitre.meme_equipe)
     if coupes:
-        empreintes = apparence.empreintes(reglages.video, pistes, cache)
+        empreintes = apparence.empreintes(reglages.video, pistes, cache, reglages.arbitre.apparence)
     identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures)
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
