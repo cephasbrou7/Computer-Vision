@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .calcul import precision_contour
+from .calcul import precision_native
 
 ADRESSE = "https://dl.fbaipublicfiles.com/segment_anything_2/092824/"
 MODELES = {  # nom : (configuration, poids)
@@ -55,7 +55,7 @@ class Contoureur:
         coins = coins_zone(centres, rayon)
         # SAM affiche plusieurs barres de progression par appel : elles sont masquées.
         silence = contextlib.redirect_stderr(io.StringIO())
-        with tempfile.TemporaryDirectory() as dossier, self._torch.inference_mode(), precision_contour(), silence:
+        with tempfile.TemporaryDirectory() as dossier, self._torch.inference_mode(), precision_native(), silence:
             for rang, (image, coin) in enumerate(zip(images, coins)):
                 cv2.imwrite(f"{dossier}/{rang:05d}.jpg", _decouper(image, coin, rayon))
             etat = self._modele.init_state(dossier, offload_video_to_cpu=True)

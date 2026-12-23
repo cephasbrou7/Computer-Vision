@@ -27,8 +27,14 @@ Chaque passage pèse autant dans son sport, et chaque sport pèse autant dans la
 
 Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Une ligne `0,0,0,0` veut dire qu'on ne sait pas où est le joueur, par exemple dans une mêlée. Ces images ne comptent ni pour ni contre le programme.
 
+## Résultats
+
+RESULTATS
+
 ## Limites
 
-- Les annotations faites pour ce projet partent du même détecteur que le programme. Les joueurs qu'il ne voit pas et les moments confus ne sont pas notés : le score est donc un peu optimiste sur ces passages.
+- Au handball (hors TeamTrack) et au rugby, on ne sait pas où est le joueur dans 43 à 68 % des images : il est sorti du champ, pris dans un regroupement, ou trop loin pour être reconnu. Ce sont souvent les moments les plus durs, et ils ne comptent pas. **Ces scores sont donc plus flatteurs que ceux du football et du basketball, et ne se comparent pas d'un sport à l'autre.** Ils servent à comparer deux versions entre elles. Au basketball, cette part est de 3 à 8 %.
+- Les annotations faites pour ce projet partent du même détecteur que le programme. Un joueur qu'il ne voit pas à la première image n'est pas noté.
+- Les boîtes de TeamTrack sont plus larges que celles du détecteur. Dans environ 8 % des cas, la bonne boîte est trouvée mais son IoU reste entre 0,3 et 0,5 : elle est alors comptée fausse.
 - Les deux vidéos de rugby avaient déjà été regardées, sans servir aux réglages. Elles viennent du même tournoi que la vidéo de réglage.
 - Les deux passages TeamTrack viennent d'un match déjà essayé, à d'autres moments.

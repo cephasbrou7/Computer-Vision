@@ -18,10 +18,11 @@ def precision_rapide() -> contextlib.AbstractContextManager:
     return torch.autocast("cpu", torch.bfloat16)
 
 
-def precision_contour() -> contextlib.AbstractContextManager:
-    """Comme `precision_rapide`, mais seulement si le processeur calcule vraiment en bfloat16.
+def precision_native() -> contextlib.AbstractContextManager:
+    """Pour le contour et la lecture des numéros : bfloat16 seulement si le processeur le calcule vraiment.
 
-    Sinon il l'imite, et le contour devient deux fois plus lent (18 s contre 8 s sur 16 images).
+    Sinon il l'imite, et ces deux réseaux deviennent plus de deux fois plus lents
+    (contour : 18 s contre 8 s sur 16 images). Les empreintes, elles, y gagnent toujours.
     """
     import torch
 
