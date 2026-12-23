@@ -85,7 +85,8 @@ def _dessiner(numero: int | str, nom: str, ligne: str, echelle: float, place: fl
     if cote:
         crayon.rectangle((0, 0, cote - 1, hauteur), fill=ORANGE)
         crayon.text((cote / 2, hauteur / 2), str(numero), font=police("Anton-Regular", 62 * echelle), fill=BLANC, anchor="mm")
-    crayon.text((cote + marge, 48 * echelle), nom, font=fonte_titre, fill=ENCRE, anchor="ls")
+    # Sans deuxième ligne, le titre est centré au-dessus de la frise.
+    crayon.text((cote + marge, (48 if ligne else 65) * echelle), nom, font=fonte_titre, fill=ENCRE, anchor="ls")
     crayon.text((cote + marge, 82 * echelle), ligne, font=fonte_ligne, fill=VERT_TEXTE, anchor="ls")
     _frise(crayon, cote, largeur, hauteur, echelle)
     if largeur > place:

@@ -36,8 +36,8 @@ rendu:
   silhouette: true    # false : halo autour du joueur, plus rapide sans GPU
 
 joueur:
-  nom: Joueur 1       # affiché au-dessus du joueur ; sans nom, son numéro est affiché
-  numero: ""          # une information inconnue reste vide
+  nom: ""             # affiché au-dessus du joueur ; sans nom, son numéro est affiché
+  numero: 10          # une information inconnue reste vide : ""
   equipe: Équipe bleue
   poste: ""
   competition: ""
