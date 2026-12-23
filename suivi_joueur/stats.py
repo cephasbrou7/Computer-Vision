@@ -7,6 +7,7 @@ terrain n'est pas repéré, donc ces chiffres seraient inventés.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,6 +19,9 @@ from .etiquette import APLATISSEMENT, boites_entieres, images_douteuses, pieds_c
 RAYON_ZONE = 2.0
 TAILLES = (0.6, 1.6)       # hors de ces rapports de taille, l'autre est bien plus loin ou plus près
 NIVEAUX = (1, 3)           # aucun, 1 ou 2, 3 ou plus : plus sûr qu'un nombre exact dans un groupe serré
+MOMENT_MIN_S = 0.5         # plus court, on n'a pas le temps de voir
+SEUL_MIN_S = 3.0           # être seul est courant : seuls les longs passages comptent
+TROU_S = 0.5               # une coupure plus courte ne sépare pas deux moments
 STABILITE_S = 0.5          # un voisin compté doit rester environ la moitié de cette durée
 
 
@@ -108,3 +112,44 @@ def _stabiliser(comptes: list[int], passages: list[Passage], ips: float) -> np.n
             fenetre = comptes[max(passage.debut, rang - rayon):min(passage.fin, rang + rayon + 1)]
             resultat[rang] = int(np.median(fenetre))
     return resultat
+
+
+def bandes(stats: Stats) -> dict[str, list[list[int]]]:
+    """Les trois bandes sous la vidéo, dans les pages. Chaque morceau : [début, fin exclue, valeur]."""
+    niveaux = _niveaux(stats)
+    return {"visible": [m for m in _morceaux(stats.visible) if m[2]], "douteuse": [m for m in _morceaux(stats.douteuse) if m[2]],
+            "autour": [m for m in _morceaux(niveaux) if m[2] >= 0]}
+
+
+def moments(stats: Stats, rappels: Sequence = ()) -> list[dict]:
+    """Passages où aller directement, dans l'ordre de la vidéo. Un rappel est un clic qui redonne le joueur."""
+    niveaux = _niveaux(stats)
+    trouves = [{"genre": "redonne", "debut": int(image), "fin": min(len(niveaux), int(image) + round(stats.ips))} for image, _, _ in rappels]
+    for genre, dedans, minimum in (("verifier", stats.douteuse, 0.0), ("entoure", niveaux == 2, MOMENT_MIN_S),
+                                   ("seul", niveaux == 0, SEUL_MIN_S), ("absent", ~stats.visible, 0.0)):
+        for debut, fin in reunir(dedans, round(TROU_S * stats.ips)):
+            if fin - debut >= minimum * stats.ips:
+                trouves.append({"genre": genre, "debut": debut, "fin": fin})
+    return sorted(trouves, key=lambda moment: (moment["debut"], moment["fin"]))
+
+
+def _niveaux(stats: Stats) -> np.ndarray:
+    """Niveau de `Stats.niveau` à chaque image, -1 sans joueur ou sans voisins connus."""
+    connus = stats.visible & (stats.autour is not None)
+    return np.array([stats.niveau(rang) if connu else -1 for rang, connu in enumerate(connus)])
+
+
+def _morceaux(valeurs: np.ndarray) -> list[list[int]]:
+    bords = [0, *(np.flatnonzero(np.diff(valeurs.astype(int))) + 1).tolist(), len(valeurs)]
+    return [[debut, fin, int(valeurs[debut])] for debut, fin in zip(bords, bords[1:])]
+
+
+def reunir(dedans: np.ndarray, trou: int) -> list[tuple[int, int]]:
+    """Suites d'images vraies, en ignorant les coupures d'au plus `trou` images."""
+    suites: list[tuple[int, int]] = []
+    for debut, fin, vrai in _morceaux(dedans):
+        if vrai and suites and debut - suites[-1][1] <= trou:
+            suites[-1] = suites[-1][0], fin
+        elif vrai:
+            suites.append((debut, fin))
+    return suites

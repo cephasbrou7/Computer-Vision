@@ -10,36 +10,47 @@
 <body>
 <header><div class="large">
   <div class="haut">
-    <a class="marque" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7"/><circle cx="15" cy="15" r="4.5" fill="currentColor" stroke="none"/></svg>Repère</a>
+    <a class="marque" href="./"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7"/><circle cx="15" cy="15" r="4.5" fill="currentColor" stroke="none"/></svg>Repère</a>
     <nav id="etapes" aria-label="Étapes" hidden></nav>
   </div>
-  <h1 id="titre" tabindex="-1">Quelle vidéo voulez-vous regarder ?</h1>
-  <p id="sous-titre">Déposez un match, puis gardez le passage qui vous intéresse.</p>
+  <div id="entete">
+    <h1 id="titre" tabindex="-1">Quelle vidéo voulez-vous regarder ?</h1>
+    <p id="sous-titre">Déposez un match, puis gardez le passage qui vous intéresse.</p>
+  </div>
 </div></header>
 <main>
   <p id="erreur" role="alert" hidden></p>
   <div id="accueil" class="large"></div>
-  <div id="travail" class="bande" hidden><div class="large grille">
-    <div>
-      <div id="scene">
-        <video id="video" muted playsinline preload="auto"></video>
-        <img id="image" alt="" hidden>
-        <div id="cadres"></div>
-        <div id="apercu-bandeau" hidden></div>
-        <p id="cherche" role="status" hidden>Recherche des joueurs…</p>
-        <div id="attente" role="status" hidden><p id="attente-texte"></p><div class="jauge"><i id="attente-part"></i></div><p id="attente-note"></p><button id="arreter" class="second">Arrêter</button></div>
-      </div>
+  <div id="travail" hidden><div class="large grille">
+    <section id="heros" hidden></section>
+    <div id="scene">
+      <video id="video" muted playsinline preload="auto"></video>
+      <img id="image" alt="" hidden>
+      <div id="cadres"></div>
+      <div id="apercu-bandeau" hidden></div>
+      <p id="cherche" role="status" hidden>Recherche des joueurs…</p>
+      <div id="attente" role="status" hidden><p id="attente-texte"></p><div class="jauge"><i id="attente-part"></i></div><p id="attente-note"></p><button id="arreter" class="second">Arrêter</button></div>
+    </div>
+    <div id="lecteur">
       <div class="barre">
         <button id="lecture" aria-label="Lire"></button>
-        <div class="ligne"><div id="etats"></div><div id="reperes"></div><input id="position" type="range" min="0" value="0" aria-label="Position dans la vidéo"></div>
         <span id="temps"></span>
         <button id="vitesse" aria-label="Vitesse de lecture">1×</button>
+        <div class="choix" id="modes" hidden><label><input type="radio" name="mode" id="mode-p"><span>Ses passages</span></label><label><input type="radio" name="mode" id="mode-v"><span>Vidéo entière</span></label></div>
       </div>
-      <div id="legende"></div>
+      <div id="bandes">
+        <div class="noms" aria-hidden="true"><span>À l'écran</span><span>À vérifier</span><span id="nom-autour">Joueurs autour</span></div>
+        <div id="pistes">
+          <div id="visible"></div><div id="douteuse"></div><div id="autour"></div>
+          <div id="reperes"></div>
+          <i id="tete"></i>
+          <input id="position" type="range" min="0" value="0" aria-label="Position dans la vidéo">
+        </div>
+      </div>
+      <section id="resultats" hidden></section>
     </div>
     <section id="panneau"></section>
   </div></div>
-  <div id="resultats" class="large" hidden></div>
 </main>
 <script src="page.js"></script>
 </body>

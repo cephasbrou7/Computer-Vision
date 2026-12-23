@@ -29,6 +29,8 @@ STATIQUES = {
     "page.css": (ICI / "page.css", "text/css; charset=utf-8"),
     "page.js": (ICI / "page.js", "text/javascript; charset=utf-8"),
     "titre.ttf": (ICI.parent / "polices/BarlowCondensed-SemiBold.ttf", "font/ttf"),
+    "figtree.woff2": (ICI.parent / "polices/Figtree.woff2", "font/woff2"),
+    "grand-numero.woff2": (ICI.parent / "polices/BigShoulders-Numeros.woff2", "font/woff2"),
     "numero.ttf": (ICI.parent / "polices/Anton-Regular.ttf", "font/ttf"),
 }
 FICHIERS = {  # nom : (type, nom proposé au téléchargement)
@@ -230,6 +232,12 @@ class Requete(BaseHTTPRequestHandler):
                 if len(boite) != 4 or not np.isfinite(boite).all():
                     raise ValueError("Boîte illisible.")
                 self._image(match.vignette(Vue(int(options["n"]), boite)))
+            case ["affiche.jpg"]:
+                self._image(match.affiche())
+            case ["moment.mp4"]:
+                debut = int(options["debut"])
+                self._envoyer(match.moment(debut, int(options["fin"])), "video/mp4",
+                              nom=self._nom(match, f"moment-{int(debut / match.etat['extrait']['ips'])}s.mp4"))
             case ["joueurs"]:
                 numero = int(options["n"])
                 vues = (match.joueurs_suivis(numero) if options.get("suivis") else self.atelier.joueurs(match, numero))
@@ -349,11 +357,19 @@ class Requete(BaseHTTPRequestHandler):
             self.close_connection = True  # le corps de la demande n'a peut-être pas été lu
         self._envoyer(json.dumps(contenu, ensure_ascii=False).encode(), "application/json; charset=utf-8", code)
 
+    @staticmethod
+    def _nom(match: Match, fichier: str) -> str:
+        """Nom proposé au téléchargement, avec celui du joueur."""
+        joueur = re.sub(r"[^\w-]+", "_", match.etat.get("joueur", {}).get("nom", "")).strip("_")
+        return f"{joueur}_{fichier}" if joueur else fichier
+
     def _image(self, image: np.ndarray) -> None:
         self._envoyer(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes(), "image/jpeg")
 
-    def _envoyer(self, contenu: bytes, genre: str, code: HTTPStatus = HTTPStatus.OK) -> None:
+    def _envoyer(self, contenu: bytes, genre: str, code: HTTPStatus = HTTPStatus.OK, nom: str = "") -> None:
         self.send_response(code)
+        if nom:
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(nom)}")
         self.send_header("Content-Type", genre)
         self.send_header("Content-Length", str(len(contenu)))
         self.send_header("Cache-Control", "no-store")
@@ -386,9 +402,7 @@ class Requete(BaseHTTPRequestHandler):
         if plage:
             self.send_header("Content-Range", f"bytes {debut}-{fin}/{taille}")
         if telecharger:
-            nom = re.sub(r"[^\w-]+", "_", match.etat.get("joueur", {}).get("nom", "")).strip("_")
-            complet = f"{nom}_{chemin.name}" if nom else chemin.name
-            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(complet)}")
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(self._nom(match, chemin.name))}")
         self.end_headers()
         with chemin.open("rb") as fichier:
             fichier.seek(debut)

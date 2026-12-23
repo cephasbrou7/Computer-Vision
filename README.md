@@ -63,7 +63,9 @@ Dans Colab, utilisez [`notebooks/colab_page.ipynb`](notebooks/colab_page.ipynb).
 1. **Vidéo** : déposez un match et gardez un passage de 60 secondes au plus.
 2. **Choisir** : cliquez sur un joueur détecté, puis indiquez le sport et les informations du bandeau.
 3. **Vérifier** : le programme montre les moments où il hésite, avec trois candidats au plus. On peut répondre, dire « aucun d'eux », ou continuer sans répondre. Puis on coche ce que la vidéo doit afficher : bandeau, étiquette, temps à l'écran, frise… La page lit cette liste dans `config.Affichage`.
-4. **Récupérer** : ses passages bout à bout, la vidéo isolée, le journal et une fiche imprimable.
+4. **Récupérer** : la fiche du joueur, les trois bandes de temps et ses moments, à voir ou à télécharger un par un. On récupère aussi ses passages bout à bout, la vidéo isolée et le journal. La fiche s'imprime.
+
+La page a la même interface que la vitrine en ligne et prend la couleur du sport choisi.
 
 | Fichier de `suivi_joueur/page/` | Rôle |
 | --- | --- |

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 import numpy as np
 
-from .. import apparence, cible, config, contour, journal, rendu, silhouette, video
+from .. import apparence, cible, config, contour, journal, rendu, silhouette, stats, video
 from ..__main__ import _identites, _nb_images, _pistes, _trou_max, _verifier_contacts
 from ..etiquette import boites_voisines
 from .matchs import Match
@@ -45,12 +46,16 @@ def rendre(reglages: config.Config, suivi: Suivi, reponses: list) -> None:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
+    voisines = boites_voisines(pistes, positions)
     # Écrire à côté puis remplacer : la page ne montre jamais une vidéo à moitié écrite.
     provisoire = reglages.sortie / "joueur_isole.tmp.mp4"
     rendu.rendre(_compter(images), positions, video.infos(reglages.video), provisoire, reglages.rendu,
-                 boites_voisines(pistes, positions), reglages.joueur, reglages.affichage)
+                 voisines, reglages.joueur, reglages.affichage)
     provisoire.replace(reglages.sortie / "joueur_isole.mp4")
     journal.ecrire(reglages.sortie / "journal.csv", positions, suivi.ips)
+    mesures = stats.calculer(positions, voisines, suivi.ips)
+    reperes = {"bandes": stats.bandes(mesures), "moments": stats.moments(mesures)}
+    (reglages.sortie / "reperes.json").write_text(json.dumps(reperes), encoding="utf-8")
 
 
 def _compter(images: Iterable) -> Iterator:

@@ -6,10 +6,17 @@ const minute = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padSta
 const LETTRES = "ABCDEFGH";
 const SPORTS = [["football", "Football"], ["basketball", "Basketball"], ["handball", "Handball"], ["rugby", "Rugby"]];
 const COINS = { football: "bas_gauche", rugby: "bas_gauche", basketball: "bas_droite", handball: "bas_droite" };
+const COULEURS = { football: "#1d3f94", basketball: "#0f6b57", handball: "#8a4b12", rugby: "#2c5f2e" };
+const MOMENTS = {
+  verifier: ["À vérifier", "var(--doute)"], entoure: ["3 joueurs ou plus autour", "var(--autour)"],
+  seul: ["Personne autour de lui", "var(--vu)"], absent: ["Hors de l'image ou perdu", "var(--gris)"],
+};
 const ICONES = {
+  prendre: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
   lire: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z" fill="currentColor"/></svg>',
   pause: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2h4v14H3zM11 2h4v14h-4z" fill="currentColor"/></svg>',
 };
+const ETATS = { extrait: "Passage à choisir", choisir: "Joueur à choisir", suivi: "Calcul en cours", verifier: "À vérifier", rendu: "Calcul en cours", pret: "Vidéo prête" };
 const TITRES = {
   accueil: ["Quelle vidéo voulez-vous regarder ?", "Déposez un match, puis gardez le passage qui vous intéresse."],
   extrait: ["Quel passage voulez-vous garder ?", "Choisissez un moment sans changement de caméra. Plus il est court, plus le calcul est rapide."],
@@ -119,7 +126,9 @@ function aller(nouvel, avecFocus = true) {
   const surVideo = ["choisir", "verifier", "recuperer"].includes(ecran);
   $("accueil").hidden = surVideo;
   $("travail").hidden = !surVideo;
-  $("resultats").hidden = ecran !== "recuperer";
+  document.body.dataset.ecran = ecran;
+  colorer();
+  for (const id of ["resultats", "heros", "modes"]) $(id).hidden = ecran !== "recuperer";
   $("apercu-bandeau").hidden = ecran !== "choisir";
   $("image").hidden = true;
   $("cherche").hidden = true;
@@ -132,7 +141,7 @@ function aller(nouvel, avecFocus = true) {
     $("scene").style.aspectRatio = ecran === "recuperer" ? "16/9" : `${largeur}/${hauteur}`;
     $("position").max = images - 1;
     charger(ecran === "recuperer" ? "joueur_isole.mp4" : "extrait.mp4");
-    dessinerEtats();
+    dessinerBandes();
     ({ choisir: ecranChoisir, verifier: ecranVerifier, recuperer: ecranRecuperer })[ecran]();
   }
   if (ecran !== "verifier") sansRepondre = false;
@@ -140,6 +149,12 @@ function aller(nouvel, avecFocus = true) {
     $("titre").focus({ preventScroll: true });
     scrollTo(0, 0);
   }
+}
+
+/** La page prend la couleur du sport choisi. */
+function colorer() {
+  const sport = ecran === "choisir" ? saisie.sport : match?.sport;
+  document.documentElement.style.setProperty("--champ", COULEURS[sport] || COULEURS.football);
 }
 
 function dessinerEtapes() {
@@ -166,8 +181,9 @@ async function accueil() {
     if (ecran !== "accueil" || !matchs.length || !$("anciens")) return;
     $("anciens").hidden = false;
     $("matchs").innerHTML = matchs.map((m) => {
-      const detail = [SPORTS.find(([cle]) => cle === m.sport)?.[1], m.joueur?.nom || (m.joueur?.numero && `N° ${m.joueur.numero}`)].filter(Boolean).join(", ");
-      return `<li><a href="#${m.id}">${echapper(m.nom)}</a><span class="gris">${echapper(detail)}</span><button class="second" data-supprimer="${m.id}">Supprimer</button></li>`;
+      const sport = SPORTS.find(([cle]) => cle === m.sport)?.[1], joueur = m.joueur?.nom || (m.joueur?.numero && `N° ${m.joueur.numero}`);
+      return `<li style="--c:${COULEURS[m.sport] || "#555d69"}"><a href="#${m.id}"><span class="vue"><img src="api/matchs/${m.id}/affiche.jpg" alt="" loading="lazy"><b>${echapper(sport || "Sport à choisir")}</b></span>${echapper(joueur || m.nom)}</a>
+        <p class="gris">${echapper(joueur ? m.nom : ETATS[m.phase])}</p><button class="lien" data-supprimer="${m.id}">Supprimer</button></li>`;
     }).join("");
   });
 }
@@ -244,6 +260,10 @@ function afficher(n) {
   $("position").value = numero;
   $("position").setAttribute("aria-valuetext", minute(numero / ips()));
   $("temps").textContent = `${minute(numero / ips())} / ${minute(match.extrait.images / ips())}`;
+  $("tete").style.left = `${(100 * (numero + 0.5)) / match.extrait.images}%`;
+  document.querySelectorAll("#liste [data-debut]").forEach((b) => {
+    if (numero >= Number(b.dataset.debut) && numero < Number(b.dataset.fin)) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
 }
 
 /** Va à une image précise. Le milieu de l'image évite les erreurs d'arrondi du navigateur. */
@@ -333,16 +353,17 @@ async function montrerImage(n) {
   await $("image").decode().then(() => { $("image").hidden = !video.paused; }, () => {});
 }
 
-function dessinerEtats() {
-  const couleurs = { SUIVI: "--suivi", REACQUIS: "--suivi", DOUTE: "--doute", MASQUE: "--masque", PERDU: "--perdu" };
-  const total = match.extrait.images;
-  const bilan = ecran === "recuperer" ? match.bilan : null;
-  $("etats").innerHTML = bilan ? bilan.etats.map(([etat, a, b]) => `<i style="left:${(100 * a) / total}%;width:${(100 * (b - a + 1)) / total}%;background:var(${couleurs[etat]})"></i>`).join("") : "";
+/** Les trois bandes quand le suivi est fait. Avant, une seule ligne de temps, avec les questions. */
+function dessinerBandes() {
+  const total = match.extrait.images, bandes = ecran === "recuperer" ? match.bilan.bandes : {};
+  $("bandes").classList.toggle("simple", ecran !== "recuperer");
+  $("autour").hidden = $("nom-autour").hidden = !bandes.autour?.length;
+  $("bandes").style.setProperty("--lignes", ecran !== "recuperer" ? 1 : bandes.autour.length ? 3 : 2);
+  for (const cle of ["visible", "douteuse", "autour"]) {
+    $(cle).innerHTML = (bandes[cle] || []).map(([debut, fin, valeur]) =>
+      `<b style="left:${(100 * debut) / total}%;width:${(100 * (fin - debut)) / total}%;height:${cle === "autour" ? [12, 50, 100][valeur] : 100}%"></b>`).join("");
+  }
   $("reperes").innerHTML = ecran === "verifier" && !sansRepondre ? (match.questions || []).map((q) => `<span style="left:${(100 * q.candidats[0].vue.image) / total}%">?</span>`).join("") : "";
-  const durees = {};
-  bilan?.etats.forEach(([etat, a, b]) => { const cle = etat === "REACQUIS" ? "SUIVI" : etat; durees[cle] = (durees[cle] || 0) + (b - a + 1) / ips(); });
-  $("legende").innerHTML = [["SUIVI", "Suivi"], ["DOUTE", "À vérifier"], ["MASQUE", "Masqué"], ["PERDU", "Perdu ou hors image"]]
-    .filter(([cle]) => durees[cle]).map(([cle, texte]) => `<span style="--c:var(${couleurs[cle]})">${texte} ${secondes(durees[cle])}</span>`).join("");
 }
 
 /* ---------- Étape 1 : choisir ---------- */
@@ -353,14 +374,14 @@ function ecranChoisir() {
     <div class="deux"><div><label for="nom">Nom</label><input type="text" id="nom" maxlength="40" autocomplete="off"></div><div><label for="numero">Numéro</label><input type="text" id="numero" maxlength="3" inputmode="numeric" autocomplete="off"></div></div>
     <div class="moities"><div><label for="equipe">Équipe</label><input type="text" id="equipe" maxlength="40" autocomplete="off"></div><div><label for="poste">Poste</label><input type="text" id="poste" maxlength="40" autocomplete="off"></div></div>
     <div><label for="competition">Compétition</label><input type="text" id="competition" maxlength="60" autocomplete="off"></div>
-    <fieldset><legend>Place du bandeau</legend><div class="choix"><label><input type="radio" name="coin" id="coin-g" value="bas_gauche"><span>En bas à gauche</span></label><label><input type="radio" name="coin" id="coin-d" value="bas_droite"><span>En bas à droite</span></label></div></fieldset>
+    <fieldset><legend>Place du bandeau</legend><div class="choix"><label><input type="radio" name="coin" id="coin-g" value="bas_gauche"><span>À gauche</span></label><label><input type="radio" name="coin" id="coin-d" value="bas_droite"><span>À droite</span></label></div></fieldset>
     <label class="case"><input type="checkbox" id="contour"><span>Détourer le joueur précisément<br><span class="gris">Plus beau, mais plus long sans carte graphique.</span></span></label>
     <button class="premier" id="lancer">Suivre ce joueur</button>`;
   for (const cle of ["sport", "nom", "numero", "equipe", "poste", "competition"]) {
     $(cle).value = saisie[cle] ?? "";
     $(cle).oninput = (e) => {
       saisie[cle] = e.target.value;
-      if (cle === "sport") { saisie.coin = COINS[saisie.sport]; cocherCoin(); }
+      if (cle === "sport") { saisie.coin = COINS[saisie.sport]; cocherCoin(); colorer(); }
       bandeau();
     };
   }
@@ -435,7 +456,7 @@ function ecranVerifier() {
   const annuler = faites ? '<button class="second" id="annuler">Annuler ma dernière réponse</button>' : "";
   candidat = 0;
   montrerSoiMeme = false;
-  dessinerEtats();
+  dessinerBandes();
   titrer(questions.length ? "verifier" : "habiller");
   if (!questions.length) {
     const reste = (match.questions || []).length;
@@ -529,31 +550,38 @@ function repondre(vue) {
 /* ---------- Étape 3 : récupérer ---------- */
 
 function ecranRecuperer() {
-  const { passages, portrait: vue, visible, duree, a_verifier } = match.bilan;
-  $("panneau").innerHTML = `<div class="choix"><label><input type="radio" name="mode" id="mode-p" ${enPassages ? "checked" : ""}><span>Passages</span></label><label><input type="radio" name="mode" id="mode-v" ${enPassages ? "" : "checked"}><span>Vidéo entière</span></label></div>
-    <div><h2 id="compte"></h2><p class="gris">Décochez un passage pour le retirer du montage. Ceux de moins d'une seconde n'y sont pas.</p></div>
-    <ul class="passages">${passages.map(([a, b], i) => `<li><button data-debut="${a}"><span>${minute(a / ips())} à ${minute((b + 1) / ips())}<small>${secondes((b - a + 1) / ips())}</small></span></button><input type="checkbox" data-rang="${i}" aria-label="Garder le passage ${i + 1}" ${match.retires.includes(i) ? "" : "checked"}></li>`).join("")}</ul>
-    <div class="rang">${match.affichages?.length ? '<button class="second" id="habiller">Changer l\'habillage</button>' : ""}<button class="second" id="autre">Suivre un autre joueur</button></div>`;
-  $("mode-p").onchange = () => { enPassages = true; placer(prochain(numero)); lire(); };
-  $("mode-v").onchange = () => { enPassages = false; };
+  const { passages, moments, visible, a_verifier } = match.bilan, j = match.joueur || {};
+  const [titre = "Joueur suivi", ...infos] = [j.nom, j.equipe, j.poste, j.competition].filter(Boolean);
+  $("heros").innerHTML = `${j.numero ? `<p id="grand">${echapper(j.numero)}</p>` : ""}<h2>${echapper(titre)}</h2><p>${echapper(infos.join(", "))}</p>
+    <dl>${[["à l'écran", visible], ["à vérifier", a_verifier]].map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${secondes(valeur)}</dd></div>`).join("")}</dl>`;
+  $("panneau").innerHTML = `<div><h2>Ses moments</h2><ol id="liste">${moments.map(({ genre, debut, fin }) => {
+    const [texte, teinte] = MOMENTS[genre], quand = minute(debut / ips());
+    return `<li><button data-debut="${debut}" data-fin="${fin}"><i style="background:${teinte}"></i><time>${quand}</time><span class="quoi">${texte}</span><span class="long">${secondes((fin - debut) / ips())}</span></button><a href="${adresse(`/moment.mp4?debut=${debut}&fin=${fin}`)}" download title="Télécharger cet extrait" aria-label="Télécharger l'extrait : ${texte}, ${quand}">${ICONES.prendre}</a></li>`;
+  }).join("")}</ol></div>
+    <div class="sans-papier"><h2>Son montage</h2><p class="gris"><b id="compte"></b>. Décochez un passage pour le retirer. Ceux de moins d'une seconde n'y sont pas.</p>
+    <ul class="passages">${passages.map(([a, b], i) => `<li><input type="checkbox" data-rang="${i}" aria-label="Garder le passage ${i + 1}" ${match.retires.includes(i) ? "" : "checked"}><button data-debut="${a}" data-fin="${b + 1}"><span>${minute(a / ips())} à ${minute((b + 1) / ips())}</span><span class="long">${secondes((b - a + 1) / ips())}</span></button></li>`).join("")}</ul></div>`;
+  $(enPassages ? "mode-p" : "mode-v").checked = true;
+  $("panneau").querySelectorAll("[data-debut]").forEach((b) => {
+    b.onclick = () => {
+      if (b.closest("#liste")) { enPassages = false; $("mode-v").checked = true; } // un moment peut être hors du montage
+      placer(Number(b.dataset.debut));
+      lire();
+    };
+  });
+  $("panneau").querySelectorAll("[data-rang]").forEach((c) => { c.onchange = retirer; });
+  const fichiers = [["passages.mp4", "Son montage"], ["joueur_isole.mp4", "La vidéo entière"], ["journal.csv", "Le tableau image par image"]];
+  $("resultats").innerHTML = `<div class="rang sans-papier">${fichiers.map(([nom, texte], i) => `<a class="${i ? "second" : "premier"}" id="lien-${nom.split(".")[0]}" href="${adresse(`/${nom}?telecharger`)}" download>${ICONES.prendre}${texte}</a>`).join("")}</div>
+    <div class="rang sans-papier">${match.affichages?.length ? '<button class="second" id="habiller">Changer ce que la vidéo affiche</button>' : ""}<button class="second" id="autre">Suivre un autre joueur</button><button class="second" id="imprimer">Imprimer la fiche</button></div>
+    <p class="gris">La fiche décrit la présence du joueur à l'image, sur un extrait de ${secondes(match.bilan.duree)}. Elle ne juge pas son niveau : c'est le travail du recruteur.</p>`;
   if ($("habiller")) $("habiller").onclick = () => { sansRepondre = true; aller("verifier"); };
   $("autre").onclick = () => { cible = null; Object.assign(saisie, { nom: "", numero: "", poste: "" }); aller("choisir"); };
-  $("panneau").querySelectorAll("[data-debut]").forEach((b) => { b.onclick = () => { placer(Number(b.dataset.debut)); lire(); }; });
-  $("panneau").querySelectorAll("[data-rang]").forEach((c) => { c.onchange = retirer; });
-
-  const plusLong = Math.max(0, ...passages.map(([a, b]) => (b - a + 1) / ips()));
-  const j = match.joueur || {};
-  const chiffres = [["Temps à l'image", secondes(visible)], ["Part du passage", `${Math.round((100 * visible) / duree)} %`], ["Plus longue présence", secondes(plusLong)], ["À vérifier", secondes(a_verifier)]];
-  const fichiers = [["passages.mp4", "Ses passages gardés, bout à bout"], ["joueur_isole.mp4", "Tout l'extrait, recadré sur lui"], ["journal.csv", "Position et état à chaque image, s'ouvre dans Excel"]];
-  $("resultats").innerHTML = `<section><h2>Fiche du joueur</h2><div class="fiche">${vue ? `<img src="${portrait(vue)}" alt="">` : "<span></span>"}<div><h3>${echapper(j.nom || (j.numero ? `N° ${j.numero}` : "Joueur suivi"))}</h3><p class="gris">${echapper([j.nom && j.numero && `N° ${j.numero}`, j.equipe, j.poste, j.competition].filter(Boolean).join(", "))}</p><dl>${chiffres.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join("")}</dl></div></div>
-      <p class="gris" style="margin-top:18px">La fiche décrit la présence du joueur à l'image, sur un extrait de ${secondes(duree)}. Elle ne juge pas son niveau : c'est le travail du recruteur.</p>
-      <button class="second sans-papier" id="imprimer" style="margin-top:14px">Imprimer ou enregistrer en PDF</button></section>
-    <section><h2 class="sans-papier">Fichiers</h2><ul class="fichiers">${fichiers.map(([nom, texte]) => `<li><div><b>${nom}</b><small>${texte}</small></div><a class="second" id="lien-${nom.split(".")[0]}" href="${adresse(`/${nom}?telecharger`)}" download>Télécharger</a></li>`).join("")}</ul></section>`;
   $("imprimer").onclick = () => print();
   compter();
   placer(prochain(0));
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) lire();
 }
+$("mode-p").onchange = () => { enPassages = true; placer(prochain(numero)); lire(); };
+$("mode-v").onchange = () => { enPassages = false; };
 
 function compter() {
   const gardes = match.bilan.passages.filter((_, i) => !match.retires.includes(i));
@@ -597,7 +625,11 @@ async function ouvrir() {
   await tenter(async () => recevoir(await appeler(`api/matchs/${id}`)));
   if (!match) aller("accueil");
 }
-new ResizeObserver(([e]) => $("scene").style.setProperty("--h", e.contentRect.height)).observe($("scene"));
+new ResizeObserver(() => {
+  const scene = $("scene");
+  scene.style.setProperty("--h", scene.clientHeight);
+  $("travail").style.setProperty("--fond-couleur", `${scene.offsetTop + scene.offsetHeight - 44}px`); // la couleur s'arrête un peu avant le bas de l'image
+}).observe($("travail"));
 icone();
 addEventListener("hashchange", ouvrir);
 document.querySelector(".marque").onclick = (e) => { e.preventDefault(); location.hash = ""; };

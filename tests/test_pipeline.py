@@ -510,8 +510,6 @@ def test_un_rappel_remplace_la_mauvaise_piste():
 
 
 def test_moments_de_la_vitrine():
-    from scripts.exporter_vitrine import bandes, moments
-
     visible = np.ones(100, dtype=bool)
     visible[60:70] = False
     douteuse = np.zeros(100, dtype=bool)
@@ -519,10 +517,10 @@ def test_moments_de_la_vitrine():
     autour = np.where(visible, 0, -1)
     autour[20:30], autour[40:42] = 3, 3              # le second est trop court pour être un moment
     s = stats.Stats(10.0, visible, douteuse, [stats.Passage(0, 60), stats.Passage(70, 100)], autour, None)
-    assert [(m["genre"], m["debut"], m["fin"]) for m in moments(s)] == [
+    assert [(m["genre"], m["debut"], m["fin"]) for m in stats.moments(s)] == [
         ("verifier", 10, 16), ("entoure", 20, 30), ("seul", 30, 60), ("absent", 60, 70), ("seul", 70, 100)]
-    assert bandes(s)["visible"] == [[0, 60, 1], [70, 100, 1]]
-    assert bandes(s)["autour"][1] == [20, 30, 2]
+    assert stats.bandes(s)["visible"] == [[0, 60, 1], [70, 100, 1]]
+    assert stats.bandes(s)["autour"][1] == [20, 30, 2]
 
 
 def test_controle_de_la_vitrine():
