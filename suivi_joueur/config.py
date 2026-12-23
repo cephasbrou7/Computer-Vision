@@ -12,6 +12,13 @@ import yaml
 class Cible:
     image: int = 0
     point: tuple[float, float] = (0.0, 0.0)
+    # Points facultatifs (image, x, y) pour redonner le joueur quand il revient et n'est pas reconnu.
+    rappels: list[tuple[int, float, float]] = field(default_factory=list)
+
+    @property
+    def points(self) -> list[tuple[int, tuple[float, float]]]:
+        """Tous les points qui désignent le joueur : (image, (x, y))."""
+        return [(self.image, self.point), *((int(image), (x, y)) for image, x, y in self.rappels)]
 
 
 @dataclass
@@ -128,6 +135,8 @@ def charger(chemin: str | Path) -> Config:
         brut[cle] = Path(brut[cle])
     config = _section(Config, brut, "configuration")
     config.cible.point = tuple(config.cible.point)
+    if any(len(rappel) != 3 for rappel in config.cible.rappels):
+        raise ValueError("Chaque élément de « cible.rappels » doit être [image, x, y]")
     if config.joueur.coin not in ("bas_gauche", "bas_droite"):
         raise ValueError(f"Coin inconnu : {config.joueur.coin} (choix : bas_gauche, bas_droite)")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:

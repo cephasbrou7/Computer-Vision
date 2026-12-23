@@ -2,6 +2,7 @@
 
 import csv
 from dataclasses import fields
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -470,3 +471,30 @@ def test_couleur_du_maillot_soutient_la_bonne_correction():
     assert maillots.gain(images, pistes, 0, 19, 8, {2: 1, 1: 2}) > 0.9
     assert maillots.gain(images, pistes, 0, 9, 4, {2: 1, 1: 2}) < -0.9
     assert maillots.gain(images, pistes, 0, 19, 8, {7: 1}) == 0
+
+
+def test_piste_coupee_quand_le_maillot_change(monkeypatch):
+    # La piste 1 suit un rouge, croise la piste 2, puis suit un bleu à partir de l'image 20.
+    images, lignes = [], []
+    for i in range(40):
+        image = np.zeros((100, 200, 3), np.uint8)
+        image[10:90, 20:60] = (0, 0, 220) if i < 20 else (220, 0, 0)
+        image[10:90, 140:180] = (220, 0, 0) if i < 20 else (0, 0, 220)
+        images.append(image)
+        lignes += [(i, 20, 10, 60, 90, 0.9, 1), (i, 30 if 15 <= i < 25 else 140, 10, 70 if 15 <= i < 25 else 180, 90, 0.9, 2)]
+    monkeypatch.setattr(maillots.video, "lire", lambda chemin: iter(images))
+    pistes = np.array(lignes, dtype=float)
+    coupees, separees = contacts.couper(Path("x"), pistes, 0.2, {1})
+    assert set(coupees[(coupees[:, 0] >= 20) & (pistes[:, 6] == 1), 6]) == {3}
+    assert set(coupees[(coupees[:, 0] < 20) & (pistes[:, 6] == 1), 6]) == {1}
+    assert separees == {(1, 3)}
+    assert np.array_equal(suivi.raccorder(coupees, 30, separees), coupees)
+
+
+def test_rappels_de_la_cible(tmp_path):
+    chemin = tmp_path / "config.yaml"
+    chemin.write_text("video: a.mp4\nsortie: s\ncible: {image: 3, point: [10, 20], rappels: [[90, 30, 40]]}\n")
+    assert config.charger(chemin).cible.points == [(3, (10, 20)), (90, (30, 40))]
+    chemin.write_text("video: a.mp4\nsortie: s\ncible: {rappels: [[90, 30]]}\n")
+    with pytest.raises(ValueError, match="rappels"):
+        config.charger(chemin)

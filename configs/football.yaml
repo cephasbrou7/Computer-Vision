@@ -7,6 +7,7 @@ sortie: sorties/football
 cible:
   image: 60
   point: [300, 152]
+  rappels: []         # facultatif, si le joueur revient sans être reconnu : [[image, x, y], ...]
 
 detection:
   modele: medium      # nano, small, medium ou large
