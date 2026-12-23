@@ -120,7 +120,8 @@ def lancer(reglages: config.Config) -> None:
     # Une correction a pu changer le numéro sous le clic : le relire.
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
-    positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
+    positions = cible.trajectoire(
+        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
@@ -142,7 +143,7 @@ def evaluer(reglages: config.Config, annotations: Path) -> None:
         reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
     pistes, identites = _utiliser_numeros(reglages, pistes, identites)
     resultats = evaluation.evaluer_tous(
-        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages))
+        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
     print("joueur  bien suivi  avant sortie du champ  transferts")
     for r in resultats:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")

@@ -89,14 +89,14 @@ def _centre(ligne: np.ndarray) -> tuple[float, float]:
 
 
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
-                 nb_images: int, trou_max: int) -> list[Resultat]:
+                 nb_images: int, trou_max: int, cadre: tuple[int, int]) -> list[Resultat]:
     """Simule un clic au centre de chaque joueur visible sur la première image."""
     resultats = []
     for ligne in annotations[annotations[:, 0] == 0]:
         joueur = int(ligne[5])
         try:
             du_joueur = memes_pistes(identites, designer(pistes, 0, _centre(ligne)))
-            positions = trajectoire(pistes, du_joueur, nb_images, trou_max)
+            positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:
             total = int((annotations[:, 5] == joueur).sum())

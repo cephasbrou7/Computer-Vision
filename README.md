@@ -207,8 +207,8 @@ Cette aide est facultative. Tous les résultats ci-dessous sont mesurés sans el
 
 - `SUIVI` : le joueur est vu.
 - `DOUTE` : il est vu, mais un autre joueur le chevauche.
-- `MASQUE` : il disparaît brièvement ; sa position est interpolée.
-- `PERDU` : aucune position fiable. Les colonnes de position sont vides et toute l'image est assombrie.
+- `MASQUE` : il est caché brièvement ; sa position est interpolée.
+- `PERDU` : aucune position fiable, ou joueur sorti du champ. Les colonnes de position sont vides et toute l'image est assombrie.
 - `REACQUIS` : première image où l'arbitre le retrouve.
 
 ## Résultats sur le football
@@ -252,7 +252,7 @@ Le basketball est bien plus difficile que le football. Sur le premier extrait, 4
 
 Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé.
 
-Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur.
+Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur. Sur trois passages de matchs entièrement nouveaux (TeamTrack), elle n'a rien changé dans deux cas et a fait suivre un autre joueur à la fin du troisième.
 
 Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
 

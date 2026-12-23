@@ -18,6 +18,10 @@ class InfosVideo:
     hauteur: int
     ips: float  # images par seconde
 
+    @property
+    def cadre(self) -> tuple[int, int]:
+        return self.largeur, self.hauteur
+
 
 def infos(chemin: Path) -> InfosVideo:
     capture = _ouvrir(chemin)

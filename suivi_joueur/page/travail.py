@@ -42,7 +42,7 @@ def empreintes_rangees(reglages: config.Config, pistes: np.ndarray) -> tuple[np.
 
 def rendre(reglages: config.Config, suivi: Suivi, reponses: list) -> None:
     pistes, du_joueur = appliquer(suivi, reponses)
-    positions = cible.trajectoire(pistes, du_joueur, suivi.nb_images, _trou_max(reglages))
+    positions = cible.trajectoire(pistes, du_joueur, suivi.nb_images, _trou_max(reglages), video.infos(reglages.video).cadre)
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:

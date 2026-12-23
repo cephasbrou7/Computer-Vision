@@ -38,7 +38,7 @@ L'utilisateur peut aussi désigner le joueur une seconde fois. Ce rappel est fac
 
 ### Produire
 
-Le cadre suit le joueur avec un mouvement lissé, et le fond est assombri autour de sa silhouette. Le journal donne pour chaque image une position et un état : `SUIVI`, `DOUTE`, `MASQUE`, `PERDU` ou `REACQUIS`.
+Le cadre suit le joueur avec un mouvement lissé, et le fond est assombri autour de sa silhouette. Un joueur qui disparaît au bord de l'image est considéré comme sorti : aucune position n'est inventée pendant son absence. Le journal donne pour chaque image une position et un état : `SUIVI`, `DOUTE`, `MASQUE`, `PERDU` ou `REACQUIS`.
 
 ## 3. Comment nous avons mesuré
 
@@ -111,7 +111,17 @@ Les cinq scores montent. Mais lire les numéros sans connaître celui du joueur 
 
 Nous n'atteignons toujours pas 80 % en moyenne.
 
-Ces cinq extraits viennent des mêmes matchs que des extraits de réglage. Les maillots et la caméra sont donc déjà connus, même si les images sont nouvelles. Un match entièrement nouveau reste à tester.
+Ces cinq extraits viennent des mêmes matchs que des extraits de réglage. Les maillots et la caméra sont donc déjà connus, même si les images sont nouvelles.
+
+Trois passages de matchs entièrement nouveaux ont ensuite été mesurés, dans le jeu de données TeamTrack, avec le numéro du joueur donné. Un seul joueur est suivi par passage. **Le gain ne s'y retrouve pas.**
+
+| Passage | Images justes sans numéros | Avec numéros | Effet |
+| --- | --- | --- | --- |
+| Handball, n° 14 | 334 sur 479 | 334 sur 479 | Aucun |
+| Basketball, n° 12 | 319 sur 479 | 319 sur 479 | Aucun |
+| Football, n° 4 | 197 sur 387 | 197 sur 387 | Un autre joueur est suivi pendant 42 images |
+
+Au football, le programme laissait le joueur `PERDU` après son retour. Avec les numéros, il a repris quelqu'un d'autre à la fin. Un second clic règle ce cas mieux que la lecture : 307 images justes. Trois joueurs ne suffisent pas pour conclure, mais ils montrent que la moyenne du tableau précédent ne se transpose pas à tous les matchs.
 
 Sur les onze extraits de réglage, la moyenne passe de 71 % à 77 % sans donner de numéro, et aucun ne recule.
 
@@ -165,6 +175,7 @@ Le temps sur un GPU T4 reste à mesurer avec cette version.
 
 - Couper une piste dès que son apparence change : le score du basketball tombait de 58 % à 36 % avec un seuil strict.
 - Confirmer une correction avec le seul contour à rebours : le résultat était faux sur le rugby. La couleur du maillot est venue compléter ce contrôle.
+- Deviner la position d'un joueur sorti du champ moins de deux secondes : un cercle vide restait affiché. Sur nos extraits annotés, ces positions au bord de l'image étaient justes dans moins d'une image sur dix. Les retirer change les scores de 0,2 point au plus.
 - Lire les numéros des joueurs de 45 à 65 pixels : de loin, les rayures d'un maillot étaient lues comme un « 11 » et deux joueurs différents étaient réunis. Un extrait de football perdait 6 points.
 - Lire les maillots avec PARSeq sans l'affiner : 36 séquences lues sur 363 et 39 % de bonnes réponses, contre 221 lues et 88 % après entraînement.
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
