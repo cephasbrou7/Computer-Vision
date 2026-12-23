@@ -74,12 +74,21 @@ Une version précédente atteignait 60,3 % sur `v_dw7LOz17Omg_c053`. Elle vérif
 
 #### Football et basketball
 
-| Extrait | Sport | Suivi seul | + arbitre et raccord | + contour |
-| --- | --- | --- | --- | --- |
-| `v_i2_L4qquVg0_c006` | football | 58,4 % (3) | 70,6 % (8) | 74,6 % (7) |
-| `v_dw7LOz17Omg_c067` | football | 77,7 % (2) | 89,4 % (3) | 98,1 % (1) |
-| `v_4r8QL_wglzQ_c001` | basketball | 26,3 % (3) | 46,9 % (17) | 73,4 % (3) |
-| `v_00HRwkvvjtQ_c001` | basketball | à mesurer | à mesurer | à mesurer |
+| Extrait | Sport | Suivi seul | + arbitre et raccord | + contour | + coupure au maillot |
+| --- | --- | --- | --- | --- | --- |
+| `v_i2_L4qquVg0_c006` | football | 58,4 % (3) | 70,6 % (8) | 74,6 % (7) | 74,6 % (6) |
+| `v_dw7LOz17Omg_c067` | football | 77,7 % (2) | 89,4 % (3) | 98,1 % (1) | 98,1 % (1) |
+| `v_4r8QL_wglzQ_c001` | basketball | 26,3 % (3) | 46,9 % (17) | 73,4 % (3) | 73,4 % (3) |
+| `v_00HRwkvvjtQ_c001` | basketball | 14,5 % (25) | 27,7 % (28) | 26,1 % (53) | 20,3 % (52) |
+| Moyenne | | 44 % | 59 % | 68 % | 67 % |
+
+La coupure au maillot a été ajoutée après le premier passage. Elle n'a pas été réglée sur ces extraits.
+
+Nous visions 80 % en moyenne et nous ne les atteignons pas. Un seul extrait sur quatre dépasse ce score. Au basketball, le résultat change beaucoup d'une vidéo à l'autre.
+
+Sur `v_4r8QL_wglzQ_c001`, le programme suit un mauvais joueur dans moins de 2 % des images ; presque toutes les pertes sont des `PERDU`. Deux joueurs sortis du champ n'ont jamais été reconnus à leur retour.
+
+`v_00HRwkvvjtQ_c001` est un échec. Le programme y suit un mauvais joueur dans environ 30 % des images, et il ne sait pas qu'il se trompe. La première image est l'entre-deux, avec des joueurs serrés au centre : pour trois joueurs sur huit, le suivi est faux dès les trois premières images. Choisir une image où le joueur est dégagé devrait aider, mais nous ne l'avons pas mesuré. La coupure au maillot y retire aussi des images correctes : un joueur bien suivi sur 654 images n'en garde que 122, contre 311 images fausses ramenées à 9.
 
 #### Handball et rugby, contrôle à l'œil
 

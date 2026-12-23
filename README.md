@@ -150,6 +150,10 @@ Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
 
 Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
 
+## Vidéos jamais vues
+
+Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé. Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
+
 ## Handball et rugby
 
 Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
