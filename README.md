@@ -207,7 +207,7 @@ Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces ext
 
 **Décision : OSNet reste en place.** Les seuils de l'arbitre ont été réglés pour SOLIDER sur 8 extraits de réglage, puis figés avant la mesure sur les 13 passages du [banc](banc/LISEZMOI.md). Images justes, et entre parenthèses images où le programme montre un autre endroit que le joueur :
 
-| Sport | OSNet actuel | SOLIDER |
+| Sport | OSNet, ancien réglage | SOLIDER |
 | --- | --- | --- |
 | Football | 71,6 % (2,6 %) | 73,1 % (3,9 %) |
 | Handball | 76,0 % (4,3 %) | 77,3 % (6,0 %) |
@@ -219,7 +219,7 @@ SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois
 
 **Second réglage, avec du handball et du rugby.** Quatre extraits ont été annotés à la main (trois de handball, un de rugby masculin, 36 joueurs), dans des vidéos absentes du banc. La règle de choix a été écrite avant la mesure : la plus grande différence entre images justes et images ailleurs, les quatre sports comptant autant. Sur les 12 extraits et 30 réglages, le meilleur est exactement celui du premier réglage (0,85 et 0,01). Le résultat du banc ci-dessus reste donc valable, il n'a pas été recalculé, et OSNet reste en place.
 
-| Extraits de réglage | OSNet actuel | SOLIDER, 0,85 et 0,01 |
+| Extraits de réglage | OSNet, ancien réglage | SOLIDER, 0,85 et 0,01 |
 | --- | --- | --- |
 | Football (6) | 80,9 % (5,3 %) | 86,5 % (4,9 %) |
 | Basketball (2) | 49,1 % (9,2 %) | 60,0 % (8,6 %) |
@@ -228,7 +228,9 @@ SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois
 
 Ces chiffres servent à choisir un réglage, pas à juger : ils sont mesurés sans la vérification par le contour ni la lecture des numéros. Au rugby, changer les seuils ne change presque rien : les erreurs viennent des pistes qui passent d'un joueur à l'autre dans les contacts, avant que l'apparence ne soit comparée (sans aucune comparaison d'apparence, l'extrait donne déjà 16,9 % d'images ailleurs).
 
-Pour l'essayer, avec ses propres seuils :
+**OSNet est devenu un peu moins prudent.** Les mêmes extraits ont servi à revoir son propre réglage. L'avance exigée sur le deuxième candidat (`ecart`) passe de 0,03 à 0,02. Figé avant l'examen, ce réglage donne 78,9 % (2,8 %) sur le banc, contre 77,4 % (2,8 %) : cinq joueurs sur 143 progressent, aucun ne recule. Les tableaux ci-dessus comparent SOLIDER à l'ancien réglage.
+
+Pour essayer SOLIDER, avec ses propres seuils :
 
 ```yaml
 arbitre:
@@ -318,7 +320,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 72 % des images au football, 76 % au handball, 78 % au basketball et 84 % au rugby, soit 77 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 74 % des images au football, 77 % au handball, 82 % au basketball et 84 % au rugby, soit 79 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

@@ -26,7 +26,7 @@ contour:
 arbitre:
   actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
   ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
-  ecart: 0.03         # avance exigée sur le deuxième candidat
+  ecart: 0.02         # avance exigée sur le deuxième candidat
 
 numeros:
   actif: true         # false : ne pas lire les numéros de maillot
