@@ -47,6 +47,43 @@ python -m suivi_joueur apercu configs/football.yaml
 
 L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
+## Page web
+
+La page sert à choisir le joueur en cliquant dessus, à répondre au programme quand il hésite, puis à récupérer les résultats. Elle est facultative : la commande Docker ci-dessus fonctionne sans elle et ne pose aucune question.
+
+```bash
+python -m suivi_joueur.page          # sans Docker, puis http://localhost:8000
+docker compose up --build page       # avec Docker, puis http://localhost:8000
+```
+
+Dans Colab, utilisez [`notebooks/colab_page.ipynb`](notebooks/colab_page.ipynb).
+
+1. **Vidéo** : déposez un match et gardez un passage de 60 secondes au plus.
+2. **Choisir** : cliquez sur un joueur détecté, puis indiquez le sport et les informations du bandeau.
+3. **Vérifier** : le programme montre les moments où il hésite, avec trois candidats au plus. On peut répondre, dire « aucun d'eux », ou continuer sans répondre.
+4. **Récupérer** : ses passages bout à bout, la vidéo isolée, le journal et une fiche imprimable.
+
+| Fichier de `suivi_joueur/page/` | Rôle |
+| --- | --- |
+| `serveur.py` | Reçoit les demandes de la page (bibliothèque standard de Python) |
+| `matchs.py` | Garde la vidéo, les choix et les résultats d'un match dans `sorties/page/` |
+| `travail.py` | Lance les calculs longs dans un processus à part, avec les mêmes modules que la ligne de commande |
+| `questions.py` | Trouve les moments douteux et applique les réponses |
+| `exemples.py` | Enregistre chaque réponse comme exemple corrigé |
+| `index.html`, `page.css`, `page.js` | La page elle-même |
+
+### Quand une question est posée
+
+- **Absence** : le joueur est perdu, et des pistes sans propriétaire lui ressemblent.
+- **Retour** : l'arbitre pense l'avoir retrouvé, mais la ressemblance est inférieure à 0,90.
+- **Contact** : après un contact, l'autre joueur ressemble plus à la cible qu'elle-même.
+
+MESURES
+
+### Exemples corrigés
+
+Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fichier JSON avec la bonne réponse, et le portrait de chaque candidat. Ces exemples pourront servir à réentraîner le modèle d'apparence. Ce réentraînement n'est pas fait ici. Les portraits montrent des personnes réelles : ils restent sur la machine et ne sont jamais ajoutés au dépôt.
+
 ## Fonctionnement
 
 | Module | Fichier | Rôle |

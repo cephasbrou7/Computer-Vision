@@ -1,4 +1,4 @@
-# Une seule commande : docker compose up --build
+# Une seule commande, sans question : docker compose up --build
 services:
   suivi:
     build: .
@@ -6,3 +6,14 @@ services:
       - ./donnees:/app/donnees:ro
       - ./sorties:/app/sorties
       - ./configs:/app/configs:ro
+
+  # Page web, seulement sur demande : docker compose up --build page
+  page:
+    build: .
+    profiles: [page]
+    entrypoint: ["python", "-m", "suivi_joueur.page"]
+    command: ["--adresse", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./sorties:/app/sorties
