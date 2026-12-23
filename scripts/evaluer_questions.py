@@ -50,7 +50,7 @@ def main() -> None:
     pistes, identites = _verifier_contacts(
         reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
     vues, vecteurs = empreintes_rangees(reglages, pistes)
-    nb_images, trou_max, ips = _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).ips
+    nb_images, trou_max, infos = _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video)
 
     avant, apres, genres, utiles = [], [], Counter(), Counter()
     print("joueur   avant   après  questions  transferts avant/après")
@@ -60,12 +60,13 @@ def main() -> None:
             piste = cible.designer(pistes, 0, evaluation._centre(ligne))
         except ValueError:
             continue
-        suivi = Suivi(pistes, identites, piste, vues, vecteurs, ips, nb_images)
+        suivi = Suivi(pistes, identites, piste, vues, vecteurs, infos.ips, nb_images)
         reponses: list[Reponse] = []
 
         def mesurer() -> evaluation.Resultat:
             corrigees, du_joueur = appliquer(suivi, reponses)
-            return evaluation.mesurer(cible.trajectoire(corrigees, du_joueur, nb_images, trou_max), attendus, joueur)
+            positions = cible.trajectoire(corrigees, du_joueur, nb_images, trou_max, infos.cadre)
+            return evaluation.mesurer(positions, attendus, joueur)
 
         avant.append(mesurer())
         while (ouvertes := poser(suivi, reponses)) and len(reponses) < QUESTIONS_MAXIMUM:

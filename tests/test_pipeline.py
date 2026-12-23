@@ -70,6 +70,17 @@ def test_longue_absence_puis_reacquisition():
     assert etats[16:] == [Etat.SUIVI] * 4
 
 
+def test_sortie_du_champ_non_interpolee():
+    """Le joueur caché au milieu de l'image est interpolé, celui qui sort au bord est perdu."""
+    vues = [i for i in range(40) if not 10 <= i < 20]
+    centre, bord = np.array(piste(1, vues), dtype=float), np.array(piste(1, vues, x=200.0, vitesse=0.0), dtype=float)
+    assert cible.trajectoire(centre, [1], 40, trou_max=15, cadre=(640, 360))[15].etat is Etat.MASQUE
+    assert cible.trajectoire(bord, [1], 40, trou_max=15, cadre=(222, 360))[15].etat is Etat.PERDU
+    # Un raté de quelques images reste interpolé, même au bord.
+    bref = bord[(bord[:, 0] < 5) | (bord[:, 0] >= 8)][:12]
+    assert cible.trajectoire(bref, [1], 40, trou_max=15, cadre=(222, 360))[6].etat is Etat.MASQUE
+
+
 def test_doute_quand_un_autre_joueur_chevauche():
     pistes = np.array(piste(1, [0, 1]) + piste(2, [1], x=105.0), dtype=float)
     etats = [p.etat for p in cible.trajectoire(pistes, [1], 2, trou_max=5)]

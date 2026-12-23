@@ -11,6 +11,8 @@ from .geometrie import iou
 
 TOLERANCE = 0.25  # distance acceptée entre le clic et le joueur, en hauteurs de joueur
 DELAI = 5  # une piste n'est confirmée qu'après quelques images : on la cherche jusque-là
+TROU_COURT = 5  # images ; un manque aussi bref est un raté du détecteur, même au bord de l'image
+BORD = 0.1  # distance au bord de l'image, en hauteurs de joueur, à partir de laquelle il peut en sortir
 CONTACT = 0.3  # IoU avec un autre joueur à partir duquel l'identité est incertaine
 
 
@@ -77,10 +79,14 @@ def _piste_proche(presentes: np.ndarray, point: tuple[float, float], tolerance: 
     return int(presentes[choix, 6])
 
 
-def trajectoire(pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_max: int) -> list[Position]:
+def trajectoire(
+    pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_max: int, cadre: tuple[int, int] | None = None,
+) -> list[Position]:
     """Donne une position par image, à partir de toutes les pistes attribuées au joueur.
 
     Une absence d'au plus `trou_max` images est interpolée ; au-delà, le joueur est perdu.
+    `cadre` est la taille (largeur, hauteur) de la vidéo : un joueur qui disparaît ou revient
+    au bord de l'image en est sorti, donc il est perdu lui aussi pendant ce temps.
     """
     lignes = pistes[np.isin(pistes[:, 6], du_joueur)]
     if len(lignes) == 0:
@@ -94,7 +100,10 @@ def trajectoire(pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_m
         ligne = vues[image]
         etat = Etat.DOUTE if _au_contact(ligne, pistes) else Etat.SUIVI
         if precedente is not None:
-            if image - precedente - 1 <= trou_max:
+            absence = image - precedente - 1
+            sorti = cadre is not None and absence > TROU_COURT and (
+                _au_bord(vues[precedente], cadre) or _au_bord(ligne, cadre))
+            if absence <= trou_max and not sorti:
                 _interpoler(positions, vues[precedente], ligne)
             if ligne[6] != vues[precedente][6]:
                 etat = Etat.REACQUIS
@@ -106,6 +115,12 @@ def trajectoire(pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_m
 def _au_contact(ligne: np.ndarray, pistes: np.ndarray) -> bool:
     autres = pistes[(pistes[:, 0] == ligne[0]) & (pistes[:, 6] != ligne[6])]
     return len(autres) > 0 and iou(ligne[1:5], autres[:, 1:5]).max() >= CONTACT
+
+
+def _au_bord(ligne: np.ndarray, cadre: tuple[int, int]) -> bool:
+    x1, y1, x2, y2 = ligne[1:5]
+    marge = BORD * (y2 - y1)
+    return min(x1, y1, cadre[0] - x2, cadre[1] - y2) < marge
 
 
 def _interpoler(positions: list[Position], avant: np.ndarray, apres: np.ndarray) -> None:

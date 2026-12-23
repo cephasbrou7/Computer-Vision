@@ -11,7 +11,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, rendu, silhouette, suivi, video
+from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, numeros
+from . import rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 
@@ -55,6 +56,32 @@ def _verifier_contacts(
     return corrigees, _identites(reglages, corrigees)
 
 
+def _utiliser_numeros(
+    reglages: config.Config, pistes: np.ndarray, identites: dict[int, int], points: list[tuple[int, tuple[float, float]]] = (),
+) -> tuple[np.ndarray, dict[int, int]]:
+    """Lit les numéros de maillot, coupe les pistes qui changent de joueur, puis refait les identités.
+
+    `points` désigne le joueur : s'il a un numéro dans la configuration, ce numéro sert d'indice.
+    """
+    if not (reglages.numeros.actif and reglages.arbitre.actif):
+        return pistes, identites
+    debut = time.perf_counter()
+    lectures = numeros.lire(reglages.video, pistes, reglages.sortie / "numeros.npz")
+    lues = sum(lecture.confiance >= numeros.CONFIANCE for lecture in lectures)
+    connu = str(reglages.joueur.numero)
+    if connu.isdecimal() and len(connu) <= 2:
+        for image, point in points:
+            lectures = numeros.ajouter_choix(lectures, cible.designer(pistes, image, point), image, connu)
+    cache = reglages.sortie / "empreintes.npz"
+    empreintes = apparence.empreintes(reglages.video, pistes, cache)
+    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes)
+    if coupes:
+        empreintes = apparence.empreintes(reglages.video, pistes, cache)
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures)
+    print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
+    return pistes, identites
+
+
 def _raccord_max(reglages: config.Config) -> int:
     return round(reglages.suivi.raccord_s * video.infos(reglages.video).ips)
 
@@ -89,10 +116,12 @@ def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
+    pistes, identites = _utiliser_numeros(reglages, pistes, identites, reglages.cible.points)
     # Une correction a pu changer le numéro sous le clic : le relire.
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
-    positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
+    positions = cible.trajectoire(
+        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
@@ -112,8 +141,9 @@ def evaluer(reglages: config.Config, annotations: Path) -> None:
     attendus = evaluation.lire_annotations(annotations)
     pistes, identites = _verifier_contacts(
         reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
+    pistes, identites = _utiliser_numeros(reglages, pistes, identites)
     resultats = evaluation.evaluer_tous(
-        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages))
+        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
     print("joueur  bien suivi  avant sortie du champ  transferts")
     for r in resultats:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")
