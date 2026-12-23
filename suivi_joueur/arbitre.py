@@ -89,7 +89,7 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     np.fill_diagonal(simultanes, False)
     possible = np.where(simultanes, -1.0, ressemblance)
     np.fill_diagonal(possible, -1.0)  # un groupe ne se réunit pas avec lui-même
-    interdites = _tenir_compte_des_numeros(possible, simultanes, groupes)
+    interdites = _tenir_compte_des_numeros(possible, simultanes, groupes, reglages.meme_equipe)
 
     for rang in np.argsort(-possible, axis=None):
         i, j = sorted(map(int, np.unravel_index(rang, possible.shape)))
@@ -107,7 +107,7 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     return None
 
 
-def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe]) -> np.ndarray:
+def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe], meme_equipe: float) -> np.ndarray:
     """Avance les paires au même numéro dans `possible`. Renvoie les paires interdites."""
     interdites = np.zeros_like(simultanes)
     lus = [numeros.voter(g.lectures, numeros.VOTES_ARBITRE) for g in groupes]
@@ -117,7 +117,7 @@ def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, grou
                 continue
             if lus[i] == lus[j]:
                 meme_maillot = maillots.meme_equipe(groupes[i].maillot, groupes[j].maillot)
-                if possible[i, j] >= numeros.MEME_EQUIPE and meme_maillot:
+                if possible[i, j] >= meme_equipe and meme_maillot:
                     possible[i, j] += 1  # passe avant toutes les paires sans numéro commun
             elif not numeros.compatibles(lus[i], lus[j]):
                 interdites[i, j] = True

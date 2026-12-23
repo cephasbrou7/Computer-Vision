@@ -34,7 +34,7 @@ def suivre(reglages: config.Config) -> Suivi:
 def empreintes_rangees(reglages: config.Config, pistes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Vues choisies pour chaque piste et leurs empreintes, ligne par ligne. Elles sont déjà sur disque."""
     vues = apparence.choisir_vues(pistes)
-    empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz")
+    empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz", reglages.arbitre.apparence)
     vecteurs = np.zeros((len(vues), next(iter(empreintes.values())).shape[1]))
     for numero, valeurs in empreintes.items():
         vecteurs[vues[:, 6] == numero] = valeurs
