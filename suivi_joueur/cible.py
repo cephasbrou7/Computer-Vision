@@ -45,6 +45,25 @@ def designer(pistes: np.ndarray, image: int, point: tuple[float, float]) -> int:
     raise ValueError(f"Aucun joueur près du point ({point[0]:g}, {point[1]:g}) sur l'image {image}")
 
 
+def reprendre(pistes: np.ndarray, identites: dict[int, int], designees: list[int]) -> tuple[np.ndarray, list[int]]:
+    """Réunit les pistes désignées par le premier point et par les rappels, dans cet ordre.
+
+    Un rappel corrige aussi une erreur : dès que commence la piste qu'il désigne, ce qui
+    était suivi jusque-là n'est plus le joueur. Renvoie les pistes et celles du joueur.
+    """
+    pistes = pistes.copy()
+    du_joueur: list[int] = []
+    for designee in designees:
+        if designee in du_joueur:
+            continue
+        debut = pistes[pistes[:, 6] == designee, 0].min()
+        for ancienne in du_joueur:
+            suite = (pistes[:, 6] == ancienne) & (pistes[:, 0] >= debut)
+            pistes[suite, 6] = pistes[:, 6].max() + 1
+        du_joueur += [p for p, identite in identites.items() if identite == identites[designee] and p not in du_joueur]
+    return pistes, sorted(p for p in du_joueur if (pistes[:, 6] == p).any())
+
+
 def _piste_proche(presentes: np.ndarray, point: tuple[float, float], tolerance: float) -> int | None:
     if len(presentes) == 0:
         return None

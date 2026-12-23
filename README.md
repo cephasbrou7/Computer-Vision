@@ -99,6 +99,8 @@ cible:
   rappels: [[235, 512, 272]]
 ```
 
+Un rappel corrige aussi une erreur. Si l'étiquette est passée sur un autre joueur, la piste désignée la remplace dès sa première image. Sur une vidéo de rugby jamais utilisée pour les réglages, l'étiquette passait sur l'arbitre vers l'image 320 ; avec un seul rappel, la joueuse n° 16 est suivie jusqu'à l'image 530 sur 580 (contrôle visuel sur 24 images).
+
 Cette aide est facultative. Tous les résultats ci-dessous sont mesurés sans elle.
 
 ### États du journal

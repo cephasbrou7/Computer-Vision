@@ -384,3 +384,12 @@ def test_rappels_de_la_cible(tmp_path):
     chemin.write_text("video: a.mp4\nsortie: s\ncible: {rappels: [[90, 30]]}\n")
     with pytest.raises(ValueError, match="rappels"):
         config.charger(chemin)
+
+
+def test_un_rappel_remplace_la_mauvaise_piste():
+    # La piste 1 passe sur un autre joueur ; la piste 2, née à l'image 10, est la bonne suite.
+    pistes = np.array([(i, 0, 0, 10, 20, 0.9, 1) for i in range(20)] + [(i, 50, 0, 60, 20, 0.5, 2) for i in range(10, 20)], dtype=float)
+    reprises, du_joueur = cible.reprendre(pistes, {1: 1, 2: 2}, [1, 2])
+    assert du_joueur == [1, 2]
+    assert [p.piste for p in cible.trajectoire(reprises, du_joueur, 20, 5)] == [1] * 10 + [2] * 10
+    assert cible.reprendre(pistes, {1: 1, 2: 1}, [1, 2])[1] == [1, 2]
