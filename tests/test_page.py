@@ -11,6 +11,7 @@ import pytest
 
 from suivi_joueur import cible, video
 from suivi_joueur.cible import Etat
+from suivi_joueur.page import exemples
 from suivi_joueur.page.matchs import Match, decouper_passages
 from suivi_joueur.page.questions import Reponse, Suivi, appliquer, depuis_dictionnaire, en_dictionnaire, poser
 from suivi_joueur.page.serveur import Atelier, creer
@@ -155,6 +156,23 @@ def test_configuration_ecrite_a_partir_du_formulaire(match, tmp_path):
     assert reglages.suivi.confiance_forte == 0.3  # réglage propre au handball
     with pytest.raises(ValueError, match="sport"):
         match.demander_suivi(RACINE / "configs", {"sport": "../football", "image": 0, "point": [0, 0]})
+
+
+def test_exemples_corriges_de_deux_joueurs_du_meme_match(match, perdu, tmp_path):
+    match.decouper(0, 3)
+    [question] = poser(perdu, [])
+    question.reference.image = 10
+    for candidat in question.candidats:
+        candidat.vue.image = 60
+    for point in ([10, 20], [90, 20]):
+        match.noter(sport="football", cible={"image": 0, "point": point}, reponses=[])
+        match.repondre(question, question.candidats[0].vue)
+        exemples.enregistrer(tmp_path / "exemples", match, question, question.candidats[0].vue)
+    fiches = [json.loads(f.read_text()) for f in sorted((tmp_path / "exemples").glob("*.json"))]
+    assert [f["bonne_reponse"] for f in fiches] == ["candidat-1", "candidat-1"]
+    assert all((tmp_path / "exemples" / i["fichier"]).is_file() for f in fiches for i in f["images"].values())
+    exemples.retirer(tmp_path / "exemples", match, 1)
+    assert len(list((tmp_path / "exemples").glob("*.json"))) == 1  # l'autre joueur garde le sien
 
 
 @pytest.fixture

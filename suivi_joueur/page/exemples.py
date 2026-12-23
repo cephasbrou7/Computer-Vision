@@ -17,7 +17,9 @@ from .questions import Question, Vue
 
 def enregistrer(dossier: Path, match: Match, question: Question, choix: Vue | None) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
-    nom = _nom(match, len(match.etat["reponses"]))
+    rang = len(match.etat["reponses"])
+    retirer(dossier, match, rang)  # reste d'un essai précédent sur le même joueur
+    nom = _nom(match, rang)
     portraits = {"reference": question.reference}
     portraits |= {f"candidat-{rang}": candidat.vue for rang, candidat in enumerate(question.candidats, 1)}
     if choix and choix not in portraits.values():
@@ -44,7 +46,9 @@ def retirer(dossier: Path, match: Match, rang: int) -> None:
 
 
 def _nom(match: Match, rang: int) -> str:
-    return f"{match.etat['id']}-q{rang:02d}"
+    """Le clic fait partie du nom : dans un même match, chaque joueur garde ses exemples."""
+    x, y = match.etat["cible"]["point"]
+    return f"{match.etat['id']}-i{match.etat['cible']['image']}x{x:.0f}y{y:.0f}-q{rang:02d}"
 
 
 def _role(portraits: dict[str, Vue], vue: Vue | None) -> str | None:

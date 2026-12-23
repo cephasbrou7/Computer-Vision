@@ -50,7 +50,7 @@ class Atelier:
         self._joueurs: dict[tuple, list] = {}
         self._verrou_detecteur = threading.Lock()
         self._verrou = threading.Lock()
-        self._calcul: tuple[str, subprocess.Popen] | None = None
+        self._calcul: tuple[str, subprocess.Popen, threading.Thread] | None = None
         self.progression: dict[str, dict] = {}
         dossier.mkdir(parents=True, exist_ok=True)
 
@@ -112,15 +112,16 @@ class Atelier:
             processus = subprocess.Popen(
                 [sys.executable, "-u", "-m", "suivi_joueur.page.travail", commande, str(match.dossier)],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-            self._calcul = (match.etat["id"], processus)
             self.progression[match.etat["id"]] = {"texte": "Préparation", "part": 0}
-        match.noter(phase="suivi" if commande == "suivre" else "rendu", erreur="")
-        threading.Thread(target=self._surveiller, args=(commande, match, processus), daemon=True).start()
+            match.noter(phase="suivi" if commande == "suivre" else "rendu", erreur="")
+            surveillant = threading.Thread(target=self._surveiller, args=(commande, match, processus), daemon=True)
+            surveillant.start()
+            self._calcul = (match.etat["id"], processus, surveillant)
 
     def arreter(self, match: Match) -> None:
         if self._calcul and self._calcul[0] == match.etat["id"] and self._calcul[1].poll() is None:
             self._calcul[1].terminate()
-            self._calcul[1].wait()
+            self._calcul[2].join()  # il note l'arrêt dans le dossier du match
 
     def _surveiller(self, commande: str, match: Match, processus: subprocess.Popen) -> None:
         lignes: list[str] = []
