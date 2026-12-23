@@ -1,0 +1,28 @@
+# Banc de test : passages tirés au sort, réservés à la mesure. Ne jamais régler ni entraîner dessus.
+#
+# statut :
+#   nouveau   match jamais utilisé avant ce banc
+#   deja_vu   match ou vidéo déjà essayé auparavant, mais jamais utilisé pour régler
+#
+# Réponses attendues : annotations officielles pour les « panorama », banc/annotations/<nom>.txt pour les autres.
+
+# Football : SoccerTrack v2 (CC BY 4.0), trois matchs filmés en entier ; la caméra qui suit le jeu est simulée.
+- {nom: foot_128057, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "128057", debut: 2305, images: 500, largeur: 960}
+- {nom: foot_132831, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "132831", debut: 1302, images: 500, largeur: 960}
+- {nom: foot_117093, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "117093", debut: 4115, images: 500, largeur: 960}
+
+# Handball : scampion/handball_video_sequences (sans licence indiquée, non redistribué) et TeamTrack (MIT).
+- {nom: hand_400ab028, sport: handball, statut: nouveau, type: fichier, fichier: 400ab028.mp4, images: 445, adresse: "https://huggingface.co/datasets/scampion/handball_video_sequences/resolve/main/videos/400ab028-2d57-45a9-8b59-460be5c4e22a.mp4"}
+- {nom: hand_5b140508, sport: handball, statut: nouveau, type: fichier, fichier: 5b140508.mp4, images: 457, adresse: "https://huggingface.co/datasets/scampion/handball_video_sequences/resolve/main/videos/5b140508-ac4a-4189-a58c-c06cad4008fe.mp4"}
+- {nom: hand_v337355822, sport: handball, statut: nouveau, type: fichier, fichier: v337355822.mp4, images: 279, adresse: "https://huggingface.co/datasets/scampion/handball_video_sequences/resolve/main/videos/v337355822-fc7b-4ad9-879c-df0260cfe114.mp4"}
+- {nom: hand_tt_660-690, sport: handball, statut: deja_vu, type: panorama, source: trackbench/teamtrack, sequence: 1st_fisheye_660-690, debut: 376, images: 480, largeur: 800}
+- {nom: hand_tt_570-600, sport: handball, statut: deja_vu, type: panorama, source: trackbench/teamtrack, sequence: 1st_fisheye_570-600, debut: 416, images: 480, largeur: 800}
+
+# Basketball : partie « test » de SportsMOT (usage non commercial, non redistribué), trois matchs.
+- {nom: v_bQNDRprvpus_c008, sport: basketball, statut: nouveau, type: sportsmot, sequence: v_bQNDRprvpus_c008, images: 500}
+- {nom: v_BdD9xu0E2H4_c013, sport: basketball, statut: nouveau, type: sportsmot, sequence: v_BdD9xu0E2H4_c013, images: 500}
+- {nom: v_aVfJwdQxCsU_c001, sport: basketball, statut: nouveau, type: sportsmot, sequence: v_aVfJwdQxCsU_c001, images: 500}
+
+# Rugby : Wikimedia Commons (CC BY-SA 4.0), rugby à sept féminin, Montevideo. À télécharger à la main.
+- {nom: rugby_f1, sport: rugby, statut: deja_vu, type: fichier, fichier: rugby_femmes_1.webm, images: 500}
+- {nom: rugby_f2, sport: rugby, statut: deja_vu, type: fichier, fichier: rugby_femmes_2.webm, debut: 463, images: 500}

@@ -109,12 +109,12 @@ class Lecteur:
 
         Le réseau peut aussi répondre « rien à lire » : la probabilité du numéro est alors faible.
         """
-        from .calcul import precision_rapide
+        from .calcul import precision_native
 
         lus: list[tuple[str, float]] = []
         for debut in range(0, len(maillots), LOT):
             images = torch.from_numpy(np.stack([preparer(m) for m in maillots[debut:debut + LOT]])).to(self._appareil)
-            with precision_rapide():
+            with precision_native():
                 vu = self._reseau.regarder(images)
                 jetons = torch.full((len(images), 1), DEBUT, device=self._appareil)
                 p1, premier = self._reseau.suite(vu, jetons)[:, CHIFFRES].max(1)

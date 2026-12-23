@@ -12,6 +12,8 @@ from .cible import Position, designer, trajectoire
 from .geometrie import iou
 
 IOU_MINIMUM = 0.5
+IOU_AILLEURS = 0.1  # en dessous, la boîte suivie n'est pas sur le joueur
+MARGE = 10          # images ; juste avant ou après une absence annotée, on ne compte pas d'erreur
 
 
 @dataclass
@@ -22,6 +24,7 @@ class Resultat:
     transferts: int   # passages du suivi vers un autre joueur
     images_avant_sortie: int = 0     # images avant sa première sortie du champ
     correctes_avant_sortie: int = 0
+    ailleurs: int = 0  # images où le suivi montre un autre endroit que le joueur
     erreur: str = ""  # raison pour laquelle le clic n'a rien donné
 
     @property
@@ -34,13 +37,22 @@ class Resultat:
 
 
 def lire_annotations(chemin: Path) -> np.ndarray:
-    """Renvoie (n, 6) : image à partir de 0, x1, y1, x2, y2, joueur."""
+    """Renvoie (n, 6) : image à partir de 0, x1, y1, x2, y2, joueur.
+
+    Une boîte vide (0,0,0,0) dit qu'on ne sait pas où est le joueur : ces images ne comptent ni pour ni contre le suivi.
+    """
     brut = np.loadtxt(chemin, delimiter=",", ndmin=2)
     image, joueur, x, y, largeur, hauteur = brut[:, :6].T
     return np.stack([image - 1, x, y, x + largeur, y + hauteur, joueur], axis=1)
 
 
+def _connues(annotations: np.ndarray) -> np.ndarray:
+    return annotations[annotations[:, 3] > annotations[:, 1]]
+
+
 def mesurer(positions: list[Position], annotations: np.ndarray, joueur: int) -> Resultat:
+    ailleurs = _ailleurs(positions, annotations, joueur)
+    annotations = _connues(annotations)
     correctes = correctes_avant_sortie = transferts = 0
     precedent = joueur
     fin, images_avant_sortie = _premiere_sortie(annotations, joueur)
@@ -62,7 +74,26 @@ def mesurer(positions: list[Position], annotations: np.ndarray, joueur: int) -> 
             transferts += suivi != precedent
             precedent = suivi
     return Resultat(joueur, int((annotations[:, 5] == joueur).sum()), correctes, transferts,
-                    images_avant_sortie, correctes_avant_sortie)
+                    images_avant_sortie, correctes_avant_sortie, ailleurs)
+
+
+def _ailleurs(positions: list[Position], annotations: np.ndarray, joueur: int) -> int:
+    """Compte les images où une position est donnée alors que le joueur n'y est pas.
+
+    Contrairement aux transferts, ce compte marche aussi quand tout le monde n'est pas annoté.
+    """
+    du_joueur = {int(ligne[0]): ligne[1:5] for ligne in annotations[annotations[:, 5] == joueur]}
+    presences = np.array(sorted(du_joueur))
+    total = 0
+    for position in positions:
+        if position.boite is None:
+            continue
+        if position.image in du_joueur:
+            boite = du_joueur[position.image]
+            total += boite[2] > boite[0] and iou(np.array(position.boite), boite[None])[0] < IOU_AILLEURS
+        else:
+            total += np.abs(presences - position.image).min() > MARGE
+    return int(total)
 
 
 def _premiere_sortie(annotations: np.ndarray, joueur: int) -> tuple[int, int]:
@@ -75,8 +106,8 @@ def _premiere_sortie(annotations: np.ndarray, joueur: int) -> tuple[int, int]:
 
 def pistes_designees(pistes: np.ndarray, annotations: np.ndarray) -> list[int]:
     """Pistes obtenues en cliquant sur chaque joueur visible sur la première image."""
-    trouvees = []
-    for ligne in annotations[annotations[:, 0] == 0]:
+    trouvees, connues = [], _connues(annotations)
+    for ligne in connues[connues[:, 0] == 0]:
         try:
             trouvees.append(designer(pistes, 0, _centre(ligne)))
         except ValueError:  # joueur non détecté : evaluer_tous le signale
@@ -91,15 +122,15 @@ def _centre(ligne: np.ndarray) -> tuple[float, float]:
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
                  nb_images: int, trou_max: int, cadre: tuple[int, int]) -> list[Resultat]:
     """Simule un clic au centre de chaque joueur visible sur la première image."""
-    resultats = []
-    for ligne in annotations[annotations[:, 0] == 0]:
+    resultats, connues = [], _connues(annotations)
+    for ligne in connues[connues[:, 0] == 0]:
         joueur = int(ligne[5])
         try:
             du_joueur = memes_pistes(identites, designer(pistes, 0, _centre(ligne)))
             positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:
-            total = int((annotations[:, 5] == joueur).sum())
-            avant_sortie = _premiere_sortie(annotations, joueur)[1]
-            resultats.append(Resultat(joueur, total, 0, 0, avant_sortie, 0, str(erreur)))
+            total = int((connues[:, 5] == joueur).sum())
+            avant_sortie = _premiere_sortie(connues, joueur)[1]
+            resultats.append(Resultat(joueur, total, 0, 0, avant_sortie, 0, erreur=str(erreur)))
     return resultats

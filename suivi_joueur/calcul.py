@@ -16,3 +16,17 @@ def precision_rapide() -> contextlib.AbstractContextManager:
     if torch.cuda.is_available():
         return contextlib.nullcontext()
     return torch.autocast("cpu", torch.bfloat16)
+
+
+def precision_native() -> contextlib.AbstractContextManager:
+    """Pour le contour et la lecture des numéros : bfloat16 seulement si le processeur le calcule vraiment.
+
+    Sinon il l'imite, et ces deux réseaux deviennent plus de deux fois plus lents
+    (contour : 18 s contre 8 s sur 16 images). Les empreintes, elles, y gagnent toujours.
+    """
+    import torch
+
+    natif = ("_is_avx512_bf16_supported", "_is_amx_tile_supported")  # absents des anciennes versions de PyTorch
+    if any(getattr(torch.cpu, nom, lambda: False)() for nom in natif):
+        return precision_rapide()
+    return contextlib.nullcontext()

@@ -185,7 +185,7 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 Deux coéquipiers portent la même tenue, mais pas le même numéro. Une image sur trois, le programme lit le numéro des joueurs dégagés qui mesurent au moins 65 pixels de haut. Une lecture seule est souvent fausse : il faut au moins trois lectures sûres et une majorité de 70 % pour qu'une piste reçoive un numéro. Ce numéro sert de trois façons :
 
 - une piste lue « 7 » puis « 4 » a changé de joueur : elle est coupée au moment du contact ;
-- deux pistes au même numéro et au maillot semblable sont réunies en priorité ;
+- deux pistes au même numéro sont réunies en priorité, si leur apparence est proche et si leurs maillots ont les mêmes couleurs, car deux adversaires peuvent porter le même numéro ;
 - deux pistes aux numéros différents ne sont jamais réunies.
 
 Si `joueur.numero` est rempli dans la configuration, il compte comme quatre lectures au moment du clic. **Il doit donc être exact.** Sinon, laissez `""`.
@@ -271,17 +271,21 @@ Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec le
 
 Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur. Sur trois passages de matchs entièrement nouveaux (TeamTrack), elle n'a rien changé dans deux cas et a fait suivre un autre joueur à la fin du troisième, erreur corrigée depuis.
 
-Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
+Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil. Le [banc de mesure](#banc-de-mesure) les complète par un score dans chaque sport.
 
 ## Handball et rugby
 
-Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
+Il n'y a pas d'annotations pour les trois exemples ci-dessous : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
 
 - **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
 - **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match.
 - **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
 
 Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
+
+## Banc de mesure
+
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 72 % des images au football, 76 % au handball, 78 % au basketball et 84 % au rugby, soit 77 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

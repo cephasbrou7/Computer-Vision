@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import video
+from . import maillots, video
 from .geometrie import iou
 
 PAS = 3                 # une image lue sur trois
@@ -46,14 +46,14 @@ def lire(chemin_video: Path, pistes: np.ndarray, cache: Path) -> list[Lecture]:
     manquantes = np.array([tuple(vue[:5]) not in connus for vue in vues], dtype=bool)
     if manquantes.any():
         a_lire = vues[manquantes]
-        maillots, cles = [], []
+        torses, cles = [], []
         for numero, image in enumerate(video.lire(chemin_video)):
             for vue in a_lire[a_lire[:, 0] == numero]:
-                maillots.append(_maillot(image, vue[1:5]))
+                torses.append(_maillot(image, vue[1:5]))
                 cles.append(tuple(vue[:5]))
         from .lecteur import Lecteur
 
-        connus.update(zip(cles, Lecteur().lire(maillots)))
+        connus.update(zip(cles, Lecteur().lire(torses)))
         cache.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(cache, vues=np.array(list(connus)), numeros=np.array([n for n, _ in connus.values()]),
                             confiances=np.array([c for _, c in connus.values()]))
@@ -106,13 +106,13 @@ def ajouter_choix(lectures: list[Lecture], piste: int, image: int, numero: str) 
 
 def separer(
     pistes: np.ndarray, lectures: list[Lecture], empreintes: dict[int, np.ndarray],
-    meme_equipe: float = 0.65,
+    couleurs: dict[int, np.ndarray] | None = None, meme_equipe: float = 0.65,
 ) -> tuple[np.ndarray, list[Lecture], int]:
     """Coupe les pistes qui passent d'un joueur à un autre. Renvoie aussi le nombre de coupes."""
     decoupe = _Decoupe(pistes.copy(), list(lectures))
     for piste in sorted({lecture.piste for lecture in lectures}):
         decoupe.changement_de_numero(piste)
-    while decoupe.doublon(empreintes, meme_equipe):
+    while decoupe.doublon(empreintes, couleurs or {}, meme_equipe):
         pass
     return decoupe.pistes, decoupe.lectures, decoupe.coupes
 
@@ -139,7 +139,7 @@ class _Decoupe:
         if meilleure is not None:
             self._couper(piste, self._contact(piste, *meilleure[1:]))
 
-    def doublon(self, empreintes: dict[int, np.ndarray], meme_equipe: float) -> bool:
+    def doublon(self, empreintes: dict[int, np.ndarray], couleurs: dict[int, np.ndarray], meme_equipe: float) -> bool:
         """Un numéro ne peut être à deux endroits dans la même équipe.
 
         Si une piste n'est plus lue depuis qu'une autre du même numéro est apparue, elle est
@@ -159,6 +159,8 @@ class _Decoupe:
                     continue
                 (debut_a, fin_a), (debut_b, fin_b) = periodes[a], periodes[b]
                 if min(fin_a, fin_b) - max(debut_a, debut_b) < 4 or not _meme_equipe(empreintes, a, b, meme_equipe):
+                    continue
+                if not maillots.meme_equipe(couleurs.get(a), couleurs.get(b)):
                     continue
                 images = [l.image for l in lues[a] if l.numero == numero and l.confiance >= CONFIANCE]
                 if debut_a < debut_b and max(images) < debut_b:
