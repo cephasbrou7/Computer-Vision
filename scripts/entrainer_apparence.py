@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # avant torch : moins de mémoire perdue
 
 import cv2
 import numpy as np
@@ -259,6 +262,7 @@ def main() -> None:
     poids_de_depart(reseau, Path(depart))
     lisse.load_state_dict(reseau.state_dict())
     reseau, lisse = reseau.to(appareil).train(), lisse.to(appareil)
+    reseau.economie = appareil == "cuda"  # sans cela, un lot complet remplit les 15 Go d'un T4
     tete = [p for nom, p in reseau.named_parameters() if nom.startswith(("norme", "projection"))]
     corps = [p for nom, p in reseau.named_parameters() if not nom.startswith(("norme", "projection"))]
     vitesses = [arguments.vitesse, 10 * arguments.vitesse]

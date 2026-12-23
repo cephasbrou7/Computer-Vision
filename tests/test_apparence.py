@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import entrainer_apparence as entrainement  # noqa: E402
 import preparer_joueurs as preparation  # noqa: E402
 
+from suivi_joueur.reconnaissance import Reseau  # noqa: E402
+
 
 @pytest.fixture
 def vignettes(tmp_path):
@@ -53,6 +55,19 @@ def test_noter_un_modele_parfait_puis_un_modele_aveugle(vignettes):
     assert note["reconnus"] == note["sures"] == 1
     aveugle = np.random.default_rng(0).normal(size=(len(rangs), 32))
     assert entrainement.noter(aveugle, cles, vignettes.noms_groupes)["reconnus"] < 0.5
+
+
+def test_economiser_la_memoire_ne_change_pas_l_apprentissage():
+    torch.manual_seed(0)
+    reseau = Reseau("tiny").train()
+    images = torch.randn(4, 3, 256, 128)
+    gradients = []
+    for economie in (False, True):
+        reseau.economie = economie
+        reseau.zero_grad()
+        reseau(images)[:, 0].sum().backward()
+        gradients.append(reseau.swin.layers[2].blocks[0].mlp.fc1.weight.grad.clone())
+    assert torch.allclose(*gradients, atol=1e-6)
 
 
 def test_les_extraits_reserves_sont_ecartes():

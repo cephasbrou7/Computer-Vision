@@ -13,6 +13,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
 HAUTEUR, LARGEUR = 256, 128
 DIMENSION = 512
@@ -27,6 +28,7 @@ class Reseau(nn.Module):
 
         super().__init__()
         self.taille = taille
+        self.economie = False  # à l'entraînement : moins de mémoire, un peu plus de calcul, même résultat
         # always_partition garde des fenêtres de 7 x 7 partout, comme dans SOLIDER.
         self.swin = timm.create_model(f"swin_{taille}_patch4_window7_224", img_size=(HAUTEUR, LARGEUR), num_classes=0,
                                       drop_path_rate=abandon, always_partition=True)
@@ -43,7 +45,8 @@ class Reseau(nn.Module):
             if rang:
                 echelle, decalage = self.echelles[rang - 1](self.semantique), self.decalages[rang - 1](self.semantique)
                 x = etage.downsample(x) * F.softplus(echelle)[:, None, None] + decalage[:, None, None]
-                x = etage.blocks(x)
+                for bloc in etage.blocks:
+                    x = checkpoint(bloc, x, use_reentrant=False) if self.economie and self.training else bloc(x)
             else:
                 x = etage(x)
         x = self.swin.norm(x).mean((1, 2))
