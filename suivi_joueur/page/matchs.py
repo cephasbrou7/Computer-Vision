@@ -35,6 +35,7 @@ class Match:
     def __init__(self, dossier: Path) -> None:
         self.dossier = dossier
         self._verrou = threading.RLock()
+        self._suivi: tuple[int, Suivi] | None = None
         self.etat: dict = json.loads((dossier / "etat.json").read_text(encoding="utf-8"))
 
     @classmethod
@@ -196,6 +197,15 @@ class Match:
 
     # --- Questions -----------------------------------------------------------
 
+    def suivi(self) -> Suivi:
+        """Résultat du suivi, gardé en mémoire : chaque question le relit."""
+        chemin = self.dossier / "suivi.npz"
+        with self._verrou:
+            date = chemin.stat().st_mtime_ns
+            if self._suivi is None or self._suivi[0] != date:
+                self._suivi = (date, Suivi.lire(chemin))
+            return self._suivi[1]
+
     @property
     def reponses(self) -> list[Reponse]:
         return [Reponse(depuis_dictionnaire(r["question"]),
@@ -203,7 +213,7 @@ class Match:
                 for r in self.etat["reponses"]]
 
     def questions(self) -> list[Question]:
-        return poser(Suivi.lire(self.dossier / "suivi.npz"), self.reponses)
+        return poser(self.suivi(), self.reponses)
 
     def repondre(self, question: Question, choix: Vue | None) -> None:
         with self._verrou:
@@ -212,11 +222,11 @@ class Match:
 
     def joueurs_suivis(self, numero: int) -> list[Vue]:
         """Tous les joueurs suivis sur une image : l'utilisateur peut aussi désigner l'un d'eux."""
-        pistes = Suivi.lire(self.dossier / "suivi.npz").pistes
+        pistes = self.suivi().pistes
         return [Vue(numero, tuple(map(float, ligne[1:5]))) for ligne in pistes[pistes[:, 0] == numero]]
 
     def verifier_choix(self, vue: Vue) -> None:
-        if piste_a(Suivi.lire(self.dossier / "suivi.npz").pistes, vue) is None:
+        if piste_a(self.suivi().pistes, vue) is None:
             raise ValueError("Aucun joueur suivi à cet endroit.")
 
     # --- Résultats -----------------------------------------------------------

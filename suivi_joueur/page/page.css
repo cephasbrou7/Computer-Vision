@@ -132,3 +132,4 @@ dt{font-size:15px;color:var(--gris)}dd{margin:0;font:700 34px/1.05 var(--police)
 @media(max-width:600px){.bande .large{padding-top:0}#scene{margin-inline:-16px;border-radius:0}nav{width:100%}nav button{flex:1;padding:0 8px}
   .fiche{grid-template-columns:104px 1fr;gap:16px}.fiche>img{width:104px;height:125px}.barre{gap:9px}#temps{font-size:14px}}
 @media print{header,#erreur,.bande,.fichiers,.sans-papier{display:none!important}#resultats{display:block}body{background:#fff;color:#000}}
+body.occupe #panneau{opacity:.55;pointer-events:none}

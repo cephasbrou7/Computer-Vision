@@ -59,7 +59,17 @@ async function tenter(action) {
   }
 }
 
-const agir = (action, corps = {}) => tenter(async () => recevoir(await appeler(adresse(`/${action}`), corps)));
+let occupe = false;
+
+/** Demande une action au programme. Un second clic pendant l'attente ne compte pas. */
+async function agir(action, corps = {}) {
+  if (occupe) return;
+  occupe = true;
+  document.body.classList.add("occupe");
+  await tenter(async () => recevoir(await appeler(adresse(`/${action}`), corps)));
+  occupe = false;
+  document.body.classList.remove("occupe");
+}
 
 /* ---------- Navigation ---------- */
 
@@ -77,9 +87,9 @@ function recevoir(etat, garderEcran = false) {
 
 function surveiller() {
   clearTimeout(attente);
-  const occupe = match && ["suivi", "rendu"].includes(match.phase);
-  $("attente").hidden = !occupe;
-  if (!occupe) return;
+  const enCalcul = match && ["suivi", "rendu"].includes(match.phase);
+  $("attente").hidden = !enCalcul;
+  if (!enCalcul) return;
   const { texte, part } = match.progression;
   if ($("attente-texte").textContent !== texte) $("attente-texte").textContent = texte;
   $("attente-part").style.width = `${Math.round(part * 100)}%`;
@@ -309,9 +319,10 @@ function montrerJoueurs(liste, habiller = () => ({})) {
   }));
 }
 
-function montrerImage(n) {
+/** Affiche l'image exacte que le programme analyse. Les cadres attendent qu'elle soit là. */
+async function montrerImage(n) {
   $("image").src = adresse(`/image.jpg?n=${n}`);
-  $("image").hidden = false;
+  await $("image").decode().then(() => { $("image").hidden = !video.paused; }, () => {});
 }
 
 function dessinerEtats() {
@@ -371,10 +382,9 @@ function presenter() {
 
 async function chercher() {
   const n = numero, moi = ++demande;
-  montrerImage(n);
   $("cherche").hidden = false;
   await tenter(async () => {
-    const { joueurs: trouves } = await appeler(adresse(`/joueurs?n=${n}`));
+    const [{ joueurs: trouves }] = await Promise.all([appeler(adresse(`/joueurs?n=${n}`)), montrerImage(n)]);
     if (moi !== demande || ecran !== "choisir" || !video.paused) return;
     encadrer(trouves);
     if (!trouves.length) signaler("Aucun joueur trouvé sur cette image. Avancez un peu la vidéo.");
@@ -423,6 +433,9 @@ function ecranVerifier() {
       : faites ? ["Merci, tout est vérifié", "Vos réponses sont prises en compte."] : ["Aucun doute à vérifier", "Le programme n'a rien à vous demander."];
     panneau.innerHTML = `<h2>${titre}</h2><p>${texte}</p>${reste ? '<button class="second" id="reprendre">Revenir aux questions</button>' : ""}${affichages()}<button class="premier" id="creer">${match.phase === "pret" ? "Refaire la vidéo" : "Créer la vidéo"}</button>${annuler}`;
     if (reste) $("reprendre").onclick = () => { sansRepondre = false; ecranVerifier(); };
+    demande++;
+    $("image").hidden = true;
+    montrerJoueurs([]);
     placer(match.cible.image);
   } else {
     const q = questions[0];
@@ -440,7 +453,7 @@ function ecranVerifier() {
     $("aucun").onclick = () => repondre(null);
     $("revoir").onclick = () => {
       const fin = q.candidats[candidat].vue.image;
-      placer(Math.max(0, Math.min(q.debut, fin - ips()) - 1.5 * ips()));
+      placer(Math.max(0, q.debut - 1.5 * ips(), fin - 5 * ips()));
       lire(fin);
     };
     montrerCandidat(0);
@@ -460,8 +473,9 @@ async function montrerCandidat(rang) {
   const q = match.questions[0], n = q.candidats[rang].vue.image, moi = ++demande;
   candidat = rang;
   placer(n);
-  montrerImage(n);
-  const { joueurs: tous } = await appeler(adresse(`/joueurs?suivis=1&n=${n}`)).catch(() => ({ joueurs: [] }));
+  montrerJoueurs([]);
+  const [{ joueurs: tous }] = await Promise.all([
+    appeler(adresse(`/joueurs?suivis=1&n=${n}`)).catch(() => ({ joueurs: [] })), montrerImage(n)]);
   if (moi !== demande || ecran !== "verifier" || !video.paused) return;
   montrerJoueurs(tous, (vue) => {
     const i = q.candidats.findIndex((c) => memeVue(c.vue, vue));
