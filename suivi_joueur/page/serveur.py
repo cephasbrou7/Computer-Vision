@@ -34,7 +34,7 @@ STATIQUES = {
 FICHIERS = {  # nom : (type, nom proposé au téléchargement)
     "extrait.mp4": "video/mp4", "joueur_isole.mp4": "video/mp4", "passages.mp4": "video/mp4", "journal.csv": "text/csv",
 }
-ETAPES = {"identité": "Comparaison des joueurs", "contacts": "Vérification des contacts"}
+ETAPES = {"identité": "Comparaison des joueurs", "contacts": "Vérification des contacts", "numéros": "Lecture des numéros"}
 AFFICHAGE_MINIMUM = 0.4  # confiance à partir de laquelle un joueur est proposé au clic
 TAILLE_MAXIMALE = 4 * 1024 ** 3
 
@@ -165,7 +165,7 @@ class Atelier:
             etat = {"texte": f"Vérification des contacts : {nombre} fait{'s' if nombre > 1 else ''}",
                     "part": min(0.98, 0.8 + 0.01 * nombre)}
         elif etape:
-            etat = {"texte": ETAPES[etape[1]], "part": {"identité": 0.72, "contacts": 0.8}[etape[1]]}
+            etat = {"texte": ETAPES[etape[1]], "part": {"identité": 0.72, "contacts": 0.8, "numéros": 0.98}[etape[1]]}
         else:
             return
         self.progression[match.etat["id"]] = etat

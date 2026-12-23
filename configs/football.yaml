@@ -28,6 +28,9 @@ arbitre:
   ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
   ecart: 0.03         # avance exigée sur le deuxième candidat
 
+numeros:
+  actif: true         # false : ne pas lire les numéros de maillot
+
 rendu:
   largeur: 1280
   hauteur: 720
@@ -38,7 +41,7 @@ rendu:
 
 joueur:
   nom: ""             # affiché au-dessus du joueur ; sans nom, son numéro est affiché
-  numero: 10          # une information inconnue reste vide : ""
+  numero: 10          # doit être exact : il aide aussi à reconnaître le joueur ; inconnu = ""
   equipe: Équipe bleue
   poste: ""
   competition: ""

@@ -87,7 +87,8 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[Position]]:
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
-    positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
+    positions = cible.trajectoire(
+        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     return pistes, positions
 
