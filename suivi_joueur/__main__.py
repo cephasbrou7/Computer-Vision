@@ -136,23 +136,28 @@ def lancer(reglages: config.Config) -> None:
     print(f"Résultats dans {reglages.sortie}")
 
 
-def evaluer(reglages: config.Config, annotations: Path) -> None:
+def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evaluation.Resultat], int]:
+    """Mesure le suivi de chaque joueur annoté. Renvoie aussi le nombre d'images de la vidéo."""
     pistes = _pistes(reglages)
-    attendus = evaluation.lire_annotations(annotations)
     pistes, identites = _verifier_contacts(
         reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
     pistes, identites = _utiliser_numeros(reglages, pistes, identites)
-    resultats = evaluation.evaluer_tous(
-        pistes, identites, attendus, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
+    duree = _nb_images(reglages)
+    return evaluation.evaluer_tous(
+        pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre), duree
+
+
+def evaluer(reglages: config.Config, annotations: Path) -> None:
+    mesures, _ = resultats(reglages, evaluation.lire_annotations(annotations))
     print("joueur  bien suivi  avant sortie du champ  transferts")
-    for r in resultats:
+    for r in mesures:
         print(f"{r.joueur:6d}  {r.part_correcte:10.1%}  {r.part_avant_sortie:21.1%}  {r.transferts:10d}  {r.erreur}")
-    if resultats:
-        moyenne = np.mean([r.part_correcte for r in resultats])
-        avant = np.mean([r.part_avant_sortie for r in resultats])
-        print(f"Moyenne sur {len(resultats)} joueurs : {moyenne:.1%} bien suivi, "
+    if mesures:
+        moyenne = np.mean([r.part_correcte for r in mesures])
+        avant = np.mean([r.part_avant_sortie for r in mesures])
+        print(f"Moyenne sur {len(mesures)} joueurs : {moyenne:.1%} bien suivi, "
               f"{avant:.1%} avant sortie du champ, "
-              f"{sum(r.transferts for r in resultats)} transferts")
+              f"{sum(r.transferts for r in mesures)} transferts")
 
 
 def main() -> None:

@@ -545,3 +545,33 @@ def test_controle_de_la_vitrine():
     assert classer(None, joueur, autre) == "manque"
     assert classer(None, None, autre) == "hors"
     assert classer(np.array([95.0, 0.0, 150.0, 200.0]), None, autre) == "autre"
+
+
+def test_part_ailleurs():
+    # Le joueur 1 est absent des images 20 à 59 ; le suivi montre un autre endroit de l'image 10 à la fin.
+    annotations = np.array([(i, 0, 0, 10, 20, 1) for i in [*range(20), *range(60, 70)]], dtype=float)
+    pistes = np.array([(i, x, 0, x + 10, 20, 0.9, 1) for i in range(70) for x in [0 if i < 10 else 50]], dtype=float)
+    resultat = evaluation.mesurer(cible.trajectoire(pistes, [1], 70, 5), annotations, 1)
+    # 20 images où il est présent, et les images d'absence à plus de 10 images d'une présence (30 à 49).
+    assert (resultat.correctes, resultat.ailleurs) == (10, 20 + 20)
+
+
+def test_position_inconnue_ni_pour_ni_contre(tmp_path):
+    chemin = tmp_path / "gt.txt"  # joueur connu de 1 à 10, perdu de vue par l'annotateur de 11 à 50
+    chemin.write_text("\n".join([f"{i},1,0,0,10,20,1,1,1" for i in range(1, 11)] + [f"{i},1,0,0,0,0,0,0,0" for i in range(11, 51)]))
+    pistes = np.array([(i, 0, 0, 10, 20, 0.9, 1) for i in range(10)] + [(i, 50, 0, 60, 20, 0.9, 1) for i in range(10, 50)], dtype=float)
+    resultat = evaluation.mesurer(cible.trajectoire(pistes, [1], 50, 5), evaluation.lire_annotations(chemin), 1)
+    assert (resultat.images, resultat.correctes, resultat.ailleurs) == (10, 10, 0)
+
+
+def test_moyennes_du_banc():
+    from scripts.banc_mesure import moyennes
+
+    def ligne(passage, sport, correctes, ailleurs):
+        return {"passage": passage, "sport": sport, "images": 100, "correctes": correctes, "ailleurs": ailleurs, "duree": 200}
+
+    des_passages, des_sports = moyennes([ligne("a", "football", 100, 0), ligne("a", "football", 50, 100),
+                                         ligne("b", "football", 25, 0), ligne("c", "rugby", 10, 20)])
+    assert des_passages["a"] == pytest.approx((0.75, 0.25))
+    assert des_sports["football"] == pytest.approx((0.5, 0.125))  # chaque passage pèse autant
+    assert des_sports["rugby"] == pytest.approx((0.1, 0.1))

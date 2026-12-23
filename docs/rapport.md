@@ -44,7 +44,7 @@ Le cadre suit le joueur avec un mouvement lissé, et le fond est assombri autour
 
 Pour le football et le basketball, nous utilisons les annotations de SportsMOT. On simule un clic sur chaque joueur visible à la première image. Une image est correcte si la boîte suivie recouvre la bonne boîte avec un IoU d'au moins 0,5. Un transfert est un passage du suivi sur un autre joueur.
 
-Il n'existe pas d'annotations pour nos vidéos de handball et de rugby. Elles ont été contrôlées à l'œil, sur des images réparties dans la vidéo. Ces résultats sont moins solides et sont présentés à part.
+Nos premières vidéos de handball et de rugby n'ont pas d'annotations. Elles ont été contrôlées à l'œil, sur des images réparties dans la vidéo. Ces résultats sont moins solides et sont présentés à part. Nous avons ensuite construit un [banc de mesure](../banc/LISEZMOI.md) qui donne un vrai score dans les quatre sports.
 
 Les seuils de l'arbitre ont été choisis sur trois extraits de football. D'autres extraits servent de contrôle. Une troisième série, jamais regardée avant, a été lancée avec des réglages figés pour savoir si le programme généralise.
 
@@ -143,6 +143,47 @@ Sur les onze extraits de réglage, la moyenne passe de 71 % à 77 % sans donner 
 Sur dix essais, deux ont suivi un mauvais joueur. Les autres sont corrects ou s'arrêtent sur `PERDU`, parfois très tôt.
 
 L'erreur du n° 10 a conduit à la coupure au maillot, qui la corrige : il est alors suivi jusqu'à la fin. Nous avons ensuite essayé la même règle sur la joueuse n° 16, qui n'avait pas servi à la construire. Elle n'a rien changé. L'image est voilée et les couleurs avant et après le contact restent trop proches. Quatre autres descriptions de la couleur ont été comparées sans mieux séparer les joueurs. La coupure au maillot aide donc dans certains cas, pas dans tous.
+
+#### Le banc de mesure : treize passages, quatre sports
+
+Les tests précédents étaient trop petits pour décider si une nouvelle version vaut mieux que l'ancienne, et ils ne donnaient aucun score au handball ni au rugby. Nous avons donc réservé treize passages, tirés au sort, dans des matchs qui ne servent ni aux réglages ni à l'entraînement. Neuf viennent de matchs jamais utilisés : trois au football, trois au basketball et trois au handball. Les annotations de huit passages ont été faites pour ce projet.
+
+| Passage | Sport | Joueurs | Sans numéros, juste (ailleurs) | Version actuelle, numéros lus |
+| --- | --- | --- | --- | --- |
+| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 81,5 % (0,0 %) |
+| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 42,8 % (7,7 %) |
+| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 90,3 % (0,0 %) |
+| `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 85,5 % (0,0 %) |
+| `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (3,1 %) |
+| `hand_v337355822` | handball | 9 | 66,4 % (1,2 %) | 66,4 % (1,2 %) |
+| `hand_tt_660-690` * | handball | 15 | 72,2 % (0,5 %) | 72,2 % (0,5 %) |
+| `hand_tt_570-600` * | handball | 14 | 56,9 % (16,8 %) | 56,9 % (16,8 %) |
+| `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 55,5 % (2,8 %) |
+| `v_BdD9xu0E2H4_c013` | basketball | 10 | 54,7 % (9,7 %) | 75,6 % (7,7 %) |
+| `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
+| `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
+| `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
+| **Football** | | 56 | 71,6 % (2,6 %) | 71,6 % (2,6 %) |
+| **Handball** | | 53 | 74,5 % (4,3 %) | 76,0 % (4,3 %) |
+| **Basketball** | | 22 | 70,9 % (3,5 %) | 70,5 % (3,5 %) |
+| **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
+| **Moyenne des sports** | | 143 | 74,3 % (2,9 %) | **75,4 % (2,9 %)** |
+
+\* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
+
+« Juste » est la part d'images où le bon joueur est suivi. « Ailleurs » est la part d'images où le programme montre un endroit où il n'est pas.
+
+**Ce que ces chiffres disent, et ce qu'ils ne disent pas.**
+
+- Au rugby et sur les trois premiers passages de handball, on ne sait pas où est le joueur dans 43 à 68 % des images, souvent dans un regroupement ou hors du champ. Ces images ne comptent pas. Les scores du rugby et du handball sont donc plus flatteurs que ceux du football et du basketball : le rugby n'est pas notre meilleur sport. Le banc compare deux versions du programme, pas deux sports.
+- Le rugby repose sur deux vidéos du même tournoi, déjà regardées. Il manque un match vraiment nouveau.
+- La plupart des erreurs sont des pertes. Le programme montre un autre endroit dans environ 3 % des images.
+
+**Ce que le banc nous apprend.**
+
+- **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les dix joueurs de moins de 45 pixels de haut sont suivis dans 15 % des images, et les autres dans 68 %. Sur les deux autres matchs, où tous dépassent 45 pixels, on obtient 82 % et 90 %.
+- **Lire les numéros n'est pas toujours un gain.** Trois passages montent, un baisse nettement, neuf ne changent pas. Au basketball, la moyenne reste la même : `v_BdD9xu0E2H4_c013` gagne 21 points et `v_bQNDRprvpus_c008` en perd 22. Dans ce dernier, les deux joueurs américains qui se perdent portent le 13 et le 10, et le Brésil a aussi un 13 et un 10. Notre hypothèse est que le programme confond le même numéro dans deux équipes. Elle reste à vérifier sur les extraits de réglage.
+- **`hand_tt_570-600` est le passage où le programme se trompe le plus de joueur** (17 % d'images ailleurs).
 
 ## 5. Analyse par sport
 
