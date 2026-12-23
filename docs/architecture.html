@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Source du schéma. Export : python scripts/exporter_schema.py -->
+<html lang="fr"><head><meta charset="utf-8"><title>Architecture</title><style>
+@font-face{font-family:Anton;src:url(../suivi_joueur/polices/Anton-Regular.ttf)}
+@font-face{font-family:Barlow;src:url(../suivi_joueur/polices/BarlowCondensed-SemiBold.ttf)}
+@page{size:1920px 1080px;margin:0}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;background:#fff;color:#17201B;font:27px/1.22 Barlow,sans-serif;position:relative;overflow:hidden}
+h1{font:44px Anton;position:absolute;left:60px;top:34px}
+.b{position:absolute;border:3px solid #17201B;background:#fff;padding:18px 22px}
+.b h2{font:34px/1.1 Anton;margin-bottom:10px}
+.b h2 i{font-style:normal;background:#F77F00;color:#fff;padding:0 13px 2px;margin-right:12px}
+.b h3{font:27px Barlow;color:#00703F}
+.b p{margin-top:6px}
+.o{border-color:#00703F;background:#F1F8F4}
+.e{border:0;background:#17201B;color:#fff}.e h2{color:#fff}
+.c{position:absolute;background:#fff;border-left:8px solid #F77F00;padding:12px 16px}
+.c b{font:28px Anton;font-weight:400;display:block;margin-bottom:5px}
+svg{position:absolute;inset:0}
+.t{position:absolute;color:#00703F;text-align:center}
+</style></head><body>
+<h1>De la vidéo du match à la vidéo d'un seul joueur</h1>
+<svg width="1920" height="1080" fill="none" stroke="#17201B" stroke-width="4">
+<defs><marker id="f" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5z" fill="#17201B" stroke="none"/></marker></defs>
+<g marker-end="url(#f)"><path d="M320 235H388"/><path d="M790 235H858"/><path d="M1260 235H1590V408"/>
+<path d="M190 340V408" /><path d="M1590 760V828"/><path d="M1300 930H1238"/></g>
+<path d="M340 545H388" marker-end="url(#f)"/></svg>
+<div class="b e" style="left:60px;top:130px;width:260px;height:210px"><h2>Vidéo du match</h2><p>Football, basketball, handball ou rugby</p></div>
+<div class="b" style="left:390px;top:130px;width:400px;height:210px"><h2><i>1</i>Détecter</h2><h3>RF-DETR Medium</h3><p>Repère chaque personne, image par image</p></div>
+<div class="b" style="left:860px;top:130px;width:400px;height:210px"><h2><i>2</i>Suivre</h2><h3>BoT-SORT</h3><p>Relie les positions de tous les joueurs et compense la caméra</p></div>
+<div class="b e" style="left:60px;top:410px;width:280px;height:350px"><h2>Joueur choisi</h2><p>Un point sur une image, dans la configuration du sport</p><p style="margin-top:16px">On peut le redonner s'il est perdu</p></div>
+<div class="b o" style="left:390px;top:410px;width:1470px;height:350px"><h2><i>3</i>Vérifier l'identité</h2></div>
+<div class="c" style="left:415px;top:485px;width:455px;height:250px"><b>Contact entre joueurs</b>SAM 2.1 suit leur contour. Un échange de numéros est corrigé si la couleur du maillot ou le contour refait à rebours le confirme. S'il porte ensuite le maillot du voisin, sa piste est coupée.</div>
+<div class="c" style="left:895px;top:485px;width:440px;height:250px"><b>Absence courte</b>Moins d'une seconde : la piste qui recommence au même endroit est raccordée.</div>
+<div class="c" style="left:1360px;top:485px;width:475px;height:250px"><b>Retour plus tard</b>OSNet compare l'apparence. L'arbitre réunit les pistes d'un même joueur, ou s'abstient si un coéquipier lui ressemble trop.</div>
+<div class="b" style="left:1300px;top:830px;width:560px;height:200px"><h2><i>4</i>Produire</h2><p>Cadre lissé qui suit le joueur, fond assombri autour de sa silhouette, étiquette et bandeau</p></div>
+<div class="b e" style="left:676px;top:830px;width:560px;height:200px"><h2>Pour chaque sport</h2><p>joueur_isole.mp4 : la vidéo isolée</p><p>journal.csv : position et état à chaque image</p></div>
+<div style="position:absolute;left:60px;top:830px;width:570px"><p style="font:28px Anton;margin-bottom:8px">États du journal</p><p>SUIVI, vu clairement. DOUTE, un autre joueur le chevauche. MASQUE, caché brièvement. PERDU, aucune position sûre. REACQUIS, retrouvé.</p></div>
+</body></html>

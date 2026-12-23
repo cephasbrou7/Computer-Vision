@@ -10,5 +10,8 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
-rendu:
-  etiquette: Joueur 1
+joueur:
+  numero: 5
+  equipe: États-Unis
+  competition: Championnat du monde 2010
+  coin: bas_droite

@@ -20,7 +20,7 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
     print(f"Détection : {time.perf_counter() - debut:.1f} s")
     debut = time.perf_counter()
-    pistes = suivi.suivre(reglages.video, detections, reglages.suivi)
+    pistes = suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi), _raccord_max(reglages))
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
 
@@ -45,10 +45,18 @@ def _verifier_contacts(
     debut = time.perf_counter()
     cibles = {p for piste in choisies for p in arbitre.memes_pistes(identites, piste)}
     corrigees = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz", cibles)
-    print(f"Contour : {time.perf_counter() - debut:.1f} s")
+    # Une correction peut révéler une nouvelle coupure : raccorder encore.
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages))
+    corrigees, separees = contacts.couper(reglages.video, corrigees, reglages.contour.contact, cibles)
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), separees)
+    print(f"Contour : {time.perf_counter() - debut:.1f} s, {len(separees)} pistes coupées par la couleur du maillot")
     if np.array_equal(corrigees, pistes):
         return pistes, identites
     return corrigees, _identites(reglages, corrigees)
+
+
+def _raccord_max(reglages: config.Config) -> int:
+    return round(reglages.suivi.raccord_s * video.infos(reglages.video).ips)
 
 
 def _trou_max(reglages: config.Config) -> int:
@@ -79,11 +87,11 @@ def apercu(reglages: config.Config) -> None:
 
 def lancer(reglages: config.Config) -> None:
     pistes = _pistes(reglages)
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), [piste])
+    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     # Une correction a pu changer le numéro sous le clic : le relire.
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
-    du_joueur = arbitre.memes_pistes(identites, piste)
+    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    pistes, du_joueur = cible.reprendre(pistes, identites, designees)
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
@@ -92,7 +100,7 @@ def lancer(reglages: config.Config) -> None:
     else:
         images = ((image, None) for image in video.lire(reglages.video))
     rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
-                 reglages.rendu, boites_voisines(pistes, positions))
+                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))

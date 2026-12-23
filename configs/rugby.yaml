@@ -10,5 +10,8 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
-rendu:
-  etiquette: Joueur 1
+joueur:
+  numero: 12
+  equipe: Équipe blanche
+  competition: Challenger Montevideo 2024
+  coin: bas_gauche

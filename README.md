@@ -2,10 +2,12 @@
 
 À partir d'une vidéo de match et d'un clic sur un joueur, le programme suit ce joueur et produit :
 
-- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri ;
+- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, un bandeau de présentation et un bilan du suivi ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
+**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) est à l'état de brouillon.
+
+![Schéma d'architecture](docs/architecture.png)
 
 ## Utilisation avec Docker
 
@@ -45,7 +47,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le texte de l'étiquette se règle avec `rendu.etiquette`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Fonctionnement
 
@@ -54,18 +56,31 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | Détection | `detection.py` | RF-DETR repère les personnes |
 | Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra |
 | Contour | `contour.py` | SAM 2.1 suit la silhouette d'un joueur dans une petite zone |
+| Maillots | `maillots.py` | Compare la couleur des maillots avant et après un contact |
 | Contacts | `contacts.py` | Corrige les numéros échangés pendant un contact ou une interruption |
 | Apparence | `apparence.py` | OSNet résume l'aspect de chaque piste à partir de quelques vues dégagées |
 | Arbitre | `arbitre.py` | Réunit les pistes d'un même joueur |
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
-| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds |
+| Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds. Signale les moments à vérifier |
+| Bandeau | `bandeau.py` | Présente le joueur au début et donne le temps suivi à la fin |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
 
 ### Comment le contour évite les échanges
 
 Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Seuls les contacts du joueur choisi sont vérifiés, pour ne pas passer du temps sur le public. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
+
+Le contour peut lui aussi glisser sur un voisin. Une correction demande donc un second avis, qui peut venir de deux témoins :
+
+- **La couleur des maillots.** Après la correction, chaque joueur doit porter un maillot nettement plus proche de celui qu'il avait avant le contact.
+- **Le contour à rebours.** Il est refait de la fin vers le début, et doit revenir sur le joueur annoncé.
+
+Un dernier filet compare les maillots après chaque contact du joueur choisi. Si sa piste porte maintenant le maillot d'un voisin, elle est coupée : mieux vaut le perdre que suivre un adversaire. L'arbitre peut ensuite le retrouver.
+
+### Comment une piste coupée est raccordée
+
+Un joueur qui passe derrière un autre peut perdre son numéro, puis en recevoir un nouveau presque au même endroit. Si une piste s'arrête et qu'une autre commence là en moins d'une seconde (`suivi.raccord_s`), les deux sont réunies.
 
 ### Comment l'arbitre retrouve un joueur
 
@@ -74,6 +89,21 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 1. Deux pistes visibles en même temps sont deux joueurs différents.
 2. Tous les joueurs sont traités ensemble. Une piste déjà attribuée à un coéquipier n'est plus disponible pour la cible.
 3. Si un autre joueur ressemble presque autant, l'arbitre s'abstient et le joueur reste `PERDU`.
+
+### Aider le programme quand le joueur revient
+
+Quand plusieurs coéquipiers se ressemblent, l'arbitre s'abstient et le joueur reste `PERDU`. On peut alors le désigner une nouvelle fois, sans recalculer les détections. Chaque rappel donne une image et un point :
+
+```yaml
+cible:
+  image: 0
+  point: [706, 465]
+  rappels: [[235, 512, 272]]
+```
+
+Un rappel corrige aussi une erreur. Si l'étiquette est passée sur un autre joueur, la piste désignée la remplace dès sa première image. Exemple : sur une vidéo de rugby féminin, l'étiquette passait sur l'arbitre vers l'image 320 ; avec un seul rappel, la joueuse n° 16 est suivie jusqu'à l'image 530 sur 580 (contrôle visuel sur 24 images). Cette règle a été écrite après avoir vu cette erreur : l'exemple montre qu'elle fonctionne, il ne prouve pas qu'elle réussit partout.
+
+Cette aide est facultative. Tous les résultats ci-dessous sont mesurés sans elle.
 
 ### États du journal
 
@@ -90,21 +120,21 @@ Mesures sur cinq extraits de SportsMOT (18 à 22 secondes, 720p), avec RF-DETR M
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
 | `v_G-vNjfx1GGc_c008` | 12 | 76,0 % | 91,3 % | 91,3 % | 0 / 1 / 1 |
-| `v_ITo3sCnpw_k_c010` | 12 | 42,9 % | 72,6 % | 75,8 % | 2 / 3 / 1 |
+| `v_ITo3sCnpw_k_c010` | 12 | 42,9 % | 72,7 % | 75,8 % | 2 / 4 / 1 |
 | `v_2QhNRucNC7E_c017` | 19 | 66,7 % | 86,8 % | 86,8 % | 0 / 2 / 2 |
-| `v_i2_L4qquVg0_c009` (contrôle) | 17 | 53,6 % | 77,5 % | 77,5 % | 2 / 25 / 25 |
-| `v_dw7LOz17Omg_c053` (contrôle) | 20 | 36,3 % | 52,8 % | 60,3 % | 9 / 20 / 16 |
+| `v_i2_L4qquVg0_c009` (contrôle) | 17 | 53,6 % | 77,5 % | 77,6 % | 2 / 24 / 19 |
+| `v_dw7LOz17Omg_c053` (contrôle) | 20 | 36,3 % | 52,9 % | 53,9 % | 9 / 20 / 15 |
 
-« Transferts » compte les passages du suivi vers un autre joueur, dans l'ordre des trois colonnes précédentes. Le contour est mesuré avec le modèle `tiny`.
+« Transferts » compte les passages du suivi vers un autre joueur, dans l'ordre des trois colonnes précédentes. La colonne « + contour » comprend la coupure au changement de maillot. Le contour est mesuré avec le modèle `tiny`.
 
-Les échanges durables sont les cas où une piste reste au moins 10 images sur un joueur, puis au moins 10 sur un autre. Sur les cinq extraits, le contour en répare 6 sur 7 et n'en crée aucun.
+Les échanges durables sont les cas où une piste reste au moins 10 images sur un joueur, puis au moins 10 sur un autre. Dans une version précédente, qui vérifiait les contacts de tous les joueurs, le contour en réparait 6 sur 7 sur les cinq extraits et n'en créait aucun.
 
 Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux extraits de contrôle ont servi à corriger la règle du clic, mais pas les seuils. OSNet a été entraîné sur la partie « train » de SportsMOT ; ces extraits viennent de la partie « val ».
 
 **Limites constatées :**
 
 - **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic.
-- **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. C'est la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
+- **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. Dans une mesure précédente, c'était la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
 - **Prudence de l'arbitre.** Quand deux coéquipiers se ressemblent trop, il laisse le joueur `PERDU` au lieu de deviner.
 
 Sans arbitre, BoT-SORT et ByteTrack ont été comparés sur les trois premiers extraits : 61,9 % contre 57,5 % en moyenne, avec 2 transferts contre 6.
@@ -115,17 +145,21 @@ Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
 
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
-| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 58,4 % | en cours | 8 / 25 / en cours |
-| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
+| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 62,1 % | 80,9 % | 8 / 12 / 2 |
+| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 47,5 % | 8 / 14 / 11 |
 
 Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
+
+## Vidéos jamais vues
+
+Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé. Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
 
 ## Handball et rugby
 
 Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
 
 - **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
-- **Rugby à sept** (19 s). L'ailier est suivi pendant 14 secondes. Quand il croise un coéquipier, le suivi par boîtes échange les deux joueurs et le contour corrige l'erreur. Il est ensuite perdu dans un groupe et n'est pas retrouvé.
+- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match.
 - **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
 
 Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
@@ -145,4 +179,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

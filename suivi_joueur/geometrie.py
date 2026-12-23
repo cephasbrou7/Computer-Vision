@@ -15,6 +15,17 @@ def iou(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
     return commun / (aire + aires - commun)
 
 
+def part_commune(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
+    """Part de la plus petite boîte contenue dans l'autre.
+
+    Contrairement à l'IoU, elle reste élevée quand un joueur à moitié caché réapparaît en entier.
+    """
+    coin1 = np.maximum(boite[:2], boites[:, :2])
+    coin2 = np.minimum(boite[2:], boites[:, 2:])
+    commun = np.prod(np.clip(coin2 - coin1, 0, None), axis=1)
+    return commun / np.minimum(np.prod(boite[2:] - boite[:2]), np.prod(boites[:, 2:] - boites[:, :2], axis=1))
+
+
 def lisser(valeurs: np.ndarray, sigma: float) -> np.ndarray:
     """Moyenne pondérée centrée : pas de retard, car toute la vidéo est connue."""
     if sigma <= 0:

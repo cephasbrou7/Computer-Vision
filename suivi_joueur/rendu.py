@@ -9,9 +9,10 @@ import cv2
 import numpy as np
 
 from . import video
+from .bandeau import Bandeaux
 from .cible import Position
-from .config import Rendu
-from .etiquette import Etiquette, boites_lissees
+from .config import Joueur, Rendu
+from .etiquette import Etiquette, boites_lissees, images_douteuses
 from .geometrie import lisser
 from .silhouette import Silhouette
 
@@ -46,21 +47,25 @@ def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) 
 
 def rendre(
     images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
-    infos: video.InfosVideo, sortie: Path, reglages: Rendu, voisines: list[np.ndarray] | None = None,
+    infos: video.InfosVideo, sortie: Path, reglages: Rendu,
+    voisines: list[np.ndarray] | None = None, joueur: Joueur | None = None,
 ) -> None:
     """Écrit la vidéo isolée.
 
     `images` associe à chaque image la silhouette du joueur, ou None. `voisines` donne
-    les boîtes des autres joueurs, pour que l'étiquette ne les cache pas.
+    les boîtes des autres joueurs, pour que l'étiquette ne les cache pas. Sans `joueur`,
+    la vidéo n'a ni étiquette ni bandeau.
     """
     dimensions = (reglages.largeur, reglages.hauteur)
     cadrage = cadres(positions, infos, reglages)
-    etiquette = Etiquette(reglages.etiquette, reglages.hauteur) if reglages.etiquette else None
+    etiquette = Etiquette(joueur.etiquette, reglages.hauteur) if joueur and joueur.etiquette else None
+    bandeaux = Bandeaux(joueur, positions, infos.ips, *dimensions) if joueur and joueur.etiquette else None
+    douteuses = images_douteuses(positions, infos.ips)
     boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6)
     levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips) if etiquette and voisines else np.zeros(len(boites))
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
-        for (image, silhouette), position, boite, levee, (x, y, largeur, _) in zip(
-                images, positions, boites, levees, cadrage):
+        for (image, silhouette), position, boite, levee, douteuse, (x, y, largeur, _) in zip(
+                images, positions, boites, levees, douteuses, cadrage):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -72,8 +77,10 @@ def rendre(
                 lumiere = np.zeros(dimensions[::-1], np.uint8)
             vue = _assombrir(vue, lumiere, reglages.assombrissement)
             if etiquette and boite is not None:
-                joueur = lumiere if silhouette is not None else np.zeros_like(lumiere)
-                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, joueur, levee)
+                devant = lumiere if silhouette is not None else np.zeros_like(lumiere)
+                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, devant, levee, douteuse)
+            if bandeaux:
+                bandeaux.poser(vue, position.image - positions[0].image)
             ecrivain.ecrire(vue)
 
 

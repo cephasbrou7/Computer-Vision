@@ -1,14 +1,16 @@
 """Tests sur des données fabriquées : ni modèle, ni vidéo de match nécessaires."""
 
 import csv
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, rendu, video
+from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, maillots, rendu, suivi, video
 from suivi_joueur.__main__ import executer
+from suivi_joueur.bandeau import Bandeaux
 from suivi_joueur.cible import Etat, Position
-from suivi_joueur.etiquette import Etiquette, boites_lissees
+from suivi_joueur.etiquette import Etiquette, boites_lissees, images_douteuses
 from suivi_joueur.silhouette import Silhouette
 
 
@@ -286,3 +288,108 @@ def test_cadre_elargi_quand_le_joueur_est_perdu():
     hauteurs = rendu.cadres(positions, video.InfosVideo(1280, 720, 25.0), config.Rendu())[:, 3]
     assert hauteurs[20] == pytest.approx(320)   # zoom sur le joueur
     assert hauteurs[250] == pytest.approx(720)  # plan large
+
+
+def test_raccord_au_meme_endroit():
+    pistes = np.array(piste(1, range(10)) + piste(5, range(12, 20)) + piste(7, range(22, 30)) + piste(8, range(30), x=400.0), dtype=float)
+    raccordees = suivi.raccorder(pistes, 5)
+    assert set(raccordees[raccordees[:, 1] < 390, 6]) == {1}  # trois morceaux, un seul joueur
+    assert set(raccordees[raccordees[:, 1] >= 390, 6]) == {8}
+
+
+def test_pas_de_raccord_trop_tard_ou_trop_loin():
+    tard = np.array(piste(1, range(10), vitesse=0) + piste(2, range(30, 40), vitesse=0), dtype=float)
+    loin = np.array(piste(1, range(10)) + piste(2, range(12, 20), x=300.0), dtype=float)
+    assert len(np.unique(suivi.raccorder(tard, 5)[:, 6])) == 2
+    assert len(np.unique(suivi.raccorder(loin, 5)[:, 6])) == 2
+
+
+def test_doute_affiche_sans_clignoter():
+    etats = [Etat.SUIVI] * 20 + [Etat.DOUTE] + [Etat.SUIVI] * 12 + [Etat.MASQUE] + [Etat.SUIVI] * 20
+    douteuses = images_douteuses([Position(i, etat) for i, etat in enumerate(etats)], ips=25)
+    assert not douteuses[9] and douteuses[10:44].all() and not douteuses[44]
+
+
+def test_bandeaux_au_debut_et_a_la_fin():
+    positions = [Position(i, Etat.SUIVI, boite=(0, 0, 10, 20)) for i in range(250)]
+    joueur = config.Joueur(nom="Élodie", numero=10, equipe="Équipe blanche", coin="bas_droite")
+    bandeaux = Bandeaux(joueur, positions, 25, 1280, 720)
+
+    def pose(rang):
+        vue = np.zeros((720, 1280, 3), np.uint8)
+        bandeaux.poser(vue, rang)
+        return vue
+
+    assert pose(40)[560:680, 640:1240].any() and not pose(40)[:, :640].any()
+    assert not pose(125).any()
+    assert pose(249)[560:680].max() == 255  # bilan encore entier sur la dernière image
+
+
+def test_bandeau_trop_long_reste_dans_l_image():
+    positions = [Position(i, Etat.PERDU) for i in range(100)]
+    joueur = config.Joueur(nom="Un nom vraiment très long " * 5, numero=10)
+    assert Bandeaux(joueur, positions, 25, 1280, 720)._debut.largeur <= 1200
+
+
+def test_raccord_d_un_joueur_a_moitie_cache():
+    # Cas réel du rugby : la boîte passe de 23 à 44 pixels de large en deux images.
+    pistes = np.array([(0, 701, 372, 724, 402, 0.3, 1), (2, 709, 368, 754, 421, 0.5, 43)], dtype=float)
+    assert set(suivi.raccorder(pistes, 30)[:, 6]) == {1}
+
+
+def test_correction_refusee_si_le_retour_ne_confirme_pas():
+    sur, ailleurs = np.full(10, 0.8), np.full(10, 0.1)
+    assert contacts.retour_confirme({1: sur, 2: ailleurs}, piste=2, joueur=1)
+    assert not contacts.retour_confirme({1: ailleurs, 2: sur}, piste=2, joueur=1)
+    assert not contacts.retour_confirme({}, piste=2, joueur=1)
+
+
+def test_couleur_du_maillot_soutient_la_bonne_correction():
+    # Un joueur rouge (piste 1) et un bleu (piste 2) échangent leurs numéros à l'image 10.
+    images, lignes = [], []
+    for i in range(20):
+        image = np.zeros((100, 200, 3), np.uint8)
+        image[10:90, 20:60], image[10:90, 120:160] = (0, 0, 220), (220, 0, 0)
+        images.append(image)
+        rouge, bleu = (1, 2) if i < 10 else (2, 1)
+        lignes += [(i, 20, 10, 60, 90, 0.9, rouge), (i, 120, 10, 160, 90, 0.9, bleu)]
+    pistes = np.array(lignes, dtype=float)
+    assert maillots.gain(images, pistes, 0, 19, 8, {2: 1, 1: 2}) > 0.9
+    assert maillots.gain(images, pistes, 0, 9, 4, {2: 1, 1: 2}) < -0.9
+    assert maillots.gain(images, pistes, 0, 19, 8, {7: 1}) == 0
+
+
+def test_piste_coupee_quand_le_maillot_change(monkeypatch):
+    # La piste 1 suit un rouge, croise la piste 2, puis suit un bleu à partir de l'image 20.
+    images, lignes = [], []
+    for i in range(40):
+        image = np.zeros((100, 200, 3), np.uint8)
+        image[10:90, 20:60] = (0, 0, 220) if i < 20 else (220, 0, 0)
+        image[10:90, 140:180] = (220, 0, 0) if i < 20 else (0, 0, 220)
+        images.append(image)
+        lignes += [(i, 20, 10, 60, 90, 0.9, 1), (i, 30 if 15 <= i < 25 else 140, 10, 70 if 15 <= i < 25 else 180, 90, 0.9, 2)]
+    monkeypatch.setattr(maillots.video, "lire", lambda chemin: iter(images))
+    pistes = np.array(lignes, dtype=float)
+    coupees, separees = contacts.couper(Path("x"), pistes, 0.2, {1})
+    assert set(coupees[(coupees[:, 0] >= 20) & (pistes[:, 6] == 1), 6]) == {3}
+    assert set(coupees[(coupees[:, 0] < 20) & (pistes[:, 6] == 1), 6]) == {1}
+    assert separees == {(1, 3)}
+    assert np.array_equal(suivi.raccorder(coupees, 30, separees), coupees)
+
+
+def test_rappels_de_la_cible(tmp_path):
+    chemin = tmp_path / "config.yaml"
+    chemin.write_text("video: a.mp4\nsortie: s\ncible: {image: 3, point: [10, 20], rappels: [[90, 30, 40]]}\n")
+    assert config.charger(chemin).cible.points == [(3, (10, 20)), (90, (30, 40))]
+    chemin.write_text("video: a.mp4\nsortie: s\ncible: {rappels: [[90, 30]]}\n")
+    with pytest.raises(ValueError, match="rappels"):
+        config.charger(chemin)
+
+
+def test_un_rappel_remplace_la_mauvaise_piste():
+    # La piste 1 passe sur un autre joueur ; la piste 2, née à l'image 10, est la bonne suite.
+    pistes = np.array([(i, 0, 0, 10, 20, 0.9, 1) for i in range(20)] + [(i, 50, 0, 60, 20, 0.5, 2) for i in range(10, 20)], dtype=float)
+    reprises, du_joueur = cible.reprendre(pistes, {1: 1, 2: 2}, [1, 2])
+    assert du_joueur == [1, 2]
+    assert [p.piste for p in cible.trajectoire(reprises, du_joueur, 20, 5)] == [1] * 10 + [2] * 10
+    assert cible.reprendre(pistes, {1: 1, 2: 1}, [1, 2])[1] == [1, 2]
