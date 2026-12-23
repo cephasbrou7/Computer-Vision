@@ -10,6 +10,7 @@ import json
 import re
 import secrets
 import subprocess
+import tempfile
 import threading
 import time
 from dataclasses import Field, asdict, fields
@@ -21,7 +22,7 @@ import yaml
 
 from .. import config
 from ..cible import Etat, Position
-from ..etiquette import images_douteuses
+from ..stats import bandes, calculer, moments
 from .questions import Question, Reponse, Suivi, Vue, absences, depuis_dictionnaire, en_dictionnaire, piste_a, poser, rappeler
 
 DUREE_MAXIMALE_S = 60   # au-delà, le calcul serait trop long sur un ordinateur ou un Colab gratuit
@@ -29,6 +30,7 @@ IPS_MAXIMUM = 31
 HAUTEUR_MAXIMALE = 1080
 COUPURE_S = 0.5         # une absence plus courte ne coupe pas un passage
 PASSAGE_MINIMUM_S = 1.0
+MOMENT_MINIMUM_S = 3.0  # extrait téléchargé
 IDENTIFIANT = re.compile(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{4}")
 
 
@@ -193,7 +195,7 @@ class Match:
         config.charger(chemin)  # signale tout de suite un réglage refusé
 
     def _effacer_resultats(self) -> None:
-        for nom in ("suivi.npz", "journal.csv", "joueur_isole.mp4", "passages.mp4"):
+        for nom in ("suivi.npz", "journal.csv", "joueur_isole.mp4", "passages.mp4", "reperes.json"):
             (self.dossier / nom).unlink(missing_ok=True)
 
     # --- Questions -----------------------------------------------------------
@@ -247,18 +249,51 @@ class Match:
         ips = self.etat["extrait"]["ips"]
         etats = [ligne["etat"] for ligne in lignes]
         passages = decouper_passages(etats, ips)
-        # Même règle que dans la vidéo, sinon la fiche et le bilan filmé donneraient deux durées différentes.
-        douteuses = images_douteuses([Position(i, Etat(e)) for i, e in enumerate(etats)], ips)
-        montres = [Etat.DOUTE.value if d and e != Etat.PERDU.value else e for e, d in zip(etats, douteuses)]
+        # Mêmes calculs que dans la vidéo, sinon la fiche et le bilan filmé donneraient deux durées différentes.
+        stats = calculer([_position(ligne) for ligne in lignes], None, ips)
+        reperes = self.dossier / "reperes.json"  # absent si la vidéo date d'une ancienne version : sans les joueurs autour
+        reperes = (json.loads(reperes.read_text(encoding="utf-8")) if reperes.is_file()
+                   else {"bandes": bandes(stats), "moments": moments(stats)})
         visibles = [ligne for ligne in lignes if ligne["etat"] == Etat.SUIVI.value]
         portrait = max(visibles, key=lambda li: float(li["confiance"]) * (float(li["y2"]) - float(li["y1"])), default=None)
         return {
-            "etats": _segments(montres), "passages": passages,
-            "visible": sum(e != Etat.PERDU.value for e in etats) / ips, "duree": len(etats) / ips,
-            "a_verifier": sum(e == Etat.DOUTE.value for e in montres) / ips,
+            **reperes, "passages": passages,
+            "visible": stats.visible_s, "duree": stats.total_s, "a_verifier": stats.douteuse_s,
             "portrait": portrait and {"image": int(portrait["image"]),
                                       "boite": [float(portrait[c]) for c in ("x1", "y1", "x2", "y2")]},
         }
+
+    def moment(self, debut: int, fin: int) -> bytes:
+        """Un moment de la vidéo isolée. Trop court, il est entouré d'un peu de vidéo."""
+        total, ips = self.etat["extrait"]["images"], self.etat["extrait"]["ips"]
+        if not 0 <= debut < fin <= total:
+            raise ValueError("Ce moment n'existe pas.")
+        ajout = max(0, round((MOMENT_MINIMUM_S * ips - (fin - debut)) / 2))
+        debut, fin = max(0, debut - ajout), min(total, fin + ajout)
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "moment.mp4"
+            sortie = subprocess.run(
+                ["ffmpeg", "-v", "error", "-i", str(self.dossier / "joueur_isole.mp4"),
+                 "-vf", f"trim=start_frame={debut}:end_frame={fin},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", "-crf", "20",
+                 "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(chemin)], capture_output=True)
+            if sortie.returncode:
+                raise ValueError("L'extrait n'a pas pu être préparé.")
+            return chemin.read_bytes()
+
+    def affiche(self) -> np.ndarray:
+        """Image qui représente le match dans la liste : le joueur en lumière, ou à défaut une image de la vidéo."""
+        if self.etat["phase"] == "pret":
+            chemin, numero = self.dossier / "joueur_isole.mp4", self.bilan()["portrait"]
+            numero = numero["image"] if numero else 0
+        else:
+            chemin, numero = self.extrait if self.extrait.is_file() else self.source, self.etat.get("cible", {}).get("image", 0)
+        capture = cv2.VideoCapture(str(chemin))
+        capture.set(cv2.CAP_PROP_POS_FRAMES, numero)
+        ok, image = capture.read()
+        capture.release()
+        if not ok:
+            raise ValueError("Cette image est illisible.")
+        return cv2.resize(image, (640, round(640 * image.shape[0] / image.shape[1])), interpolation=cv2.INTER_AREA)
 
     def monter_passages(self, retires: list[int]) -> None:
         """Met bout à bout les passages gardés, à partir de la vidéo isolée."""
@@ -292,12 +327,7 @@ def decouper_passages(etats: list[str], ips: float) -> list[tuple[int, int]]:
     return [(int(g[0]), int(g[-1])) for g in groupes if g[-1] - g[0] + 1 >= PASSAGE_MINIMUM_S * ips]
 
 
-def _segments(etats: list[str]) -> list[tuple[str, int, int]]:
-    """Suites d'images de même état : (état, première image, dernière image)."""
-    segments: list[tuple[str, int, int]] = []
-    for image, etat in enumerate(etats):
-        if segments and segments[-1][0] == etat:
-            segments[-1] = (etat, segments[-1][1], image)
-        else:
-            segments.append((etat, image, image))
-    return segments
+def _position(ligne: dict) -> Position:
+    """Une ligne du journal. Le numéro de piste ne sert pas ici."""
+    boite = tuple(float(ligne[c]) for c in ("x1", "y1", "x2", "y2")) if ligne["x1"] else None
+    return Position(int(ligne["image"]), Etat(ligne["etat"]), None, boite)

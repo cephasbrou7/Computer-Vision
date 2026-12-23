@@ -133,6 +133,8 @@ def test_la_fiche_et_la_video_donnent_la_meme_duree_a_verifier(tmp_path):
     filmees = stats.calculer(positions, None, IPS)
     assert fiche.bilan()["a_verifier"] == pytest.approx(filmees.douteuse_s)
     assert fiche.bilan()["visible"] == pytest.approx(filmees.visible_s)
+    assert fiche.bilan()["bandes"]["autour"] == []  # voisins inconnus : la bande est cachée
+    assert [m["genre"] for m in fiche.bilan()["moments"]] == [m["genre"] for m in stats.moments(filmees)]
 
 
 @pytest.fixture
@@ -157,6 +159,21 @@ def test_extrait_et_image_exacte(match):
         # L'image montrée à l'utilisateur doit être celle que le programme analyse.
         assert np.abs(match.image(numero).astype(int) - lues[numero]).max() == 0
         assert (match.image(numero)[90, :, 0] > 128).sum() == pytest.approx(4 * (25 + numero), abs=4)
+
+
+def test_moment_telecharge_et_image_de_la_liste(match, tmp_path):
+    match.decouper(0, 3)
+    assert match.affiche().shape == (360, 640, 3)
+    (match.dossier / "joueur_isole.mp4").write_bytes(match.extrait.read_bytes())
+    recu = tmp_path / "moment.mp4"
+    recu.write_bytes(match.moment(0, 75))
+    assert len(list(video.lire(recu))) == 75
+    recu.write_bytes(match.moment(60, 70))  # trop court : un peu de vidéo autour, sans dépasser la fin
+    images = list(video.lire(recu))
+    assert len(images) == 75 - (60 - 32)
+    assert (images[0][90, :, 0] > 128).sum() == pytest.approx(4 * 28, abs=6)
+    with pytest.raises(ValueError, match="n'existe pas"):
+        match.moment(70, 90)
 
 
 def test_fichier_qui_n_est_pas_une_video(tmp_path):

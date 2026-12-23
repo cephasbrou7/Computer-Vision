@@ -24,9 +24,9 @@ import pandas as pd
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from scripts.exporter_vitrine import _reunir  # noqa: E402
 from suivi_joueur import config  # noqa: E402
 from suivi_joueur.geometrie import iou, part_commune  # noqa: E402
+from suivi_joueur.stats import reunir  # noqa: E402
 
 PART_VISIBLE = 0.3   # part de la boîte dans le cadre pour dire que le joueur est à l'image
 ERREUR_MIN_S = 0.2   # plus court, c'est un flottement au moment d'un croisement
@@ -82,7 +82,7 @@ def main() -> None:
     donnees = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
     ips = donnees["ips"] if donnees else 25.0
     print(a.nom, {genre: int((avis == genre).sum()) for genre in GENRES}, "sur", len(avis), "images")
-    erreurs = [[debut, fin, genre] for genre in (AUTRE, MANQUE) for debut, fin in _reunir(avis == genre, round(ERREUR_MIN_S * ips))
+    erreurs = [[debut, fin, genre] for genre in (AUTRE, MANQUE) for debut, fin in reunir(avis == genre, round(ERREUR_MIN_S * ips))
                if fin - debut >= ERREUR_MIN_S * ips]
     for debut, fin, genre in sorted(erreurs):
         print(f"  {genre} : images {debut} à {fin - 1}")
