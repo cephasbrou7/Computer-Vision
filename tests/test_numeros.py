@@ -1,13 +1,13 @@
 """Tests des numéros de maillot sur des données fabriquées, sans modèle."""
 
 from pathlib import Path
-from urllib.error import URLError
 
 import numpy as np
 import pytest
 
 from suivi_joueur import arbitre, config, numeros
 from suivi_joueur.__main__ import _utiliser_numeros
+from suivi_joueur.lecteur import Lecteur
 from suivi_joueur.numeros import Lecture
 
 
@@ -85,13 +85,14 @@ def test_numero_donne_par_l_utilisateur():
     assert numeros.voter(lues, numeros.VOTES_COUPE) == "7"
 
 
-def test_sans_poids_le_suivi_continue(monkeypatch, capsys):
-    def echec(*_):
-        raise URLError("pas de réseau")
-
-    monkeypatch.setattr(numeros, "lire", echec)
+def test_lecture_coupee_dans_la_configuration():
     pistes = np.array(piste(1, range(5)), dtype=float)
-    reglages = config.Config(video=Path("match.mp4"), sortie=Path("sorties"))
+    reglages = config.Config(video=Path("match.mp4"), sortie=Path("sorties"), numeros=config.Numeros(actif=False))
     obtenues, identites = _utiliser_numeros(reglages, pistes, {1: 1})
     assert obtenues is pistes and identites == {1: 1}
-    assert "pas de réseau" in capsys.readouterr().out
+
+
+def test_lecteur_livre_avec_le_programme():
+    """Les poids du dépôt se chargent, et une image sans maillot ne donne pas de numéro sûr."""
+    [(numero, confiance)] = Lecteur().lire([np.full((60, 40, 3), 128, np.uint8)])
+    assert numero.isdecimal() and confiance < numeros.CONFIANCE

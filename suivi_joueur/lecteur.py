@@ -20,9 +20,7 @@ HAUTEUR, LARGEUR = 64, 128  # image lue, en pixels
 DIMENSION = 384
 FIN, CHIFFRES, DEBUT = 0, slice(1, 11), 95  # jetons de PARSeq : fin du mot, 0 à 9, début du mot
 LOT = 128
-ADRESSE = "https://github.com/cephasbrou7/Computer-Vision/releases/download/poids-1/"
-FICHIER = "parseq_maillots.safetensors"
-EMPREINTE = "9e4f6e7f22b1213b"  # début du SHA-256 : un autre fichier est refusé
+POIDS = Path(__file__).parent / "modeles" / "parseq_maillots.safetensors"
 
 
 class _Attention(nn.Module):
@@ -102,7 +100,7 @@ class Lecteur:
 
         self._appareil = "cuda" if torch.cuda.is_available() else "cpu"
         self._reseau = Reseau()
-        self._reseau.load_state_dict({nom: valeur.float() for nom, valeur in load_file(_poids()).items()})
+        self._reseau.load_state_dict({nom: valeur.float() for nom, valeur in load_file(POIDS).items()})
         self._reseau.eval().to(self._appareil)
 
     @torch.inference_mode()
@@ -128,16 +126,6 @@ class Lecteur:
             for a, b, seul, double in zip(premier.tolist(), second.tolist(), un.tolist(), deux.tolist()):
                 lus.append((f"{a}{b}", double) if double > seul else (f"{a}", seul))
         return lus
-
-
-def _poids() -> Path:
-    from torch.hub import download_url_to_file, get_dir
-
-    chemin = Path(get_dir()) / "checkpoints" / FICHIER
-    if not chemin.is_file():
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-        download_url_to_file(ADRESSE + FICHIER, str(chemin), hash_prefix=EMPREINTE)
-    return chemin
 
 
 def preparer(maillot: np.ndarray) -> np.ndarray:

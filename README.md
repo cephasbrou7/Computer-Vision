@@ -100,6 +100,23 @@ Ces chiffres sont un maximum : la personne simulée ne se trompe jamais. Le cont
 
 Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fichier JSON avec la bonne réponse, et le portrait de chaque candidat. Ces exemples pourront servir à réentraîner le modèle d'apparence. Ce réentraînement n'est pas fait ici. Les portraits montrent des personnes réelles : ils restent sur la machine et ne sont jamais ajoutés au dépôt.
 
+## Vitrine en ligne
+
+Adresse publique : https://cephasbrou-repere.static.hf.space
+
+Le dossier `vitrine/` contient un site sans calcul : un match par sport, déjà analysé, où l'on coche ce que la vidéo affiche. Le navigateur pose l'habillage sur la vidéo isolée, avec les dessins et les places calculés par le programme.
+
+```bash
+python -m http.server 8010 -d vitrine     # puis http://localhost:8010
+python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby     # refaire un match
+```
+
+Sous la vidéo, trois bandes montrent quand le joueur est à l'écran, quand il est à vérifier et combien de joueurs l'entourent. La liste des moments permet d'y aller directement et de télécharger l'extrait, avec les éléments cochés. Les réglages des trois autres matchs sont dans `configs/vitrine/`.
+
+Le site public lit ces fichiers sur GitHub, à une version précise : `scripts/page_publique.html` contient cette version, à remplacer pour le mettre à jour.
+
+Un nouveau match ne doit être ajouté que si sa licence permet de le publier. Les sources sont citées en bas du site.
+
 ## Fonctionnement
 
 | Module | Fichier | Rôle |
@@ -264,4 +281,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers, reid et PARSeq sont sous licence Apache 2.0. Le lecteur de numéros a été affiné sur E-BARD JerseyNumberRecognition (Gabriele Giudici), sous licence CC BY 4.0. Les polices Anton et Barlow Condensed sont sous licence OFL.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt, sauf les quatre extraits de `vitrine/matchs/` et le [lecteur de numéros](suivi_joueur/modeles/LISEZMOI.md), que nous avons entraîné. Les extraits viennent de [TeamTrack](https://github.com/AtomScott/TeamTrack) (© 2023 Atom Scott, [licence MIT](vitrine/matchs/LICENCE-TeamTrack.txt)) et, pour le rugby, d'une vidéo de NaBUru38 sur Wikimedia Commons (CC BY-SA 4.0, comme les vidéos qui en sont tirées). [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers, reid et PARSeq sont sous licence Apache 2.0. Le lecteur de numéros a été affiné sur E-BARD JerseyNumberRecognition (Gabriele Giudici), sous licence CC BY 4.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

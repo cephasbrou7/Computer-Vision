@@ -7,7 +7,6 @@ import time
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
-from urllib.error import URLError
 
 import cv2
 import numpy as np
@@ -67,11 +66,7 @@ def _utiliser_numeros(
     if not (reglages.numeros.actif and reglages.arbitre.actif):
         return pistes, identites
     debut = time.perf_counter()
-    try:
-        lectures = numeros.lire(reglages.video, pistes, reglages.sortie / "numeros.npz")
-    except URLError as erreur:  # le numéro n'est qu'un indice : continuer sans lui
-        print(f"Numéros : non lus, les poids du lecteur ne peuvent pas être téléchargés ({erreur.reason})")
-        return pistes, identites
+    lectures = numeros.lire(reglages.video, pistes, reglages.sortie / "numeros.npz")
     lues = sum(lecture.confiance >= numeros.CONFIANCE for lecture in lectures)
     connu = str(reglages.joueur.numero)
     if connu.isdecimal() and len(connu) <= 2:

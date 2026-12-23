@@ -29,7 +29,7 @@ from torch.nn import functional as F
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from suivi_joueur.calcul import precision_rapide  # noqa: E402
-from suivi_joueur.lecteur import DEBUT, DIMENSION, HAUTEUR, LARGEUR, Reseau, preparer  # noqa: E402
+from suivi_joueur.lecteur import DEBUT, DIMENSION, HAUTEUR, LARGEUR, POIDS, Reseau, preparer  # noqa: E402
 
 DONNEES = "GabrieleGiudici/E-BARD-JerseyNumberRecognition"
 DONNEES_VERSION = "8de7f603eb350fc9f70de5d983e3ad3cbdf8edc7"
@@ -211,7 +211,7 @@ def main() -> None:
         if pas % 20 == 0:
             print(f"Pas {pas}/{total}, perte {erreur.item():.3f}", flush=True)
 
-    sortie = arguments.dossier / "parseq_maillots.safetensors"
+    sortie = arguments.dossier / POIDS.name  # à copier dans suivi_joueur/modeles/ pour l'utiliser
     save_file({nom: valeur.half().cpu().contiguous() for nom, valeur in reseau.state_dict().items()}, sortie)
     print(f"Poids : {sortie}")
 
