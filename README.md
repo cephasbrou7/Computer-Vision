@@ -185,7 +185,7 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 Deux coéquipiers portent la même tenue, mais pas le même numéro. Une image sur trois, le programme lit le numéro des joueurs dégagés qui mesurent au moins 65 pixels de haut. Une lecture seule est souvent fausse : il faut au moins trois lectures sûres et une majorité de 70 % pour qu'une piste reçoive un numéro. Ce numéro sert de trois façons :
 
 - une piste lue « 7 » puis « 4 » a changé de joueur : elle est coupée au moment du contact ;
-- deux pistes au même numéro et au maillot semblable sont réunies en priorité ;
+- deux pistes au même numéro sont réunies en priorité, si leur apparence est proche et si leurs maillots ont les mêmes couleurs, car deux adversaires peuvent porter le même numéro ;
 - deux pistes aux numéros différents ne sont jamais réunies.
 
 Si `joueur.numero` est rempli dans la configuration, il compte comme quatre lectures au moment du clic. **Il doit donc être exact.** Sinon, laissez `""`.
@@ -272,7 +272,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 72 % des images au football, 76 % au handball, 71 % au basketball et 84 % au rugby, soit 75 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 72 % des images au football, 76 % au handball, 78 % au basketball et 84 % au rugby, soit 77 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

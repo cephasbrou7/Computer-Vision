@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .geometrie import iou
 Vue = tuple[float, np.ndarray]  # part cachée par un autre joueur, couleurs du torse
 
 VUES = 5  # vues les plus dégagées, avant et après l'épisode
+MEME_MAILLOT = 0.62  # ressemblance minimale entre deux joueurs de la même équipe
 
 
 def gain(
@@ -43,6 +45,21 @@ def relever(chemin_video: Path, pistes: np.ndarray, demandes: dict[int, set[int]
             if (vue := _vue(image, pistes[pistes[:, 0] == numero], piste)) is not None:
                 vues[numero, piste] = vue
     return vues
+
+
+def par_piste(chemin_video: Path, pistes: np.ndarray, vues: np.ndarray) -> dict[int, np.ndarray]:
+    """Couleurs du maillot de chaque piste, relevées sur les vues choisies (mêmes colonnes que `pistes`)."""
+    demandes, relevees = defaultdict(set), defaultdict(list)
+    for vue in vues:
+        demandes[int(vue[0])].add(int(vue[6]))
+    for (_, piste), vue in relever(chemin_video, pistes, demandes).items():
+        relevees[piste].append(vue)
+    return {piste: moyenne(vues_piste) for piste, vues_piste in relevees.items()}
+
+
+def meme_equipe(a: np.ndarray | None, b: np.ndarray | None) -> bool:
+    """Faux si les deux maillots n'ont pas les mêmes couleurs. Vrai par défaut si l'un des deux n'a pas été vu."""
+    return a is None or b is None or ressemblance(a, b) >= MEME_MAILLOT
 
 
 def moyenne(vues: Iterable[Vue | None]) -> np.ndarray | None:

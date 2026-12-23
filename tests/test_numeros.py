@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from suivi_joueur import arbitre, config, numeros
+from suivi_joueur import arbitre, config, maillots, numeros
 from suivi_joueur.__main__ import _utiliser_numeros
 from suivi_joueur.lecteur import Lecteur
 from suivi_joueur.numeros import Lecture
@@ -70,6 +70,32 @@ def test_meme_numero_a_deux_endroits():
     assert coupees[coupees[:, 6] == 1, 0].max() == 24
     # Deux adversaires peuvent porter le même numéro.
     assert numeros.separer(pistes, lues, empreintes({1: 0.0, 2: 1.5}))[2] == 0
+
+
+def test_meme_numero_dans_l_autre_equipe():
+    """Le 13 d'une équipe ressemble assez à celui de l'autre pour l'apparence, mais pas pour la couleur du maillot."""
+    rouge, blanc = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+    pistes = np.array(piste(1, range(20)) + piste(2, range(30, 50)), dtype=float)
+    apparences = empreintes({1: 0.0, 2: 0.75})
+    lues = lectures(1, range(5), "13") + lectures(2, range(30, 35), "13")
+    assert arbitre.regrouper(pistes, apparences, config.Arbitre(), lues, {1: rouge, 2: rouge}) == {1: 1, 2: 1}
+    assert arbitre.regrouper(pistes, apparences, config.Arbitre(), lues, {1: rouge, 2: blanc}) == {1: 1, 2: 2}
+    assert arbitre.regrouper(pistes, apparences, config.Arbitre(), lues, {1: rouge}) == {1: 1, 2: 1}  # maillot jamais vu
+
+    pistes = np.array(piste(1, range(60)) + piste(2, range(30, 60), x=400.0) + piste(3, [25], x=110.0), dtype=float)
+    lues = lectures(1, range(0, 20, 3), "13") + lectures(2, range(33, 60, 3), "13")
+    assert numeros.separer(pistes, lues, empreintes({1: 0.0, 2: 0.1}), {1: rouge, 2: rouge})[2] == 1
+    assert numeros.separer(pistes, lues, empreintes({1: 0.0, 2: 0.1}), {1: rouge, 2: blanc})[2] == 0
+
+
+def test_couleurs_du_maillot_par_piste(monkeypatch):
+    image = np.zeros((200, 600, 3), np.uint8)
+    image[:, 80:160], image[:, 380:460] = (0, 0, 255), (255, 0, 0)
+    monkeypatch.setattr(maillots.video, "lire", lambda _: iter([image] * 3))
+    pistes = np.array(piste(1, [0]) + piste(2, range(3), x=400.0) + piste(3, [2]), dtype=float)
+    couleurs = maillots.par_piste(Path("match.mp4"), pistes, pistes)
+    assert maillots.meme_equipe(couleurs[1], couleurs[3])
+    assert not maillots.meme_equipe(couleurs[1], couleurs[2])
 
 
 def test_arbitre_suit_les_numeros():
