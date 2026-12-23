@@ -265,6 +265,7 @@ function pause() {
 
 const icone = () => { $("lecture").innerHTML = video.paused ? ICONES.lire : ICONES.pause; $("lecture").setAttribute("aria-label", video.paused ? "Lire" : "Pause"); };
 video.onplay = () => { icone(); requestAnimationFrame(suivre); };
+video.onemptied = () => icone(); // changer de vidéo pendant la lecture n'envoie pas toujours « pause »
 video.onpause = () => {
   icone();
   if (ecran === "choisir") chercher();
