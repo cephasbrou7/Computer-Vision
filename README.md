@@ -192,7 +192,7 @@ Si `joueur.numero` est rempli dans la configuration, il compte comme quatre lect
 
 Le lecteur est [PARSeq](https://github.com/baudm/parseq), affiné sur les maillots de basketball de [E-BARD](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-JerseyNumberRecognition) avec `scripts/entrainer_lecteur.py`. `numeros.actif: false` coupe cette étape.
 
-### Entraîner un meilleur modèle d'apparence (en cours)
+### Entraîner un meilleur modèle d'apparence
 
 Le modèle actuel, OSNet, a été spécialisé par Roboflow sur SportsMOT. Le notebook [`notebooks/colab_reconnaissance.ipynb`](notebooks/colab_reconnaissance.ipynb) entraîne un candidat plus fort au départ, SOLIDER, sur SportsMOT, E-BARD et SoccerNet-ReID. Pour l'essayer, donner le chemin des poids dans `arbitre.apparence` ; sans ce réglage, le programme utilise OSNet.
 
@@ -203,7 +203,29 @@ L'entraînement complet (3000 pas, un peu plus d'une heure sur le T4 gratuit de 
 | OSNet actuel | 74,1 % | 41,5 % |
 | SOLIDER Small, pas 1500 | 87,0 % | 79,1 % |
 
-Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces extraits servent à choisir le modèle, et les boîtes des joueurs y sont celles des annotations : ce n'est pas un score de suivi. Le remplacement se décidera sur les matchs réservés au test. Les données ne permettent pas d'usage commercial (SportsMOT) ou n'indiquent pas leur licence (SoccerNet-ReID) : le modèle entraîné ne doit pas être publié sans vérifier ce point.
+Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces extraits servent à choisir le modèle, et les boîtes des joueurs y sont celles des annotations : ce n'est pas un score de suivi. Les données ne permettent pas d'usage commercial (SportsMOT) ou n'indiquent pas leur licence (SoccerNet-ReID) : le modèle entraîné ne doit pas être publié sans vérifier ce point.
+
+**Décision : OSNet reste en place.** Les seuils de l'arbitre ont été réglés pour SOLIDER sur 8 extraits de réglage, puis figés avant la mesure sur les 13 passages du [banc](banc/LISEZMOI.md). Images justes, et entre parenthèses images où le programme montre un autre endroit que le joueur :
+
+| Sport | OSNet actuel | SOLIDER |
+| --- | --- | --- |
+| Football | 71,6 % (2,6 %) | 73,1 % (3,9 %) |
+| Handball | 76,0 % (4,3 %) | 77,3 % (6,0 %) |
+| Basketball | 78,2 % (2,8 %) | 83,6 % (3,5 %) |
+| Rugby | 83,7 % (1,3 %) | 76,1 % (9,9 %) |
+| **Moyenne** | **77,4 % (2,8 %)** | **77,5 % (5,8 %)** |
+
+SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois plus. Ni l'entraînement ni les extraits de réglage ne contiennent de handball ou de rugby. La baisse au rugby vient surtout d'une joueuse, sur deux vidéos seulement.
+
+Pour l'essayer, avec ses propres seuils :
+
+```yaml
+arbitre:
+  apparence: chemin/vers/apparence_small.safetensors
+  ressemblance: 0.85
+  ecart: 0.01
+  meme_equipe: 0.5
+```
 
 ### Aider le programme quand le joueur revient
 
