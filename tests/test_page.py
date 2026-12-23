@@ -154,6 +154,14 @@ def test_configuration_ecrite_a_partir_du_formulaire(match, tmp_path):
     assert (reglages.joueur.nom, reglages.joueur.coin) == ("Aya", "bas_droite")
     assert reglages.cible.point == (10, 20) and not reglages.rendu.silhouette
     assert reglages.suivi.confiance_forte == 0.3  # réglage propre au handball
+
+    choix = {a["cle"]: a["actif"] for a in match.affichages()}
+    match.changer_affichages({"frise": not choix["frise"], "inconnu": True})
+    assert {a["cle"]: a["actif"] for a in match.affichages()} == choix | {"frise": not choix["frise"]}
+    # Le choix reste quand on suit un autre joueur du même match.
+    match.demander_suivi(RACINE / "configs", {"sport": "handball", "image": 5, "point": [30, 20]})
+    assert config.charger(match.dossier / "config.yaml").affichage.frise is not choix["frise"]
+
     with pytest.raises(ValueError, match="sport"):
         match.demander_suivi(RACINE / "configs", {"sport": "../football", "image": 0, "point": [0, 0]})
 

@@ -48,7 +48,7 @@ def rendre(reglages: config.Config, suivi: Suivi, reponses: list) -> None:
     # Écrire à côté puis remplacer : la page ne montre jamais une vidéo à moitié écrite.
     provisoire = reglages.sortie / "joueur_isole.tmp.mp4"
     rendu.rendre(_compter(images), positions, video.infos(reglages.video), provisoire, reglages.rendu,
-                 boites_voisines(pistes, positions), reglages.joueur)
+                 boites_voisines(pistes, positions), reglages.joueur, reglages.affichage)
     provisoire.replace(reglages.sortie / "joueur_isole.mp4")
     journal.ecrire(reglages.sortie / "journal.csv", positions, suivi.ips)
 

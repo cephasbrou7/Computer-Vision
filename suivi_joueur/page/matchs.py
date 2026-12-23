@@ -270,8 +270,7 @@ class Match:
 
 
 def _champs_affichage() -> list[Field]:
-    classe = getattr(config, "Affichage", None)
-    return [f for f in fields(classe) if isinstance(f.default, bool)] if classe else []
+    return [f for f in fields(config.Affichage) if isinstance(f.default, bool)]
 
 
 def decouper_passages(etats: list[str], ips: float) -> list[tuple[int, int]]:
