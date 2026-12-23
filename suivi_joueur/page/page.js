@@ -15,6 +15,7 @@ const TITRES = {
   extrait: ["Quel passage voulez-vous garder ?", "Choisissez un moment sans changement de caméra. Plus il est court, plus le calcul est rapide."],
   choisir: ["Quel joueur voulez-vous suivre ?", "Mettez la vidéo sur un moment où il est bien visible, puis cliquez sur lui."],
   verifier: ["Est-ce toujours lui ?", "Quand le programme hésite, il préfère demander plutôt que deviner."],
+  habiller: ["Que voulez-vous afficher ?", "Gardez seulement ce qui vous sert : la vidéo reste plus facile à regarder."],
   recuperer: ["Ses passages sont prêts", "Le joueur reste en lumière, le reste du match passe dans l'ombre."],
 };
 const video = $("video");
@@ -105,11 +106,15 @@ function surveiller() {
   }, 1000);
 }
 
+function titrer(nom) {
+  [$("titre").textContent, $("sous-titre").textContent] = TITRES[nom];
+}
+
 function aller(nouvel, avecFocus = true) {
   const change = nouvel !== ecran;
   ecran = nouvel;
   pause();
-  [$("titre").textContent, $("sous-titre").textContent] = TITRES[ecran];
+  titrer(ecran);
   const surVideo = ["choisir", "verifier", "recuperer"].includes(ecran);
   $("accueil").hidden = surVideo;
   $("travail").hidden = !surVideo;
@@ -427,6 +432,7 @@ function ecranVerifier() {
   const annuler = faites ? '<button class="second" id="annuler">Annuler ma dernière réponse</button>' : "";
   candidat = 0;
   dessinerEtats();
+  titrer(questions.length ? "verifier" : "habiller");
   if (!questions.length) {
     const reste = (match.questions || []).length;
     const [titre, texte] = reste ? ["Prêt à créer la vidéo", `Il reste ${reste} question${reste > 1 ? "s" : ""} sans réponse. Dans le doute, le programme préfère perdre le joueur que se tromper.`]
@@ -466,7 +472,7 @@ function ecranVerifier() {
 /** Cases à cocher de ce que la vidéo peut afficher. Le programme en donne la liste. */
 function affichages() {
   if (!match.affichages?.length) return "";
-  return `<fieldset><legend>À afficher sur la vidéo</legend><div class="cases">${match.affichages.map((a) => `<label class="case"><input type="checkbox" id="aff-${echapper(a.cle)}" data-affichage="${echapper(a.cle)}" ${a.actif ? "checked" : ""}><span>${echapper(a.texte)}${a.aide ? `<br><span class="gris">${echapper(a.aide)}</span>` : ""}</span></label>`).join("")}</div></fieldset>`;
+  return `<fieldset><legend>À afficher sur la vidéo</legend><div class="cases">${match.affichages.map((a) => `<label class="case"><input type="checkbox" id="aff-${echapper(a.cle)}" data-affichage="${echapper(a.cle)}" ${a.actif ? "checked" : ""}><span>${echapper(a.texte)}${a.aide ? `<br><span class="gris">${echapper(a.aide).replace("« ", "«\u00a0").replace(" »", "\u00a0»")}</span>` : ""}</span></label>`).join("")}</div></fieldset>`;
 }
 
 async function montrerCandidat(rang) {

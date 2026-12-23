@@ -99,6 +99,7 @@ input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:#d9540a;
 .cases{display:grid;gap:12px}
 .premier,.second{min-height:48px;border-radius:8px;border:0;cursor:pointer;font-weight:600;padding:8px 16px;display:inline-grid;place-items:center;text-decoration:none;color:var(--encre)}
 .premier{background:var(--orange);color:var(--sur-orange);font:700 23px/1.1 var(--police)}
+#creer{position:sticky;bottom:12px;box-shadow:0 0 0 12px #fff}
 .premier:hover{background:#ff843f}
 .premier:disabled{background:var(--doux);color:var(--gris);cursor:default}
 .second{background:var(--doux);min-height:44px}.second:hover{background:var(--trait)}
