@@ -50,7 +50,7 @@ Les seuils de l'arbitre ont été choisis sur trois extraits de football. D'autr
 
 ### Le détecteur
 
-Sur six extraits annotés de football et de basketball, RF-DETR retrouve entre 97,5 % et 99,5 % des boîtes de joueurs. C'est pourquoi nous ne l'avons pas réentraîné : les images perdues viennent de l'identité. Il n'y a pas de mesure équivalente pour le handball et le rugby.
+Sur huit extraits annotés de football et de basketball, RF-DETR retrouve entre 97,5 % et 99,5 % des boîtes de joueurs. C'est pourquoi nous ne l'avons pas réentraîné : les images perdues viennent de l'identité. Il n'y a pas de mesure équivalente pour le handball et le rugby.
 
 ### Ce qu'apporte chaque brique
 
@@ -62,11 +62,11 @@ Sur six extraits annotés de football et de basketball, RF-DETR retrouve entre 9
 | `v_i2_L4qquVg0_c009`, contrôle | football | 53,6 % (2) | 77,5 % (24) | 77,5 % (24) | 77,6 % (19) |
 | `v_dw7LOz17Omg_c053`, contrôle | football | 36,3 % (9) | 52,9 % (20) | 53,9 % (15) | 53,9 % (15) |
 | `v_BgwzTUxJaeU_c008` | basketball | 31,0 % (8) | 62,1 % (12) | 80,4 % (3) | 80,9 % (2) |
-| `v_5ekaksddqrc_c001`, contrôle | basketball | à mesurer | à mesurer | à mesurer | à mesurer |
+| `v_5ekaksddqrc_c001`, contrôle | basketball | 31,9 % (8) | 46,5 % (14) | 47,5 % (11) | 47,5 % (11) |
 
 Le nombre de transferts est entre parenthèses.
 
-L'arbitre apporte le plus gros gain, mais il ajoute aussi des transferts : il réunit parfois deux joueurs différents. Le contour ne sert presque à rien dans les extraits de football où les joueurs se touchent peu. Au basketball, il fait gagner 18 points.
+L'arbitre apporte le plus gros gain, mais il ajoute aussi des transferts : il réunit parfois deux joueurs différents. Le contour ne sert presque à rien dans les extraits de football où les joueurs se touchent peu. Au basketball, le gain dépend de la vidéo : 18 points sur le premier extrait, 1 point sur l'extrait de contrôle.
 
 Une version précédente atteignait 60,3 % sur `v_dw7LOz17Omg_c053`. Elle vérifiait les contacts de tous les joueurs. La version actuelle ne vérifie que ceux de la cible. C'est probablement la cause de cette baisse, mais nous ne l'avons pas isolée.
 
@@ -76,9 +76,9 @@ Une version précédente atteignait 60,3 % sur `v_dw7LOz17Omg_c053`. Elle vérif
 
 | Extrait | Sport | Suivi seul | + arbitre et raccord | + contour |
 | --- | --- | --- | --- | --- |
-| `v_i2_L4qquVg0_c006` | football | à mesurer | à mesurer | à mesurer |
-| `v_dw7LOz17Omg_c067` | football | à mesurer | à mesurer | à mesurer |
-| `v_4r8QL_wglzQ_c001` | basketball | à mesurer | à mesurer | à mesurer |
+| `v_i2_L4qquVg0_c006` | football | 58,4 % (3) | 70,6 % (8) | 74,6 % (7) |
+| `v_dw7LOz17Omg_c067` | football | 77,7 % (2) | 89,4 % (3) | 98,1 % (1) |
+| `v_4r8QL_wglzQ_c001` | basketball | 26,3 % (3) | 46,9 % (17) | 73,4 % (3) |
 | `v_00HRwkvvjtQ_c001` | basketball | à mesurer | à mesurer | à mesurer |
 
 #### Handball et rugby, contrôle à l'œil

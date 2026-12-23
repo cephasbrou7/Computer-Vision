@@ -146,7 +146,7 @@ Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
 | `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 62,1 % | 80,9 % | 8 / 12 / 2 |
-| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
+| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 47,5 % | 8 / 14 / 11 |
 
 Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
 
