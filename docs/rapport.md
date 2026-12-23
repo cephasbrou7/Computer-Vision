@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Brouillon du 23 décembre 2026. Il manque le temps de calcul sur GPU et les résultats sur les vidéos officielles.
+> Brouillon du 23 décembre 2026. Il manque les résultats sur les vidéos officielles.
 
 ## 1. Le problème
 
@@ -169,7 +169,19 @@ Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, po
 
 L'écart vient des contacts : onze épisodes ont été vérifiés dans l'extrait de rugby. La lecture des numéros, ajoutée ensuite, prend 32 secondes de plus sur un extrait de football de 480 images et 44 secondes sur un extrait de basketball de 500 images. Pour un autre joueur de la même vidéo, les détections et les empreintes déjà calculées sont réutilisées.
 
-Le temps sur un GPU T4 reste à mesurer avec cette version.
+Avec un GPU T4 dans Google Colab gratuit, lecture des numéros comprise :
+
+| Étape | Football, 480 images | Basketball, 500 images |
+| --- | --- | --- |
+| Détecter | 33 s | 36 s |
+| Suivre | 13 s | 21 s |
+| Arbitre | 11 s | 20 s |
+| Contacts (contour et maillots) | 12 s | 80 s |
+| Numéros | 10 s | 23 s |
+| Produire la vidéo | 97 s | 109 s |
+| **Total, chargement compris** | **3 min 01 s** | **4 min 55 s** |
+
+Au football, le GPU va environ deux fois plus vite que nos 4 cœurs. La détection passe de 159 à 33 secondes, mais produire la vidéo prend encore plus de la moitié du temps. L'étape « Suivre » est même plus lente, sans doute parce qu'elle tourne sur le processeur de Colab. Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vient d'une seule mesure.
 
 ## 7. Ce que nous avons essayé puis abandonné
 

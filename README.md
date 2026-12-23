@@ -19,7 +19,7 @@ docker compose up --build
 
 Elle traite les quatre sports à la suite et range chaque vidéo isolée et son journal dans `sorties/<sport>/`. Si une vidéo manque, les autres sont quand même traitées, et l'erreur est affichée à la fin.
 
-Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne sans Internet. Elle utilise le processeur par défaut. Avec une carte NVIDIA, le calcul est bien plus rapide :
+Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne sans Internet. Elle utilise le processeur par défaut. Avec une carte NVIDIA, le calcul est environ deux fois plus rapide (3 minutes au lieu de 6 pour 19 secondes de football, mesuré dans Colab sur une T4) :
 
 ```bash
 docker compose -f compose.yaml -f compose.gpu.yaml up --build
