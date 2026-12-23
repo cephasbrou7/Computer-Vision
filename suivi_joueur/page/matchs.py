@@ -22,7 +22,7 @@ import yaml
 from .. import config
 from ..cible import Etat, Position
 from ..etiquette import images_douteuses
-from .questions import Question, Reponse, Suivi, Vue, depuis_dictionnaire, en_dictionnaire, piste_a, poser
+from .questions import Question, Reponse, Suivi, Vue, absences, depuis_dictionnaire, en_dictionnaire, piste_a, poser, rappeler
 
 DUREE_MAXIMALE_S = 60   # au-delà, le calcul serait trop long sur un ordinateur ou un Colab gratuit
 IPS_MAXIMUM = 31
@@ -215,6 +215,12 @@ class Match:
 
     def questions(self) -> list[Question]:
         return poser(self.suivi(), self.reponses)
+
+    def absences(self) -> list[tuple[int, int]]:
+        return absences(self.suivi(), self.reponses)
+
+    def rappeler(self, choix: Vue) -> Question:
+        return rappeler(self.suivi(), self.reponses, choix)
 
     def repondre(self, question: Question, choix: Vue | None) -> None:
         with self._verrou:

@@ -13,7 +13,7 @@ from suivi_joueur import cible, journal, stats, video
 from suivi_joueur.cible import Etat
 from suivi_joueur.page import exemples
 from suivi_joueur.page.matchs import Match, decouper_passages
-from suivi_joueur.page.questions import Reponse, Suivi, appliquer, depuis_dictionnaire, en_dictionnaire, poser
+from suivi_joueur.page.questions import Reponse, Suivi, Vue, absences, appliquer, depuis_dictionnaire, en_dictionnaire, poser, rappeler
 from suivi_joueur.page.serveur import Atelier, creer
 
 IPS = 25
@@ -59,6 +59,19 @@ def test_aucun_ne_change_rien_et_ne_repose_pas_la_question(perdu):
     reponses = [Reponse(question, None)]
     assert appliquer(perdu, reponses)[1] == [1]
     assert poser(perdu, reponses) == []
+
+
+def test_rappel_d_un_joueur_perdu_que_le_programme_ne_reconnait_pas():
+    # La piste 2 est le joueur, mais elle ne lui ressemble pas : aucune question n'est posée.
+    s = suivi([*piste(1, range(40)), *piste(2, range(60, 100)), *piste(3, range(100), x=400)], {1: 0, 2: 1.5, 3: 1.5})
+    assert poser(s, []) == [] and absences(s, []) == [(40, 99)]
+    choix = Vue(80, tuple(s.pistes[(s.pistes[:, 0] == 80) & (s.pistes[:, 6] == 2)][0, 1:5]))
+    rappel = Reponse(rappeler(s, [], choix), choix)
+    assert appliquer(s, [rappel])[1] == [1, 2]
+    assert absences(s, [rappel]) == []
+    autre = Vue(80, tuple(s.pistes[(s.pistes[:, 0] == 80) & (s.pistes[:, 6] == 3)][0, 1:5]))
+    with pytest.raises(ValueError, match="en même temps"):
+        rappeler(s, [], autre)
 
 
 def test_retour_incertain_peut_etre_corrige():

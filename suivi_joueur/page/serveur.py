@@ -247,6 +247,7 @@ class Requete(BaseHTTPRequestHandler):
         if etat["phase"] in ("verifier", "pret"):
             etat["affichages"] = match.affichages()
             etat["questions"] = [en_dictionnaire(q) for q in match.questions()]
+            etat["absences"] = match.absences()
         if etat["phase"] == "pret":
             etat["bilan"] = match.bilan()
         return etat
@@ -295,15 +296,19 @@ class Requete(BaseHTTPRequestHandler):
             raise
 
     def _repondre(self, match: Match, demande: dict) -> None:
-        ouvertes = match.questions()
-        question = next((q for q in ouvertes
-                         if (q.genre, q.debut, q.fin) == (demande["genre"], demande["debut"], demande["fin"])), None)
-        if question is None:
-            raise ValueError("Cette question n'est plus ouverte.")
         choix = demande["choix"]
         vue = Vue(int(choix["image"]), tuple(map(float, choix["boite"]))) if choix else None
-        if vue:
-            match.verifier_choix(vue)
+        if demande["genre"] == "rappel":
+            if vue is None:
+                raise ValueError("Cliquez sur le joueur.")
+            question = match.rappeler(vue)
+        else:
+            question = next((q for q in match.questions() if (q.genre, q.debut, q.fin)
+                             == (demande["genre"], demande["debut"], demande["fin"])), None)
+            if question is None:
+                raise ValueError("Cette question n'est plus ouverte.")
+            if vue:
+                match.verifier_choix(vue)
         match.repondre(question, vue)
         match.noter(phase="verifier")  # la vidéo déjà faite ne correspond plus aux réponses
         exemples.enregistrer(self.atelier.exemples, match, question, vue)

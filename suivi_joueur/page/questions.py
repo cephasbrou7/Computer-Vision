@@ -5,6 +5,8 @@ Trois situations donnent une question :
 - retour : l'arbitre l'a retrouvé, mais sans grande certitude ;
 - contact : après un contact, un autre joueur ressemble plus à la cible qu'elle-même.
 
+L'utilisateur peut aussi montrer le joueur de lui-même quand il est perdu : c'est un rappel.
+
 Tout se calcule à partir de tableaux : aucun modèle n'est appelé ici.
 """
 
@@ -49,7 +51,7 @@ class Candidat:
 
 @dataclass
 class Question:
-    genre: str       # absence, retour ou contact
+    genre: str       # absence, retour, contact ou rappel
     debut: int       # dernière image avant l'hésitation
     fin: int         # première image après
     reference: Vue   # dernière vue sûre du joueur
@@ -126,6 +128,26 @@ def poser(suivi: Suivi, reponses: list[Reponse]) -> list[Question]:
     return sorted(ouvertes, key=lambda q: q.fin)
 
 
+def absences(suivi: Suivi, reponses: list[Reponse]) -> list[tuple[int, int]]:
+    """Moments sans le joueur : (première image, dernière image). Il peut être hors de l'image ou perdu."""
+    pistes, du_joueur = appliquer(suivi, reponses)
+    return [(avant + 1, apres - 1) for avant, apres in _trous(suivi, pistes, du_joueur)]
+
+
+def rappeler(suivi: Suivi, reponses: list[Reponse], choix: Vue) -> Question:
+    """Prépare la réponse d'un utilisateur qui montre lui-même le joueur perdu."""
+    pistes, du_joueur = appliquer(suivi, reponses)
+    piste = piste_a(pistes, choix)
+    if piste is None:
+        raise ValueError("Aucun joueur suivi à cet endroit.")
+    if not _libre(pistes, piste, set(du_joueur)):
+        raise ValueError("Ce joueur est visible en même temps que celui que vous suivez : ce n'est pas lui.")
+    images = np.unique(pistes[np.isin(pistes[:, 6], du_joueur), 0])
+    avant, apres = images[images < choix.image], images[images > choix.image]
+    return Question("rappel", int(avant.max(initial=-1)), int(apres.min(initial=suivi.nb_images)),
+                    _vue_sure(pistes, du_joueur, choix.image))
+
+
 def piste_a(pistes: np.ndarray, vue: Vue) -> int | None:
     """Piste qui passe à cet endroit de l'image."""
     presentes = pistes[pistes[:, 0] == vue.image]
@@ -172,12 +194,8 @@ def _absences(
     if reference is None:
         return []
     refusees = {piste_a(pistes, c.vue) for r in reponses if r.choix is None for c in r.question.candidats}
-    images = np.unique(pistes[np.isin(pistes[:, 6], du_joueur), 0]).astype(int)
-    bornes = [-1, *images, suivi.nb_images]
     questions = []
-    for avant, apres in zip(bornes[:-1], bornes[1:]):
-        if apres - avant - 1 < ABSENCE_MINIMUM_S * suivi.ips:
-            continue
+    for avant, apres in _trous(suivi, pistes, du_joueur):
         candidats: dict[int, Candidat] = {}
         for piste in np.unique(pistes[(pistes[:, 0] > avant) & (pistes[:, 0] < apres), 6]).astype(int):
             debut, fin = _periode(pistes, piste)
@@ -187,9 +205,17 @@ def _absences(
             _ajouter(candidats, suivi, pistes, piste, empreintes.centre(int(piste)), reference)
         if candidats:
             voisine = avant if avant >= 0 else apres
-            questions.append(Question("absence", int(avant), int(apres), _vue_sure(pistes, du_joueur, voisine),
+            questions.append(Question("absence", avant, apres, _vue_sure(pistes, du_joueur, voisine),
                                       _meilleurs(candidats)))
     return questions
+
+
+def _trous(suivi: Suivi, pistes: np.ndarray, du_joueur: list[int]) -> list[tuple[int, int]]:
+    """Absences assez longues : (dernière image avant, première image après)."""
+    images = np.unique(pistes[np.isin(pistes[:, 6], du_joueur), 0])
+    bornes = [-1, *map(int, images), suivi.nb_images]
+    return [(avant, apres) for avant, apres in zip(bornes[:-1], bornes[1:])
+            if apres - avant - 1 >= ABSENCE_MINIMUM_S * suivi.ips]
 
 
 def _retours(

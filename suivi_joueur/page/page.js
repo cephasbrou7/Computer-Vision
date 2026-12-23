@@ -28,7 +28,8 @@ let cible = null;          // joueur choisi : { image, boite }
 let saisie = { sport: "football", nom: "", numero: "", equipe: "", poste: "", competition: "", coin: "bas_gauche", contour: true };
 let candidat = 0;          // candidat montré en grand pendant une question
 let arretA = null;         // image où la lecture s'arrête
-let sansRepondre = false;  // l'utilisateur a choisi de laisser les questions ouvertes
+let sansRepondre = false;
+let montrerSoiMeme = false; // l'utilisateur cherche lui-même le joueur dans l'image  // l'utilisateur a choisi de laisser les questions ouvertes
 let enPassages = true;     // écran 3 : sauter les moments sans le joueur
 let demande = 0;           // seule la dernière recherche de joueurs compte
 let attente = 0;
@@ -269,6 +270,7 @@ video.onemptied = () => icone(); // changer de vidéo pendant la lecture n'envoi
 video.onpause = () => {
   icone();
   if (ecran === "choisir") chercher();
+  else if (ecran === "verifier" && montrerSoiMeme && arretA === null) montrerSuivis(Math.max(0, Math.floor(video.currentTime * ips())));
 };
 video.onended = () => { if (ecran === "recuperer") { placer(prochain(0)); lire(); } };
 
@@ -302,7 +304,7 @@ $("lecture").onclick = () => {
   lire();
 };
 $("position").oninput = (e) => { if (!video.paused) pause(); $("image").hidden = true; montrerJoueurs([]); placer(Number(e.target.value)); };
-$("position").onchange = () => { if (ecran === "choisir") chercher(); };
+$("position").onchange = () => { if (ecran === "choisir") chercher(); else if (ecran === "verifier" && montrerSoiMeme) montrerSuivis(numero); };
 $("vitesse").onclick = () => {
   video.playbackRate = { 1: 2, 2: 0.5, 0.5: 1 }[video.playbackRate] || 1;
   $("vitesse").textContent = `${String(video.playbackRate).replace(".", ",")}×`;
@@ -432,18 +434,29 @@ function ecranVerifier() {
   const questions = sansRepondre ? [] : match.questions || [], panneau = $("panneau"), faites = match.nb_reponses;
   const annuler = faites ? '<button class="second" id="annuler">Annuler ma dernière réponse</button>' : "";
   candidat = 0;
+  montrerSoiMeme = false;
   dessinerEtats();
   titrer(questions.length ? "verifier" : "habiller");
   if (!questions.length) {
     const reste = (match.questions || []).length;
     const [titre, texte] = reste ? ["Prêt à créer la vidéo", `Il reste ${reste} question${reste > 1 ? "s" : ""} sans réponse. Dans le doute, le programme préfère perdre le joueur que se tromper.`]
       : faites ? ["Merci, tout est vérifié", "Vos réponses sont prises en compte."] : ["Aucun doute à vérifier", "Le programme n'a rien à vous demander."];
-    panneau.innerHTML = `<h2>${titre}</h2><p>${texte}</p>${reste ? '<button class="second" id="reprendre">Revenir aux questions</button>' : ""}${affichages()}<button class="premier" id="creer">${match.phase === "pret" ? "Refaire la vidéo" : "Créer la vidéo"}</button>${annuler}`;
+    panneau.innerHTML = `<h2>${titre}</h2><p>${texte}</p>${reste ? '<button class="second" id="reprendre">Revenir aux questions</button>' : ""}${perdus()}${affichages()}<button class="premier" id="creer">${match.phase === "pret" ? "Refaire la vidéo" : "Créer la vidéo"}</button>${annuler}`;
     if (reste) $("reprendre").onclick = () => { sansRepondre = false; ecranVerifier(); };
     demande++;
     $("image").hidden = true;
     montrerJoueurs([]);
     placer(match.cible.image);
+    panneau.querySelectorAll("[data-absence]").forEach((b) => {
+      b.onclick = () => {
+        const [debut, fin] = match.absences[Number(b.dataset.absence)];
+        montrerSoiMeme = true;
+        panneau.querySelectorAll("[data-absence]").forEach((autre) => autre.setAttribute("aria-pressed", autre === b));
+        $("consigne").textContent = "Avancez ou reculez si besoin, puis cliquez sur lui dans l'image. S'il n'est pas là, il n'y a rien à faire.";
+        pause();
+        montrerSuivis(Math.round((debut + fin) / 2));
+      };
+    });
   } else {
     const q = questions[0];
     panneau.innerHTML = `<div><p class="gris">${questions.length > 1 ? `Encore ${questions.length} questions` : "Dernière question"}</p><h2>Où est ${echapper(nomJoueur())} ?</h2></div>
@@ -470,6 +483,23 @@ function ecranVerifier() {
   if (faites) $("annuler").onclick = () => agir("annuler");
 }
 
+/** Moments sans le joueur : l'utilisateur peut le montrer s'il est pourtant à l'image. */
+function perdus() {
+  if (!match.absences?.length) return "";
+  return `<div><p><strong>Moments sans lui</strong></p><p class="gris" id="consigne">S'il est pourtant à l'image, ouvrez le moment et montrez-le.</p>
+    <div class="moments">${match.absences.map(([a, b], i) => `<button class="second" data-absence="${i}" aria-pressed="false">${minute(a / ips())} à ${minute(b / ips())}</button>`).join("")}</div></div>`;
+}
+
+/** Joueurs suivis sur une image, tous cliquables. */
+async function montrerSuivis(n) {
+  const moi = ++demande;
+  placer(n);
+  montrerJoueurs([]);
+  const [{ joueurs: tous }] = await Promise.all([
+    appeler(adresse(`/joueurs?suivis=1&n=${numero}`)).catch(() => ({ joueurs: [] })), montrerImage(numero)]);
+  if (moi === demande && ecran === "verifier" && video.paused) montrerJoueurs(tous);
+}
+
 /** Cases à cocher de ce que la vidéo peut afficher. Le programme en donne la liste. */
 function affichages() {
   if (!match.affichages?.length) return "";
@@ -491,6 +521,7 @@ async function montrerCandidat(rang) {
 }
 
 function repondre(vue) {
+  if (montrerSoiMeme) return agir("repondre", { genre: "rappel", choix: vue });
   const { genre, debut, fin } = match.questions[0];
   agir("repondre", { genre, debut, fin, choix: vue });
 }
