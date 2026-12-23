@@ -1,15 +1,17 @@
 """Tests sur des données fabriquées : ni modèle, ni vidéo de match nécessaires."""
 
 import csv
+from dataclasses import fields
 
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, maillots, rendu, suivi, video
+from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, maillots, rendu, stats, suivi, video
 from suivi_joueur.__main__ import executer
-from suivi_joueur.bandeau import Bandeaux
+from suivi_joueur.bandeau import Presentation
 from suivi_joueur.cible import Etat, Position
-from suivi_joueur.etiquette import Etiquette, boites_lissees, images_douteuses
+from suivi_joueur.etiquette import Etiquette, boites_entieres, boites_lissees, cercle, images_douteuses, pieds_caches
+from suivi_joueur.panneau import Bilan, Direct, Frise
 from suivi_joueur.silhouette import Silhouette
 
 
@@ -240,7 +242,9 @@ def test_etiquette_au_dessus_et_cercle_derriere_le_joueur():
     vue = np.zeros((360, 640, 3), np.uint8)
     joueur = np.zeros((360, 640), np.uint8)
     joueur[150:260, 300:340] = 255
-    Etiquette("N°10", 360).dessiner(vue, np.array([300, 150, 340, 250]), joueur)
+    boite = np.array([300, 150, 340, 250])
+    Etiquette("N°10", 360).dessiner(vue, boite)
+    cercle(vue, boite, joueur)
     assert vue[100:150, 250:390].any()                # étiquette au-dessus de la tête
     assert vue[240:262, 270:300].any()                # cercle visible à côté des pieds
     assert not vue[160:260, 305:335].any()            # rien ne recouvre le joueur
@@ -248,7 +252,7 @@ def test_etiquette_au_dessus_et_cercle_derriere_le_joueur():
 
 def test_etiquette_entiere_au_bord_de_l_image():
     vue = np.zeros((360, 640, 3), np.uint8)
-    Etiquette("Joueur 1", 360).dessiner(vue, np.array([0, 2, 20, 90]), np.zeros((360, 640), np.uint8))
+    Etiquette("Joueur 1", 360).dessiner(vue, np.array([0, 2, 20, 90]))
     assert vue[0].any() and vue[:, 0].any()
 
 
@@ -309,25 +313,135 @@ def test_doute_affiche_sans_clignoter():
     assert not douteuses[9] and douteuses[10:44].all() and not douteuses[44]
 
 
-def test_bandeaux_au_debut_et_a_la_fin():
-    positions = [Position(i, Etat.SUIVI, boite=(0, 0, 10, 20)) for i in range(250)]
+BOITE = (600, 300, 640, 400)
+AUTRE = np.array([[660, 300, 700, 400]])
+
+
+def presence(*suites):
+    """Positions et stats à partir de suites (présent, nombre d'images, nombre de voisins)."""
+    positions, voisines = [], []
+    for present, duree, voisins in suites:
+        for _ in range(duree):
+            positions.append(Position(len(positions), Etat.SUIVI if present else Etat.PERDU, boite=BOITE if present else None))
+            voisines.append(np.repeat(AUTRE, voisins, axis=0).astype(float))
+    return positions, stats.calculer(positions, voisines, 25)
+
+
+def poser(couche, rang):
+    vue = np.zeros((720, 1280, 3), np.uint8)
+    couche.poser(vue, rang)
+    return vue
+
+
+def test_stats_temps_et_passages():
+    _, s = presence((True, 50, 0), (False, 75, 0), (True, 125, 2))
+    assert s.total_s == 10 and s.visible_s == 7
+    assert [(p.debut, p.fin) for p in s.passages] == [(0, 50), (125, 250)]
+    assert s.plus_long.debut == 125
+    assert s.temps_visible(100) == 2 and s.temps_visible(249) == 7
+    assert s.parts_niveaux == pytest.approx([50 / 175, 125 / 175, 0])
+
+
+def test_zone_compte_seulement_les_joueurs_proches_sur_le_terrain():
+    boite = np.array(BOITE)
+    autres = np.array([
+        [700, 300, 740, 400],   # à côté
+        [900, 300, 940, 400],   # trop loin à droite
+        [610, 380, 650, 480],   # aligné à l'image, mais nettement plus près de la caméra
+        [640, 370, 650, 400],   # trop petit : au fond, dans le public
+    ], dtype=float)
+    assert stats.dans_la_zone(boite, autres).tolist() == [autres[0].tolist()]
+
+
+def test_une_detection_manquee_ne_change_pas_le_nombre_de_voisins():
+    _, s = presence((True, 20, 2), (True, 2, 0), (True, 20, 2), (False, 5, 1))
+    assert (s.autour[:42] == 2).all() and (s.autour[42:] == -1).all()
+
+
+def test_pieds_caches_remis_a_leur_place():
+    boites = [np.array([0.0, 100, 40, 200])] * 60
+    boites[20:40] = [np.array([0.0, 100, 40, 150])] * 20  # jambes cachées par un autre joueur
+    boites[50] = None
+    douteuses = np.zeros(60, bool)
+    entieres = boites_entieres(boites, douteuses, 25)
+    assert entieres[30][3] == 150 and entieres[50] is None  # sans doute, il est seulement penché
+    douteuses[20:40] = True
+    assert boites_entieres(boites, douteuses, 25)[20][3] == 200
+    bas = [b[3] for b in boites_entieres(boites, douteuses, 25, glissement_s=0.12)[:50]]
+    assert bas[30] == pytest.approx(200, abs=1) and np.abs(np.diff(bas)).max() < 45
+
+
+def test_pieds_caches_par_un_joueur_devant():
+    boites = [np.array([100.0, 100, 140, 200])] * 3
+    devant, derriere, a_cote = [110.0, 120, 150, 230], [110.0, 80, 150, 190], [135.0, 120, 175, 230]
+    assert pieds_caches(boites, [np.array([b]) for b in (devant, derriere, a_cote)]).tolist() == [True, False, False]
+
+
+def test_presentation_au_debut_seulement():
     joueur = config.Joueur(nom="Élodie", numero=10, equipe="Équipe blanche", coin="bas_droite")
-    bandeaux = Bandeaux(joueur, positions, 25, 1280, 720)
-
-    def pose(rang):
-        vue = np.zeros((720, 1280, 3), np.uint8)
-        bandeaux.poser(vue, rang)
-        return vue
-
-    assert pose(40)[560:680, 640:1240].any() and not pose(40)[:, :640].any()
-    assert not pose(125).any()
-    assert pose(249)[560:680].max() == 255  # bilan encore entier sur la dernière image
+    presentation = Presentation(joueur, 250, 25, 1280, 720)
+    vue = poser(presentation, 40)
+    assert vue[560:680, 640:1240].any() and not vue[:, :640].any()
+    assert np.count_nonzero(poser(presentation, 1)) < np.count_nonzero(vue)  # il se déroule
+    assert not poser(presentation, 125).any()
 
 
 def test_bandeau_trop_long_reste_dans_l_image():
-    positions = [Position(i, Etat.PERDU) for i in range(100)]
     joueur = config.Joueur(nom="Un nom vraiment très long " * 5, numero=10)
-    assert Bandeaux(joueur, positions, 25, 1280, 720)._debut.largeur <= 1200
+    assert Presentation(joueur, 100, 25, 1280, 720)._calque.largeur <= 1200
+
+
+def test_panneau_annonce_absence_puis_retour():
+    positions, s = presence((True, 50, 0), (False, 75, 0), (True, 125, 3))
+    boites = [p.boite and np.array(p.boite) for p in positions]
+    direct = Direct(config.Joueur(numero=10), config.Affichage(), s, boites, (0, 250), 1280, 720)
+    assert direct.contenu(30) == ("present", 1, 0)
+    assert direct.contenu(100) == ("absent", 2)
+    assert direct.contenu(130) == ("retour", 3)
+    assert direct.contenu(249) == ("present", 7, 2)
+
+
+def test_panneau_s_efface_quand_le_joueur_passe_derriere():
+    _, s = presence((True, 100, 0))
+    ailleurs, derriere = [np.array(BOITE)] * 100, [np.array([100, 600, 140, 700])] * 100
+    panneau, efface = (Direct(config.Joueur(numero=10), config.Affichage(), s, b, (0, 100), 1280, 720) for b in (ailleurs, derriere))
+    assert poser(panneau, 50).max() == 255 and poser(efface, 50).max() < 60
+
+
+def test_bilan_monte_s_il_cachait_le_joueur():
+    _, s = presence((True, 250, 1))
+    for boite, haut in ((np.array(BOITE), False), (np.array([200, 560, 240, 700]), True)):
+        vue = poser(Bilan(config.Joueur(numero=10), s, [boite] * 250, 1280, 720), 249)
+        assert vue[:300].any() == haut and vue[400:].any() != haut
+
+
+def test_frise_verte_en_presence_et_sombre_en_absence():
+    _, s = presence((True, 100, 0), (False, 100, 0))
+    vue = poser(Frise(s, 1280, 720), 199)
+    assert vue[718, 300, 1] > 140 and vue[718, 900].max() < 40
+
+
+def test_tous_les_elements_peuvent_etre_coupes(tmp_path):
+    source = tmp_path / "source.mp4"
+    with video.Ecrivain(source, 640, 360, 25) as ecrivain:
+        for _ in range(30):
+            ecrivain.ecrire(np.full((360, 640, 3), 200, np.uint8))
+    positions = [Position(i, Etat.SUIVI, 1, (300, 150, 330, 220)) for i in range(30)]
+    voisines = [np.array([[340.0, 150, 370, 220]])] * 30
+
+    def rendre(nom, joueur, affichage):
+        rendu.rendre([(image, None) for image in video.lire(source)], positions, video.infos(source), tmp_path / nom,
+                     config.Rendu(), voisines, joueur, affichage)
+        return list(video.lire(tmp_path / nom))
+
+    noms = [champ.name for champ in fields(config.Affichage)]
+    nue = rendre("nue.mp4", None, None)
+    joueur = config.Joueur(numero=10, equipe="Équipe blanche")
+    assert np.array_equal(nue, rendre("coupee.mp4", joueur, config.Affichage(**dict.fromkeys(noms, False))))
+    for nom in noms:
+        seul = rendre("seul.mp4", joueur, config.Affichage(**(dict.fromkeys(noms, False) | {nom: True})))
+        # Le joueur ne sort jamais du champ : il n'y a rien à annoncer.
+        assert np.array_equal(nue, seul) == (nom == "reapparitions"), nom
 
 
 def test_raccord_d_un_joueur_a_moitie_cache():

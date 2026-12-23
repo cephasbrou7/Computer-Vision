@@ -2,7 +2,7 @@
 
 À partir d'une vidéo de match et d'un clic sur un joueur, le programme suit ce joueur et produit :
 
-- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, un bandeau de présentation et un bilan du suivi ;
+- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
 **État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
@@ -103,6 +103,7 @@ Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fic
 | Détection | `detection.py` | RF-DETR repère les personnes |
 | Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra |
 | Contour | `contour.py` | SAM 2.1 suit la silhouette d'un joueur dans une petite zone |
+| Maillots | `maillots.py` | Compare la couleur des maillots avant et après un contact |
 | Contacts | `contacts.py` | Corrige les numéros échangés pendant un contact ou une interruption |
 | Apparence | `apparence.py` | OSNet résume l'aspect de chaque piste à partir de quelques vues dégagées |
 | Arbitre | `arbitre.py` | Réunit les pistes d'un même joueur |
@@ -110,12 +111,38 @@ Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fic
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
 | Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds. Signale les moments à vérifier |
-| Bandeau | `bandeau.py` | Présente le joueur au début et donne le temps suivi à la fin |
+| Bandeau | `bandeau.py` | Présente le joueur au début |
+| Stats | `stats.py` | Calcule le temps à l'écran, les passages et les joueurs autour |
+| Panneau | `panneau.py` | Affiche les stats en direct, la frise de présence et le bilan de fin |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
+
+### Stats affichées
+
+Chaque élément se coupe dans la section `affichage` de la configuration.
+
+| Stat | Calcul |
+| --- | --- |
+| Temps à l'écran | Images où le joueur a une position (états autres que `PERDU`) |
+| Passages | Suites d'images sans perte du joueur |
+| À vérifier | Images `DOUTE` ou `MASQUE`, prolongées de 0,4 s de chaque côté |
+| Autour de lui | Personnes dont les pieds tombent dans une ellipse au sol, large de deux hauteurs de joueur de chaque côté |
+
+Sur les deux extraits annotés, la présence à l'écran est juste sur 99,8 % des images. Pour « autour de lui », le bon niveau (aucun, 1 ou 2, 3 ou plus) est affiché sur 99,3 % des images au football et 95,9 % au basketball. Le nombre exact, lui, n'est juste que sur une image sur deux au basketball : c'est pourquoi la vidéo montre un niveau. L'annotation ignore les arbitres, alors que le programme les compte s'ils sont tout près. La mesure ne porte que sur un joueur par extrait.
+
+La vitesse, la distance et la position sur le terrain ne sont pas affichées : la caméra bouge et le terrain n'est pas repéré.
 
 ### Comment le contour évite les échanges
 
 Quand deux joueurs se touchent, le suivi par boîtes peut échanger leurs numéros. SAM 2.1 suit donc leur silhouette d'avant à après le contact. Si la silhouette d'un joueur finit sur la piste d'un autre, les numéros sont corrigés. La même vérification a lieu quand une piste s'interrompt puis reprend. Seuls les contacts du joueur choisi sont vérifiés, pour ne pas passer du temps sur le public. Au-delà de 100 images, le contour n'est plus jugé fiable et rien n'est changé.
+
+Le contour peut lui aussi glisser sur un voisin. Une correction demande donc un second avis, qui peut venir de deux témoins :
+
+- **La couleur des maillots.** Après la correction, chaque joueur doit porter un maillot nettement plus proche de celui qu'il avait avant le contact.
+- **Le contour à rebours.** Il est refait de la fin vers le début, et doit revenir sur le joueur annoncé.
+
+### Comment une piste coupée est raccordée
+
+Un joueur qui passe derrière un autre peut perdre son numéro, puis en recevoir un nouveau presque au même endroit. Si une piste s'arrête et qu'une autre commence là en moins d'une seconde (`suivi.raccord_s`), les deux sont réunies.
 
 ### Comment l'arbitre retrouve un joueur
 
@@ -165,7 +192,7 @@ Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
 
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
-| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 58,4 % | en cours | 8 / 25 / en cours |
+| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 62,1 % | 80,4 % | 8 / 12 / 3 |
 | `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
 
 Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
@@ -175,7 +202,7 @@ Le basketball est bien plus difficile que le football. Sur le premier extrait, 4
 Il n'y a pas d'annotations pour ces extraits : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
 
 - **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
-- **Rugby à sept** (19 s). L'ailier est suivi pendant 14 secondes. Quand il croise un coéquipier, le suivi par boîtes échange les deux joueurs et le contour corrige l'erreur. Il est ensuite perdu dans un groupe et n'est pas retrouvé.
+- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match.
 - **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
 
 Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
