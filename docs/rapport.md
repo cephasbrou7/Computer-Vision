@@ -119,9 +119,9 @@ Trois passages de matchs entièrement nouveaux ont ensuite été mesurés, dans 
 | --- | --- | --- | --- |
 | Handball, n° 14 | 334 sur 479 | 334 sur 479 | Aucun |
 | Basketball, n° 12 | 319 sur 479 | 319 sur 479 | Aucun |
-| Football, n° 4 | 197 sur 387 | 197 sur 387 | Un autre joueur est suivi pendant 42 images |
+| Football, n° 4 | 197 sur 387 | 197 sur 387 | Un autre joueur suivi pendant 42 images, corrigé depuis |
 
-Au football, le programme laissait le joueur `PERDU` après son retour. Avec les numéros, il a repris quelqu'un d'autre à la fin. Un second clic règle ce cas mieux que la lecture : 307 images justes. Trois joueurs ne suffisent pas pour conclure, mais ils montrent que la moyenne du tableau précédent ne se transpose pas à tous les matchs.
+Au football, le programme laissait le joueur `PERDU` après son retour. Avec les numéros, il a repris quelqu'un d'autre à la fin, sur la seule apparence : un joueur ressemblant avait été écarté grâce à son numéro, et l'arbitre avait cessé de douter. Nous avons corrigé cette règle. Un joueur écarté par son numéro compte encore comme sosie, et l'erreur disparaît, sans changer aucun score de nos seize extraits annotés. Le joueur reste cependant `PERDU` après son retour. Un second clic règle ce cas mieux que la lecture : 307 images justes. Trois joueurs ne suffisent pas pour conclure, mais ils montrent que la moyenne du tableau précédent ne se transpose pas à tous les matchs.
 
 Sur les onze extraits de réglage, la moyenne passe de 71 % à 77 % sans donner de numéro, et aucun ne recule.
 

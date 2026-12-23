@@ -81,13 +81,16 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     np.fill_diagonal(simultanes, False)
     possible = np.where(simultanes, -1.0, ressemblance)
     np.fill_diagonal(possible, -1.0)  # un groupe ne se réunit pas avec lui-même
-    _tenir_compte_des_numeros(possible, simultanes, groupes)
+    interdites = _tenir_compte_des_numeros(possible, simultanes, groupes)
 
     for rang in np.argsort(-possible, axis=None):
         i, j = sorted(map(int, np.unravel_index(rang, possible.shape)))
         if possible[i, j] < reglages.ressemblance:
             return None
-        # Rivaux : ceux qui pourraient prendre la place de i ou de j dans cette paire.
+        if interdites[i, j]:
+            continue
+        # Rivaux : ceux qui pourraient prendre la place de i ou de j dans cette paire. Un rival qui
+        # porte un autre numéro compte aussi : il montre que l'apparence ne suffit pas à trancher.
         rivaux_de_i = possible[j][simultanes[i]]
         rivaux_de_j = possible[i][simultanes[j]]
         rival = max(rivaux_de_i.max(initial=-1.0), rivaux_de_j.max(initial=-1.0))
@@ -96,7 +99,9 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     return None
 
 
-def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe]) -> None:
+def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe]) -> np.ndarray:
+    """Avance les paires au même numéro dans `possible`. Renvoie les paires interdites."""
+    interdites = np.zeros_like(simultanes)
     lus = [numeros.voter(g.lectures, numeros.VOTES_ARBITRE) for g in groupes]
     for i in range(len(groupes)):
         for j in range(len(groupes)):
@@ -106,7 +111,8 @@ def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, grou
                 if possible[i, j] >= numeros.MEME_EQUIPE:
                     possible[i, j] += 1  # passe avant toutes les paires sans numéro commun
             elif not numeros.compatibles(lus[i], lus[j]):
-                possible[i, j] = -1.0
+                interdites[i, j] = True
+    return interdites
 
 
 def _simultanes(a: _Groupe, b: _Groupe) -> bool:

@@ -96,3 +96,11 @@ def test_lecteur_livre_avec_le_programme():
     """Les poids du dépôt se chargent, et une image sans maillot ne donne pas de numéro sûr."""
     [(numero, confiance)] = Lecteur().lire([np.full((60, 40, 3), 128, np.uint8)])
     assert numero.isdecimal() and confiance < numeros.CONFIANCE
+
+
+def test_un_rival_au_numero_different_garde_le_doute():
+    """La piste 3 revient sans numéro lu. La 4, visible en même temps, ressemble autant à la 1 : l'arbitre s'abstient."""
+    pistes = np.array(piste(1, range(20)) + piste(3, range(30, 50)) + piste(4, range(30, 50), x=300.0), dtype=float)
+    lues = lectures(1, range(5), "4") + lectures(4, range(30, 35), "6")
+    identites = arbitre.regrouper(pistes, empreintes({1: 0.0, 3: 0.1, 4: -0.1}), config.Arbitre(), lues)
+    assert identites == {1: 1, 3: 3, 4: 4}

@@ -252,7 +252,7 @@ Le basketball est bien plus difficile que le football. Sur le premier extrait, 4
 
 Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé.
 
-Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur. Sur trois passages de matchs entièrement nouveaux (TeamTrack), elle n'a rien changé dans deux cas et a fait suivre un autre joueur à la fin du troisième.
+Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur. Sur trois passages de matchs entièrement nouveaux (TeamTrack), elle n'a rien changé dans deux cas et a fait suivre un autre joueur à la fin du troisième, erreur corrigée depuis.
 
 Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
 
