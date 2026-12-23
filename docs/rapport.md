@@ -24,7 +24,7 @@ BoT-SORT relie les détections d'une image à l'autre et compense les mouvements
 
 ### Vérifier l'identité
 
-Trois situations font perdre un joueur. Chacune a sa réponse.
+Quatre situations font perdre un joueur. Chacune a sa réponse.
 
 **Un contact.** SAM 2.1 suit la silhouette des joueurs pendant qu'ils se touchent. Si une silhouette finit sur la piste d'un autre, les numéros ont été échangés et on les corrige. SAM peut se tromper aussi, donc une correction demande un second avis : la couleur du maillot, ou le contour refait à l'envers. Après le contact, si la piste porte le maillot du voisin, elle est coupée.
 
@@ -32,7 +32,9 @@ Trois situations font perdre un joueur. Chacune a sa réponse.
 
 **Un retour plus tardif.** OSNet résume l'apparence de chaque piste, puis un arbitre compare toutes les pistes entre elles. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient.
 
-L'utilisateur peut alors désigner le joueur une seconde fois. Ce rappel est facultatif et n'est utilisé dans aucun score de ce rapport.
+**Des coéquipiers qui se ressemblent.** PARSeq lit le numéro des maillots, une image sur trois, quand le joueur est dégagé et assez grand. Une lecture seule est souvent fausse, donc les lectures d'une même piste votent. Le numéro sert à couper une piste qui a changé de joueur, à réunir deux pistes et à en séparer d'autres. Si l'utilisateur connaît le numéro de son joueur, il peut le donner.
+
+L'utilisateur peut aussi désigner le joueur une seconde fois. Ce rappel est facultatif et n'est utilisé dans aucun score de ce rapport.
 
 ### Produire
 
@@ -90,17 +92,40 @@ Sur `v_4r8QL_wglzQ_c001`, le programme suit un mauvais joueur dans moins de 2 % 
 
 `v_00HRwkvvjtQ_c001` est un échec. Le programme y suit un mauvais joueur dans environ 30 % des images, et il ne sait pas qu'il se trompe. La première image est l'entre-deux, avec des joueurs serrés au centre : pour trois joueurs sur huit, le suivi est faux dès les trois premières images. Choisir une image où le joueur est dégagé devrait aider, mais nous ne l'avons pas mesuré. La coupure au maillot y retire aussi des images correctes : un joueur bien suivi sur 654 images n'en garde que 122, contre 311 images fausses ramenées à 9.
 
+#### Avec la lecture des numéros
+
+Les tableaux précédents sont mesurés sans les numéros. Cette étape a été ajoutée ensuite et réglée sur les onze extraits déjà cités, qui ne prouvent donc plus rien pour elle. Nous l'avons mesurée sur cinq autres extraits, jamais utilisés, sans plus toucher aux réglages.
+
+« Juste » est la part d'images où le bon joueur est suivi. « Faux » est la part d'images où un autre joueur annoté est suivi à sa place. Dans la dernière colonne, on donne aussi le numéro du joueur, relevé à l'œil avant la mesure quand il est lisible.
+
+| Extrait | Sport | Sans numéros, juste (faux) | Numéros lus | Numéros lus et numéro donné |
+| --- | --- | --- | --- | --- |
+| `v_i2_L4qquVg0_c010` | football | 39,0 % (12,7 %) | 53,2 % (12,7 %) | 77,9 % (0,0 %) |
+| `v_ITo3sCnpw_k_c011` | football | 46,7 % (0,9 %) | 71,5 % (1,4 %) | 78,4 % (1,4 %) |
+| `v_BgwzTUxJaeU_c012` | basketball | 36,9 % (6,7 %) | 44,5 % (16,4 %) | 60,6 % (4,0 %) |
+| `v_00HRwkvvjtQ_c005` | basketball | 70,0 % (9,7 %) | 71,8 % (2,4 %) | 78,8 % (2,5 %) |
+| `v_5ekaksddqrc_c003` | basketball | 69,7 % (2,5 %) | 75,8 % (8,1 %) | 81,2 % (1,4 %) |
+| Moyenne | | 52 % (6,5 %) | 63 % (8,2 %) | 75 % (1,9 %) |
+
+Les cinq scores montent. Mais lire les numéros sans connaître celui du joueur a un défaut : sur deux extraits de basketball, le programme suit plus souvent quelqu'un d'autre. Quand une piste mélange deux joueurs, il la rattache au numéro qu'il y a lu, qui n'est pas forcément celui du joueur cliqué. Donner le numéro corrige ce cas. C'est donc l'usage que nous conseillons, à condition que le numéro soit exact.
+
+Nous n'atteignons toujours pas 80 % en moyenne.
+
+Ces cinq extraits viennent des mêmes matchs que des extraits de réglage. Les maillots et la caméra sont donc déjà connus, même si les images sont nouvelles. Un match entièrement nouveau reste à tester.
+
+Sur les onze extraits de réglage, la moyenne passe de 71 % à 77 % sans donner de numéro, et aucun ne recule.
+
 #### Handball et rugby, contrôle à l'œil
 
 | Vidéo | Joueur | Résultat |
 | --- | --- | --- |
 | Handball `v329c147` | n° 84 | Correct jusqu'à sa sortie du champ. Il ne revient pas. |
 | Handball `v329c147` | n° 18 rouge | Correct jusqu'à sa sortie du champ. Il ne revient pas. |
-| Handball `c618a8bf` | n° 32 | Correct jusqu'à sa sortie, image 119 sur 432, puis `PERDU`. |
-| Handball `c618a8bf` | n° 18 | Correct jusqu'à sa sortie, image 136. Il revient vers l'image 190 et n'est pas reconnu. |
+| Handball `c618a8bf` | n° 32 | Correct jusqu'à sa sortie, image 119 sur 432, puis `PERDU`. Avec les numéros : retrouvé et suivi jusqu'à la fin. |
+| Handball `c618a8bf` | n° 18 | Correct jusqu'à sa sortie, image 136. Il revient vers l'image 190 et n'est pas reconnu. Avec les numéros : retrouvé et suivi jusqu'à la fin. |
 | Handball `3513fa06` | n° 10 | Correct jusqu'à l'image 310 sur 442, puis l'étiquette passe sur un adversaire. |
 | Handball `3513fa06` | joueur blanc | Correct jusqu'à sa sortie, image 74, puis `PERDU`. |
-| Rugby V1 | n° 9 | Correct jusqu'au regroupement, image 88 sur 580, puis `PERDU`. |
+| Rugby V1 | n° 9 | Correct jusqu'au regroupement, image 88 sur 580, puis `PERDU`. Avec les numéros : 261 images suivies. |
 | Rugby V1 | n° 16 | Correct jusqu'à l'image 320 environ sur 580, puis l'étiquette passe sur l'arbitre du match. |
 | Rugby V2 | n° 3 | Sort du champ dès l'image 18, puis `PERDU`. |
 | Rugby V2 | n° 4 | Correct jusqu'à l'image 170 sur 1 161, puis `PERDU`. |
@@ -115,9 +140,9 @@ L'erreur du n° 10 a conduit à la coupure au maillot, qui la corrige : il est a
 
 **Basketball.** Sur `v_BgwzTUxJaeU_c008`, 41 % des boîtes chevauchent nettement celle d'un autre joueur, contre 2 % sur un extrait de football. Le détecteur hésite davantage, et nous avons abaissé le seuil de confiance du suivi de 0,5 à 0,3.
 
-**Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Dans nos essais, l'arbitre n'a pas reconnu le n° 18 à son retour.
+**Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Sans les numéros, l'arbitre ne reconnaissait ni le n° 18 ni le n° 32 à leur retour. Avec eux, les deux sont suivis jusqu'à la fin de l'extrait. C'est le sport où le numéro aide le plus nettement : il est grand, et visible devant comme derrière.
 
-**Rugby.** Dans un regroupement ou une mêlée, plusieurs joueurs partagent une seule boîte. Le programme n'a plus rien pour distinguer la cible, et la perd.
+**Rugby.** Dans un regroupement ou une mêlée, plusieurs joueurs partagent une seule boîte. Le programme n'a plus rien pour distinguer la cible, et la perd. Le numéro permet parfois de la reprendre ensuite : la joueuse n° 9 passe de 89 à 261 images suivies sur 580.
 
 ## 6. Coût de calcul
 
@@ -132,7 +157,7 @@ Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, po
 | Produire la vidéo | 147 s | 179 s |
 | **Total, chargement compris** | **5 min 46 s** | **11 min 16 s** |
 
-L'écart vient des contacts : onze épisodes ont été vérifiés dans l'extrait de rugby. Pour un autre joueur de la même vidéo, les détections et les empreintes déjà calculées sont réutilisées.
+L'écart vient des contacts : onze épisodes ont été vérifiés dans l'extrait de rugby. La lecture des numéros, ajoutée ensuite, prend 32 secondes de plus sur un extrait de football de 480 images et 44 secondes sur un extrait de basketball de 500 images. Pour un autre joueur de la même vidéo, les détections et les empreintes déjà calculées sont réutilisées.
 
 Le temps sur un GPU T4 reste à mesurer avec cette version.
 
@@ -140,10 +165,12 @@ Le temps sur un GPU T4 reste à mesurer avec cette version.
 
 - Couper une piste dès que son apparence change : le score du basketball tombait de 58 % à 36 % avec un seuil strict.
 - Confirmer une correction avec le seul contour à rebours : le résultat était faux sur le rugby. La couleur du maillot est venue compléter ce contrôle.
+- Lire les numéros des joueurs de 45 à 65 pixels : de loin, les rayures d'un maillot étaient lues comme un « 11 » et deux joueurs différents étaient réunis. Un extrait de football perdait 6 points.
+- Lire les maillots avec PARSeq sans l'affiner : 36 séquences lues sur 363 et 39 % de bonnes réponses, contre 221 lues et 88 % après entraînement.
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
 
 ## 8. Limites et suite
 
-La faiblesse principale est la reconnaissance d'un joueur qui revient après une sortie du champ. Lire le numéro du maillot serait la piste la plus directe, quand il est lisible. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
+La faiblesse principale reste l'identité. La lecture des numéros l'améliore, mais elle ne peut rien quand le joueur est de face au football, trop loin ou de profil. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 
 En attendant, un rappel suffit dans les deux cas essayés. Le n° 18 du handball passe de 136 à 391 images suivies sur 432. La joueuse n° 16 du rugby est suivie jusqu'à l'image 530 sur 580.

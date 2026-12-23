@@ -110,6 +110,7 @@ Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fic
 | Maillots | `maillots.py` | Compare la couleur des maillots avant et après un contact |
 | Contacts | `contacts.py` | Corrige les numéros échangés pendant un contact ou une interruption |
 | Apparence | `apparence.py` | OSNet résume l'aspect de chaque piste à partir de quelques vues dégagées |
+| Numéros | `numeros.py`, `lecteur.py` | PARSeq lit le numéro des maillots ; les lectures de chaque piste votent |
 | Arbitre | `arbitre.py` | Réunit les pistes d'un même joueur |
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
@@ -157,6 +158,18 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 1. Deux pistes visibles en même temps sont deux joueurs différents.
 2. Tous les joueurs sont traités ensemble. Une piste déjà attribuée à un coéquipier n'est plus disponible pour la cible.
 3. Si un autre joueur ressemble presque autant, l'arbitre s'abstient et le joueur reste `PERDU`.
+
+### Comment le numéro du maillot aide
+
+Deux coéquipiers portent la même tenue, mais pas le même numéro. Une image sur trois, le programme lit le numéro des joueurs dégagés qui mesurent au moins 65 pixels de haut. Une lecture seule est souvent fausse : il faut au moins trois lectures sûres et une majorité de 70 % pour qu'une piste reçoive un numéro. Ce numéro sert de trois façons :
+
+- une piste lue « 7 » puis « 4 » a changé de joueur : elle est coupée au moment du contact ;
+- deux pistes au même numéro et au maillot semblable sont réunies en priorité ;
+- deux pistes aux numéros différents ne sont jamais réunies.
+
+Si `joueur.numero` est rempli dans la configuration, il compte comme quatre lectures au moment du clic. **Il doit donc être exact.** Sinon, laissez `""`.
+
+Le lecteur est [PARSeq](https://github.com/baudm/parseq), affiné sur les maillots de basketball de [E-BARD](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-JerseyNumberRecognition) avec `scripts/entrainer_lecteur.py`. `numeros.actif: false` coupe cette étape.
 
 ### Aider le programme quand le joueur revient
 
@@ -220,7 +233,11 @@ Le basketball est bien plus difficile que le football. Sur le premier extrait, 4
 
 ## Vidéos jamais vues
 
-Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé. Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
+Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé.
+
+Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur.
+
+Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
 
 ## Handball et rugby
 
@@ -247,4 +264,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers et reid sont sous licence Apache 2.0. Les polices Anton et Barlow Condensed sont sous licence OFL.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt. [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers, reid et PARSeq sont sous licence Apache 2.0. Le lecteur de numéros a été affiné sur E-BARD JerseyNumberRecognition (Gabriele Giudici), sous licence CC BY 4.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

@@ -8,14 +8,19 @@ coéquipier ne peut plus être confondue avec la cible.
 Deux règles évitent les erreurs :
 - deux pistes visibles en même temps sont forcément deux joueurs différents ;
 - si un autre joueur ressemble presque autant, l'arbitre s'abstient.
+
+Quand les numéros de maillot sont lisibles, ils passent avant la ressemblance :
+le même numéro dans la même équipe réunit deux pistes, deux numéros différents l'interdisent.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 
 import numpy as np
 
+from . import numeros
 from .config import Arbitre
 
 CHEVAUCHEMENT_TOLERE = 3  # images ; deux pistes d'un joueur peuvent se croiser brièvement
@@ -26,6 +31,7 @@ class _Groupe:
     pistes: list[int]
     periodes: list[tuple[int, int]]  # (première, dernière image) de chaque piste
     vecteurs: np.ndarray
+    lectures: list[numeros.Lecture]
 
     @property
     def centre(self) -> np.ndarray:
@@ -33,13 +39,18 @@ class _Groupe:
         return moyenne / np.linalg.norm(moyenne)
 
 
-def regrouper(pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: Arbitre) -> dict[int, int]:
+def regrouper(
+    pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: Arbitre, lectures: list[numeros.Lecture] = (),
+) -> dict[int, int]:
     """Associe chaque piste à une identité, nommée d'après la plus ancienne piste du groupe."""
+    lues = defaultdict(list)
+    for lecture in lectures:
+        lues[lecture.piste].append(lecture)
     groupes = []
     for piste in np.unique(pistes[:, 6]).astype(int):
         if piste in empreintes:
             images = pistes[pistes[:, 6] == piste, 0]
-            groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste]))
+            groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste]))
 
     while (paire := _meilleure_paire(groupes, reglages)) is not None:
         i, j = paire
@@ -47,6 +58,7 @@ def regrouper(pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: A
         a.pistes += b.pistes
         a.periodes += b.periodes
         a.vecteurs = np.concatenate([a.vecteurs, b.vecteurs])
+        a.lectures = a.lectures + b.lectures
 
     identites = {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
     for groupe in groupes:
@@ -69,6 +81,7 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     np.fill_diagonal(simultanes, False)
     possible = np.where(simultanes, -1.0, ressemblance)
     np.fill_diagonal(possible, -1.0)  # un groupe ne se réunit pas avec lui-même
+    _tenir_compte_des_numeros(possible, simultanes, groupes)
 
     for rang in np.argsort(-possible, axis=None):
         i, j = sorted(map(int, np.unravel_index(rang, possible.shape)))
@@ -81,6 +94,19 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
         if possible[i, j] - rival >= reglages.ecart:
             return i, j
     return None
+
+
+def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe]) -> None:
+    lus = [numeros.voter(g.lectures, numeros.VOTES_ARBITRE) for g in groupes]
+    for i in range(len(groupes)):
+        for j in range(len(groupes)):
+            if i == j or simultanes[i, j] or lus[i] is None or lus[j] is None:
+                continue
+            if lus[i] == lus[j]:
+                if possible[i, j] >= numeros.MEME_EQUIPE:
+                    possible[i, j] += 1  # passe avant toutes les paires sans numéro commun
+            elif not numeros.compatibles(lus[i], lus[j]):
+                possible[i, j] = -1.0
 
 
 def _simultanes(a: _Groupe, b: _Groupe) -> bool:
