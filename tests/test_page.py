@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from suivi_joueur import cible, video
+from suivi_joueur import cible, journal, stats, video
 from suivi_joueur.cible import Etat
 from suivi_joueur.page import exemples
 from suivi_joueur.page.matchs import Match, decouper_passages
@@ -109,6 +109,17 @@ def test_passages():
     etats = ["PERDU"] * 10 + ["SUIVI"] * 40 + ["PERDU"] * 5 + ["DOUTE"] * 40 + ["PERDU"] * 50 + ["SUIVI"] * 5
     # La petite absence ne coupe pas, et les 5 dernières images sont trop courtes pour un passage.
     assert decouper_passages(etats, IPS) == [(10, 94)]
+
+
+def test_la_fiche_et_la_video_donnent_la_meme_duree_a_verifier(tmp_path):
+    etats = [Etat.SUIVI] * 40 + [Etat.DOUTE] * 2 + [Etat.SUIVI] * 30 + [Etat.PERDU] * 30 + [Etat.MASQUE] * 5 + [Etat.SUIVI] * 20
+    positions = [cible.Position(i, e, 1, None if e == Etat.PERDU else (0, 0, 10, 20), 0.9) for i, e in enumerate(etats)]
+    fiche = Match.creer(tmp_path, "m.mp4")
+    fiche.noter(extrait={"ips": IPS})
+    journal.ecrire(fiche.dossier / "journal.csv", positions, IPS)
+    filmees = stats.calculer(positions, None, IPS)
+    assert fiche.bilan()["a_verifier"] == pytest.approx(filmees.douteuse_s)
+    assert fiche.bilan()["visible"] == pytest.approx(filmees.visible_s)
 
 
 @pytest.fixture

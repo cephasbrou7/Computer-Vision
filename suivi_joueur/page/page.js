@@ -499,7 +499,7 @@ function repondre(vue) {
 function ecranRecuperer() {
   const { passages, portrait: vue, visible, duree, a_verifier } = match.bilan;
   $("panneau").innerHTML = `<div class="choix"><label><input type="radio" name="mode" id="mode-p" ${enPassages ? "checked" : ""}><span>Passages</span></label><label><input type="radio" name="mode" id="mode-v" ${enPassages ? "" : "checked"}><span>Vidéo entière</span></label></div>
-    <div><h2 id="compte"></h2><p class="gris">Décochez un passage pour le retirer du montage.</p></div>
+    <div><h2 id="compte"></h2><p class="gris">Décochez un passage pour le retirer du montage. Ceux de moins d'une seconde n'y sont pas.</p></div>
     <ul class="passages">${passages.map(([a, b], i) => `<li><button data-debut="${a}"><span>${minute(a / ips())} à ${minute((b + 1) / ips())}<small>${secondes((b - a + 1) / ips())}</small></span></button><input type="checkbox" data-rang="${i}" aria-label="Garder le passage ${i + 1}" ${match.retires.includes(i) ? "" : "checked"}></li>`).join("")}</ul>
     <div class="rang">${match.affichages?.length ? '<button class="second" id="habiller">Changer l\'habillage</button>' : ""}<button class="second" id="autre">Suivre un autre joueur</button></div>`;
   $("mode-p").onchange = () => { enPassages = true; placer(prochain(numero)); lire(); };

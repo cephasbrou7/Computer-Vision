@@ -20,7 +20,8 @@ import numpy as np
 import yaml
 
 from .. import config
-from ..cible import Etat
+from ..cible import Etat, Position
+from ..etiquette import images_douteuses
 from .questions import Question, Reponse, Suivi, Vue, depuis_dictionnaire, en_dictionnaire, piste_a, poser
 
 DUREE_MAXIMALE_S = 60   # au-delà, le calcul serait trop long sur un ordinateur ou un Colab gratuit
@@ -240,12 +241,15 @@ class Match:
         ips = self.etat["extrait"]["ips"]
         etats = [ligne["etat"] for ligne in lignes]
         passages = decouper_passages(etats, ips)
+        # Même règle que dans la vidéo, sinon la fiche et le bilan filmé donneraient deux durées différentes.
+        douteuses = images_douteuses([Position(i, Etat(e)) for i, e in enumerate(etats)], ips)
+        montres = [Etat.DOUTE.value if d and e != Etat.PERDU.value else e for e, d in zip(etats, douteuses)]
         visibles = [ligne for ligne in lignes if ligne["etat"] == Etat.SUIVI.value]
         portrait = max(visibles, key=lambda li: float(li["confiance"]) * (float(li["y2"]) - float(li["y1"])), default=None)
         return {
-            "etats": _segments(etats), "passages": passages,
+            "etats": _segments(montres), "passages": passages,
             "visible": sum(e != Etat.PERDU.value for e in etats) / ips, "duree": len(etats) / ips,
-            "a_verifier": sum(e in (Etat.DOUTE.value, Etat.MASQUE.value) for e in etats) / ips,
+            "a_verifier": sum(e == Etat.DOUTE.value for e in montres) / ips,
             "portrait": portrait and {"image": int(portrait["image"]),
                                       "boite": [float(portrait[c]) for c in ("x1", "y1", "x2", "y2")]},
         }
