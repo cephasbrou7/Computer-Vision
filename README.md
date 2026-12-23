@@ -192,6 +192,19 @@ Si `joueur.numero` est rempli dans la configuration, il compte comme quatre lect
 
 Le lecteur est [PARSeq](https://github.com/baudm/parseq), affiné sur les maillots de basketball de [E-BARD](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-JerseyNumberRecognition) avec `scripts/entrainer_lecteur.py`. `numeros.actif: false` coupe cette étape.
 
+### Entraîner un meilleur modèle d'apparence (en cours)
+
+Le modèle actuel, OSNet, a été spécialisé par Roboflow sur SportsMOT. Le notebook [`notebooks/colab_reconnaissance.ipynb`](notebooks/colab_reconnaissance.ipynb) entraîne un candidat plus fort au départ, SOLIDER, sur SportsMOT, E-BARD et SoccerNet-ReID. Il n'est pas encore utilisé par le programme.
+
+Un essai court sur la plus petite version (600 pas, sans GPU) donne ceci sur 10 extraits absents de l'entraînement. On cherche un joueur parmi tous les présents, au moins 3 secondes plus tard :
+
+| Modèle | Joueurs reconnus | Réponses possibles avec 95 % de réussite |
+| --- | --- | --- |
+| OSNet actuel | 74,2 % | 40,7 % |
+| SOLIDER Tiny, essai court | 78,2 % | 50,0 % |
+
+Huit extraits sur dix montent, deux baissent. Ces extraits servent à choisir le modèle, et les boîtes des joueurs y sont celles des annotations : ce n'est pas un score de suivi. Le remplacement se décidera sur les matchs réservés au test. Les données ne permettent pas d'usage commercial (SportsMOT) ou n'indiquent pas leur licence (SoccerNet-ReID) : le modèle entraîné ne doit pas être publié sans vérifier ce point.
+
 ### Aider le programme quand le joueur revient
 
 Quand plusieurs coéquipiers se ressemblent, l'arbitre s'abstient et le joueur reste `PERDU`. On peut alors le désigner une nouvelle fois, sans recalculer les détections. Chaque rappel donne une image et un point :

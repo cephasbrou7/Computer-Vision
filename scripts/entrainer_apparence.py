@@ -29,6 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from suivi_joueur.reconnaissance import HAUTEUR, LARGEUR, Reseau, poids_de_depart, preparer  # noqa: E402
 
 SOLIDER = "tuandunghcmut/solider_{}_224"  # copie des poids officiels au format safetensors
+SOLIDER_VERSIONS = {"tiny": "1749a75271a2cb392909fb3a3729202c7207d5d0", "small": "97f555fb6fbd60407ef62da909077f7d994e39cb",
+                    "base": "2e19bedd2bd8a0dbe90ce3f8e655e51c3f246c88"}
 JOUEURS, VUES = 8, 4       # par groupe : 8 joueurs du même extrait, 4 images chacun
 PARTS = {"sportsmot": 0.55, "ebard": 0.15, "soccernet": 0.30}
 TEMPERATURE = 0.07
@@ -253,7 +255,7 @@ def main() -> None:
 
     torch.manual_seed(0)
     reseau, lisse = Reseau(arguments.taille, abandon=0.1), Reseau(arguments.taille).eval().requires_grad_(False)
-    depart = hf_hub_download(SOLIDER.format(arguments.taille), "model.safetensors")
+    depart = hf_hub_download(SOLIDER.format(arguments.taille), "model.safetensors", revision=SOLIDER_VERSIONS[arguments.taille])
     poids_de_depart(reseau, Path(depart))
     lisse.load_state_dict(reseau.state_dict())
     reseau, lisse = reseau.to(appareil).train(), lisse.to(appareil)
