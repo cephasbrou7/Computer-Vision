@@ -102,6 +102,8 @@ Chaque réponse est enregistrée dans `sorties/page/exemples_corriges/` : un fic
 
 ## Vitrine en ligne
 
+Adresse publique : https://cephasbrou-repere.static.hf.space
+
 Le dossier `vitrine/` contient un site sans calcul : un match par sport, déjà analysé, où l'on coche ce que la vidéo affiche. Le navigateur pose l'habillage sur la vidéo isolée, avec les dessins et les places calculés par le programme.
 
 ```bash
