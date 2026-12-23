@@ -215,7 +215,18 @@ Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces ext
 | Rugby | 83,7 % (1,3 %) | 76,1 % (9,9 %) |
 | **Moyenne** | **77,4 % (2,8 %)** | **77,5 % (5,8 %)** |
 
-SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois plus. Ni l'entraînement ni les extraits de réglage ne contiennent de handball ou de rugby. La baisse au rugby vient surtout d'une joueuse, sur deux vidéos seulement.
+SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois plus. Ni l'entraînement ni ces 8 extraits de réglage ne contiennent de handball ou de rugby. La baisse au rugby vient surtout d'une joueuse, sur deux vidéos seulement.
+
+**Second réglage, avec du handball et du rugby.** Quatre extraits ont été annotés à la main (trois de handball, un de rugby masculin, 36 joueurs), dans des vidéos absentes du banc. La règle de choix a été écrite avant la mesure : la plus grande différence entre images justes et images ailleurs, les quatre sports comptant autant. Sur les 12 extraits et 30 réglages, le meilleur est exactement celui du premier réglage (0,85 et 0,01). Le résultat du banc ci-dessus reste donc valable, il n'a pas été recalculé, et OSNet reste en place.
+
+| Extraits de réglage | OSNet actuel | SOLIDER, 0,85 et 0,01 |
+| --- | --- | --- |
+| Football (6) | 80,9 % (5,3 %) | 86,5 % (4,9 %) |
+| Basketball (2) | 49,1 % (9,2 %) | 60,0 % (8,6 %) |
+| Handball (3) | 73,8 % (11,0 %) | 78,7 % (11,0 %) |
+| Rugby (1) | 74,4 % (16,9 %) | 74,5 % (18,0 %) |
+
+Ces chiffres servent à choisir un réglage, pas à juger : ils sont mesurés sans la vérification par le contour ni la lecture des numéros. Au rugby, changer les seuils ne change presque rien : les erreurs viennent des pistes qui passent d'un joueur à l'autre dans les contacts, avant que l'apparence ne soit comparée (sans aucune comparaison d'apparence, l'extrait donne déjà 16,9 % d'images ailleurs).
 
 Pour l'essayer, avec ses propres seuils :
 
