@@ -16,7 +16,7 @@ Une règle guide les choix qui suivent : si le programme n'est pas sûr, il écr
 
 ### Détecter
 
-RF-DETR Medium repère les personnes sur chaque image, sans réentraînement. Sa licence Apache 2.0 a compté dans le choix, car les modèles YOLO d'Ultralytics sont sous AGPL.
+RF-DETR Medium repère les personnes sur chaque image. Nous utilisons ses poids publics, sans réentraînement. Sa licence Apache 2.0 a compté dans le choix, car les modèles YOLO d'Ultralytics sont sous AGPL.
 
 ### Suivre
 
@@ -47,6 +47,10 @@ Il n'existe pas d'annotations pour nos vidéos de handball et de rugby. Elles on
 Les seuils de l'arbitre ont été choisis sur trois extraits de football. D'autres extraits servent de contrôle. Une troisième série, jamais regardée avant, a été lancée avec des réglages figés pour savoir si le programme généralise.
 
 ## 4. Résultats
+
+### Le détecteur
+
+Sur six extraits annotés de football et de basketball, RF-DETR retrouve entre 97,5 % et 99,5 % des boîtes de joueurs. C'est pourquoi nous ne l'avons pas réentraîné : les images perdues viennent de l'identité. Il n'y a pas de mesure équivalente pour le handball et le rugby.
 
 ### Ce qu'apporte chaque brique
 
