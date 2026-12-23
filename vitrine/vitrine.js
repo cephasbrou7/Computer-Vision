@@ -1,4 +1,4 @@
-/* Vitrine : quatre matchs déjà calculés. Le navigateur pose l'habillage sur la vidéo isolée,
+/* Vitrine : des passages déjà calculés. Le navigateur pose l'habillage sur la vidéo isolée,
    avec les mêmes dessins et les mêmes places que le programme (scripts/exporter_vitrine.py). */
 "use strict";
 
@@ -6,14 +6,25 @@ const $ = (id) => document.getElementById(id);
 /* Les matchs peuvent être hébergés ailleurs que la page. La deuxième adresse sert si la première échoue. */
 const MATCHS = window.ADRESSES_MATCHS || ["matchs/"];
 const SPORTS = {
-  football: { nom: "Football", couleur: "#1d3f94", note: "Football : le bon joueur est suivi sur les 300 images, d'après les positions publiées avec la vidéo." },
-  basketball: { nom: "Basketball", couleur: "#0f6b57", note: "Basketball : le bon joueur est suivi sur les 288 images, d'après les positions publiées avec la vidéo." },
-  handball: { nom: "Handball", couleur: "#8a4b12", note: "Handball : le bon joueur est suivi sur les 360 images, d'après les positions publiées avec la vidéo. Passage facile, car il reste loin des autres." },
-  rugby: { nom: "Rugby", couleur: "#2c5f2e", note: "Rugby : contrôlé à l'œil seulement. Les réglages ont été mis au point sur cette vidéo : elle ne prouve pas que le programme réussit sur un autre match." },
+  football: { nom: "Football", couleur: "#1d3f94" }, basketball: { nom: "Basketball", couleur: "#0f6b57" },
+  handball: { nom: "Handball", couleur: "#8a4b12" }, rugby: { nom: "Rugby", couleur: "#2c5f2e" },
 };
+/* Un passage est un dossier de matchs/. Le premier de chaque sport s'ouvre par défaut. */
+const PASSAGES = {
+  football_difficile: { sport: "football", type: "Passage difficile", note: "Le n° 4 sort de l'image 3 secondes. Le programme ne le reconnaît pas à son retour. Un seul clic le lui redonne, et il le garde jusqu'à la fin, sauf un tiers de seconde pendant le tacle. Sans ce clic, il restait perdu. Mesuré avec les positions publiées avec la vidéo." },
+  football: { sport: "football", type: "Joueur dégagé", note: "Le bon joueur est suivi sur les 300 images, d'après les positions publiées avec la vidéo." },
+  basketball_difficile: { sport: "basketball", type: "Passage difficile", note: "Le n° 12 est serré par plusieurs joueurs, puis sort 3 secondes de l'image. Le programme le retrouve seul, environ 2 secondes après son retour, car un joueur le cache à moitié. Il n'en suit jamais un autre. Mesuré avec les positions publiées avec la vidéo." },
+  basketball: { sport: "basketball", type: "Joueur dégagé", note: "Le bon joueur est suivi sur les 288 images, d'après les positions publiées avec la vidéo." },
+  handball_difficile: { sport: "handball", type: "Passage difficile", note: "Le n° 14 sort deux fois presque entièrement de l'image. La première fois, le programme le retrouve tout de suite. La deuxième, il revient au milieu d'un groupe et le programme met 4 secondes à le retrouver, seul et sans suivre un autre joueur. Mesuré avec les positions publiées avec la vidéo." },
+  handball: { sport: "handball", type: "Joueur dégagé", note: "Le bon joueur est suivi sur les 360 images, d'après les positions publiées avec la vidéo. Il reste loin des autres." },
+  rugby: { sport: "rugby", type: "Passage difficile", note: "Contrôlé à l'œil seulement. Les réglages ont été mis au point sur cette vidéo : elle ne prouve pas que le programme réussit sur un autre match." },
+};
+const duSport = (sport) => Object.keys(PASSAGES).filter((nom) => PASSAGES[nom].sport === sport);
 const MOMENTS = {
   verifier: ["À vérifier", "var(--doute)"], entoure: ["3 joueurs ou plus autour", "var(--autour)"],
-  seul: ["Personne autour de lui", "var(--vu)"], absent: ["Hors de l'image", "var(--gris)"],
+  seul: ["Personne autour de lui", "var(--vu)"], absent: ["Hors de l'image ou perdu", "var(--gris)"],
+  redonne: ["Redonné d'un clic", "var(--encre)"],
+  autre: ["Erreur : un autre joueur est suivi", "var(--erreur)"], manque: ["Erreur : il est là, mais pas retrouvé", "var(--erreur)"],
 };
 const COULEURS = { Orange: "#f77f00", Blanc: "#ffffff", Bleu: "#39c2ff", Rose: "#ff4fa3" }; // orange : celui d'etiquette.py
 const EXTRAIT_MIN_S = 3; // un moment plus court est entouré d'un peu de vidéo
@@ -90,8 +101,11 @@ function charger(nom) {
 async function ouvrir(nom) {
   const moi = ++demande;
   if (match) actif().pause();
-  document.querySelectorAll("[data-sport]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sport === nom));
-  $("champ").style.setProperty("--champ", SPORTS[nom].couleur);
+  const { sport } = PASSAGES[nom];
+  document.querySelectorAll("[data-sport]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sport === sport));
+  document.querySelectorAll("[data-passage]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.passage === nom));
+  $("passages").replaceChildren(...choixPassage(sport, nom));
+  $("champ").style.setProperty("--champ", SPORTS[sport].couleur);
   attendre("Chargement de la vidéo…");
   try {
     const nouveau = await charger(nom);
@@ -329,12 +343,12 @@ function creer(balise, texte = "", classe = "") {
 }
 
 function fiche() {
-  const { visible, a_verifier } = match.stats, { nom, note } = SPORTS[match.nom], { numero: no, equipe, competition } = match.joueur;
+  const { visible, a_verifier } = match.stats, { sport, note } = PASSAGES[match.nom], { numero: no, equipe, competition } = match.joueur;
   $("numero").textContent = no;
   $("equipe").textContent = equipe;
   $("competition").textContent = competition;
   $("note").textContent = note;
-  ecran.setAttribute("aria-label", `${nom} : le numéro ${no} en lumière, le reste du match assombri`);
+  ecran.setAttribute("aria-label", `${SPORTS[sport].nom} : le numéro ${no} en lumière, le reste du match assombri`);
   $("chiffres").replaceChildren(...[["à l'écran", visible], ["à vérifier", a_verifier]].map(([texte, valeur]) => {
     const bloc = creer("div");
     bloc.append(creer("dt", texte), creer("dd", secondes(valeur)));
@@ -343,8 +357,11 @@ function fiche() {
 }
 
 function bandes() {
-  for (const cle of ["visible", "douteuse", "autour"]) {
-    $(cle).replaceChildren(...match.bandes[cle].map(([debut, fin, valeur]) => {
+  const { erreurs = [] } = match.bandes; // connues seulement si les vraies positions sont publiées
+  $("erreurs").hidden = $("nom-erreurs").hidden = !erreurs.length;
+  $("bandes").style.setProperty("--lignes", erreurs.length ? 4 : 3);
+  for (const cle of ["visible", "douteuse", "autour", "erreurs"]) {
+    $(cle).replaceChildren(...(match.bandes[cle] || []).map(([debut, fin, valeur]) => {
       const morceau = creer("b");
       morceau.style.left = `${100 * debut / match.images}%`;
       morceau.style.width = `${100 * (fin - debut) / match.images}%`;
@@ -433,28 +450,48 @@ for (const genre of ["click", "input"]) {
 
 /* ---------- Mise en place ---------- */
 
-function boutonSport(cle, contenu) {
+function boutonPassage(nom, contenu) {
   const bouton = creer("button");
   bouton.append(...contenu);
-  bouton.dataset.sport = cle;
-  bouton.onclick = () => ouvrir(cle);
+  bouton.dataset.passage = nom;
+  bouton.onclick = () => ouvrir(nom);
   return bouton;
 }
 
-function vignette(cle) {
-  const dessin = new Image(), adresses = MATCHS.map((adresse) => `${adresse}${cle}/vignette.webp`);
+function ongletSport(sport) {
+  const bouton = creer("button", SPORTS[sport].nom);
+  bouton.dataset.sport = sport;
+  bouton.onclick = () => ouvrir(duSport(sport)[0]);
+  return bouton;
+}
+
+/** Les passages d'un même sport, sous le nom du joueur. */
+function choixPassage(sport, choisi) {
+  const noms = duSport(sport);
+  if (noms.length < 2) return [];
+  return noms.map((nom) => {
+    const bouton = boutonPassage(nom, [PASSAGES[nom].type]);
+    bouton.setAttribute("aria-pressed", nom === choisi);
+    return bouton;
+  });
+}
+
+function vignette(nom) {
+  const dessin = new Image(), adresses = MATCHS.map((adresse) => `${adresse}${nom}/vignette.webp`);
   dessin.alt = "";
   dessin.onerror = () => { if (adresses.length) dessin.src = adresses.shift(); };
   dessin.src = adresses.shift();
-  const bouton = boutonSport(cle, [dessin, creer("span", SPORTS[cle].nom)]);
-  bouton.style.setProperty("--c", SPORTS[cle].couleur);
+  const { sport, type } = PASSAGES[nom], legende = creer("span", SPORTS[sport].nom);
+  legende.append(creer("small", type));
+  const bouton = boutonPassage(nom, [dessin, legende]);
+  bouton.style.setProperty("--c", SPORTS[sport].couleur);
   bouton.addEventListener("click", () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   return bouton;
 }
 
 $("lecture").innerHTML = ICONES.lire;
-$("onglets").replaceChildren(...Object.keys(SPORTS).map((cle) => boutonSport(cle, [SPORTS[cle].nom])));
-$("vignettes").replaceChildren(...Object.keys(SPORTS).map(vignette));
+$("onglets").replaceChildren(...Object.keys(SPORTS).map(ongletSport));
+$("vignettes").replaceChildren(...Object.keys(PASSAGES).map(vignette));
 $("couleurs").append(...Object.entries(COULEURS).map(([nom, valeur]) => {
   const ligne = creer("label"), choix = creer("input");
   Object.assign(choix, { type: "radio", name: "couleur", checked: valeur === couleur, title: nom });
@@ -464,4 +501,5 @@ $("couleurs").append(...Object.entries(COULEURS).map(([nom, valeur]) => {
   ligne.append(choix);
   return ligne;
 }));
-ouvrir(SPORTS[location.hash.slice(1)] ? location.hash.slice(1) : "football");
+const demandee = location.hash.slice(1);
+ouvrir(PASSAGES[demandee] ? demandee : duSport("football")[0]);

@@ -19,6 +19,7 @@
       <div id="joueur">
         <h1><span id="numero">&nbsp;</span><span id="equipe">&nbsp;</span></h1>
         <p id="competition"></p>
+        <div id="passages" role="group" aria-label="Passage"></div>
         <dl id="chiffres"></dl>
       </div>
       <div id="scene">
@@ -28,7 +29,7 @@
     </div>
   </div>
   <div class="large grille">
-    <section id="moments"><h2>Ses moments</h2><ol id="liste"></ol><p id="avis" role="status"></p></section>
+    <section id="moments"><h2>Ses moments</h2><p id="note"></p><ol id="liste"></ol><p id="avis" role="status"></p></section>
     <div id="lecteur">
       <div class="barre">
         <button id="lecture" aria-label="Lire"></button>
@@ -40,9 +41,9 @@
         </div>
       </div>
       <div id="bandes">
-        <div class="noms" aria-hidden="true"><span>À l'écran</span><span>À vérifier</span><span>Joueurs autour</span></div>
+        <div class="noms" aria-hidden="true"><span>À l'écran</span><span>À vérifier</span><span>Joueurs autour</span><span id="nom-erreurs" hidden>Erreurs</span></div>
         <div id="pistes">
-          <div id="visible"></div><div id="douteuse"></div><div id="autour"></div>
+          <div id="visible"></div><div id="douteuse"></div><div id="autour"></div><div id="erreurs" hidden></div>
           <i id="tete"></i>
           <input id="position" type="range" min="0" value="0" aria-label="Position dans la vidéo">
         </div>
@@ -56,20 +57,19 @@
       </fieldset>
     </div>
   </div>
-  <section class="large" id="sports"><h2>Les quatre matchs</h2><div id="vignettes"></div></section>
+  <section class="large" id="sports"><h2>Tous les passages</h2><div id="vignettes"></div></section>
 </main>
 <footer><div class="large suite">
   <section>
     <h2>Ce que fait le programme</h2>
     <p>Il repère les joueurs sur chaque image, relie leurs positions, puis vérifie que c'est toujours le bon joueur après un contact ou une sortie du champ. Quand il n'est pas sûr, il le dit : la vidéo affiche « à vérifier ».</p>
-    <p id="note"></p>
     <p>Il n'y a ni vitesse ni distance : la caméra et le terrain ne sont pas mesurés, donc ces chiffres seraient faux.</p>
-    <p>Ces quatre passages ont été calculés à l'avance. Pour analyser votre propre vidéo, ouvrez <a href="https://colab.research.google.com/github/cephasbrou7/Computer-Vision/blob/claude/project-thread-bf9flw/notebooks/colab_page.ipynb">l'application complète dans Google Colab</a> (compte Google nécessaire).</p>
+    <p>Ces passages ont été calculés à l'avance. Pour analyser votre propre vidéo, ouvrez <a href="https://colab.research.google.com/github/cephasbrou7/Computer-Vision/blob/claude/project-thread-bf9flw/notebooks/colab_page.ipynb">l'application complète dans Google Colab</a> (compte Google nécessaire).</p>
   </section>
   <section class="sources">
     <h2>Vidéos et code</h2>
     <ul>
-      <li>Football, handball et basketball : <a href="https://github.com/AtomScott/TeamTrack">TeamTrack</a>, matchs universitaires filmés au Japon et en Chine. © 2023 Atom Scott, <a href="matchs/LICENCE-TeamTrack.txt">licence MIT</a>. Vidéos recadrées, raccourcies et éclaircies.</li>
+      <li>Football, handball et basketball : <a href="https://github.com/AtomScott/TeamTrack">TeamTrack</a>, matchs universitaires filmés au Japon et en Chine. © 2023 Atom Scott, <a href="matchs/LICENCE-TeamTrack.txt">licence MIT</a>. Vidéos recadrées, raccourcies et éclaircies. La caméra d'origine filme tout le terrain : dans les passages difficiles, c'est notre cadrage plus serré qui fait sortir le joueur de l'image.</li>
       <li>Rugby : « 2024 World Rugby Sevens Challenger Montevideo - Men's Saturday V2 », NaBUru38, <a href="https://commons.wikimedia.org/wiki/File:2024_World_Rugby_Sevens_Challenger_Montevideo_-_Men%27s_Saturday_V2.webm">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>. Passage raccourci et traité par le programme. Les vidéos de rugby de cette page suivent la même licence, les extraits téléchargés aussi.</li>
       <li>Code : <a href="https://github.com/cephasbrou7/Computer-Vision">dépôt GitHub du projet</a>. Polices sous licence OFL : <a href="OFL-BigShoulders.txt">Big Shoulders</a> et <a href="OFL-Figtree.txt">Figtree</a>.</li>
     </ul>

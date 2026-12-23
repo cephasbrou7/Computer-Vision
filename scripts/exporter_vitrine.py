@@ -18,6 +18,7 @@ import itertools
 import json
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import cv2
@@ -42,6 +43,7 @@ REDUCTION = 2          # le masque est flou : la moitié de la définition suffi
 LARGEUR_PLANCHE = 2048
 MOMENT_MIN_S = 0.5     # plus court, on n'a pas le temps de voir
 SEUL_MIN_S = 3.0       # être seul est courant : seuls les longs passages comptent
+BORD = 160             # vignette : distance minimale du joueur au bord, en pixels
 TROU_S = 0.5           # une coupure plus courte ne sépare pas deux moments
 
 
@@ -114,10 +116,11 @@ def exporter(reglages: config.Config, dossier: Path, temoin: bool) -> None:
 
 
 def _vignette(dossier: Path, donnees: dict) -> None:
-    """Image sans doute la plus proche du milieu, coupée autour du joueur."""
+    """Image nette la plus proche du milieu, coupée autour du joueur."""
     doute = {rang for debut, fin, _ in donnees["bandes"]["douteuse"] for rang in range(debut, fin)}
     nettes = [rang for rang, pieds in enumerate(donnees["sol"]) if pieds and rang not in doute]
-    choisie = min(nettes, key=lambda rang: abs(rang - donnees["images"] / 2))
+    entieres = [rang for rang in nettes if BORD < donnees["sol"][rang][0] < donnees["largeur"] - BORD]  # pas à moitié sorti
+    choisie = min(entieres or nettes, key=lambda rang: abs(rang - donnees["images"] / 2))
     x, y, taille = donnees["sol"][choisie]
     largeur, hauteur = 800, 400
     gauche = int(np.clip(x - largeur / 2, 0, donnees["largeur"] - largeur))
@@ -179,7 +182,7 @@ def _habillage(reglages: config.Config, positions: list[Position], voisines: lis
                   "place": bilan._position},
         "direct": _panneaux(joueur, stats, vues, dimensions, planche, vide),
         "joueur": {"numero": str(joueur.numero), "equipe": joueur.equipe, "competition": joueur.competition},
-        "bandes": bandes(stats), "moments": moments(stats),
+        "bandes": bandes(stats), "moments": moments(stats, reglages.cible.rappels),
         "stats": {"visible": stats.visible_s, "total": stats.total_s, "a_verifier": stats.douteuse_s, "passages": len(stats.passages)},
         "dessins": planche.ecrire(dossier / "images.webp"), "masques": masques.ecrire(dossier / "masque.webp"),
     }
@@ -192,10 +195,10 @@ def bandes(stats: Stats) -> dict[str, list[list[int]]]:
             "autour": [m for m in _morceaux(niveaux) if m[2] >= 0]}
 
 
-def moments(stats: Stats) -> list[dict]:
-    """Passages où aller directement, dans l'ordre de la vidéo."""
+def moments(stats: Stats, rappels: Sequence = ()) -> list[dict]:
+    """Passages où aller directement, dans l'ordre de la vidéo. Un rappel est un clic qui redonne le joueur."""
     niveaux = np.array([stats.niveau(rang) if vu else -1 for rang, vu in enumerate(stats.visible)])
-    trouves = []
+    trouves = [{"genre": "redonne", "debut": int(image), "fin": min(len(niveaux), int(image) + round(stats.ips))} for image, _, _ in rappels]
     for genre, dedans, minimum in (("verifier", stats.douteuse, 0.0), ("entoure", niveaux == 2, MOMENT_MIN_S),
                                    ("seul", niveaux == 0, SEUL_MIN_S), ("absent", ~stats.visible, 0.0)):
         for debut, fin in _reunir(dedans, round(TROU_S * stats.ips)):
