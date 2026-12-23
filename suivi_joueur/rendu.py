@@ -9,12 +9,14 @@ import cv2
 import numpy as np
 
 from . import video
-from .bandeau import Bandeaux
+from .bandeau import Presentation
 from .cible import Position
-from .config import Joueur, Rendu
-from .etiquette import Etiquette, boites_lissees, images_douteuses
+from .config import Affichage, Joueur, Rendu
+from .etiquette import GLISSEMENT_S, Etiquette, boites_entieres, boites_lissees, cercle, pieds_caches
 from .geometrie import lisser
+from .panneau import Bilan, Direct, Frise
 from .silhouette import Silhouette
+from .stats import RAYON_ZONE, Stats, calculer
 
 
 def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) -> np.ndarray:
@@ -49,23 +51,28 @@ def rendre(
     images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
     infos: video.InfosVideo, sortie: Path, reglages: Rendu,
     voisines: list[np.ndarray] | None = None, joueur: Joueur | None = None,
+    affichage: Affichage | None = None,
 ) -> None:
     """Écrit la vidéo isolée.
 
     `images` associe à chaque image la silhouette du joueur, ou None. `voisines` donne
     les boîtes des autres joueurs, pour que l'étiquette ne les cache pas. Sans `joueur`,
-    la vidéo n'a ni étiquette ni bandeau.
+    la vidéo n'a aucun habillage. `affichage` choisit les éléments dessinés.
     """
     dimensions = (reglages.largeur, reglages.hauteur)
     cadrage = cadres(positions, infos, reglages)
-    etiquette = Etiquette(joueur.etiquette, reglages.hauteur) if joueur and joueur.etiquette else None
-    bandeaux = Bandeaux(joueur, positions, infos.ips, *dimensions) if joueur and joueur.etiquette else None
-    douteuses = images_douteuses(positions, infos.ips)
+    affichage = affichage or Affichage()
+    stats = calculer(positions, voisines, infos.ips)
+    etiquette = Etiquette(joueur.etiquette, reglages.hauteur) if joueur and joueur.etiquette and affichage.etiquette else None
     boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6)
+    # Au sol, le cercle garde sa place quand un autre joueur cache les pieds.
+    caches = stats.douteuse | pieds_caches(boites, voisines) if voisines else stats.douteuse
+    entieres = boites_entieres(boites, caches, infos.ips, GLISSEMENT_S)
     levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips) if etiquette and voisines else np.zeros(len(boites))
+    couches = _couches(joueur, affichage, stats, boites, cadrage, dimensions) if joueur else []
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
-        for (image, silhouette), position, boite, levee, douteuse, (x, y, largeur, _) in zip(
-                images, positions, boites, levees, douteuses, cadrage):
+        for rang, ((image, silhouette), position, boite, levee, (x, y, largeur, _)) in enumerate(zip(
+                images, positions, boites, levees, cadrage)):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -76,12 +83,46 @@ def rendre(
             else:  # joueur perdu : toute l'image est assombrie
                 lumiere = np.zeros(dimensions[::-1], np.uint8)
             vue = _assombrir(vue, lumiere, reglages.assombrissement)
-            if etiquette and boite is not None:
+            if joueur and boite is not None:
+                origine = np.array([x, y, x, y])
+                dans_la_vue, au_sol = (boite - origine) * echelle, (entieres[rang] - origine) * echelle
                 devant = lumiere if silhouette is not None else np.zeros_like(lumiere)
-                etiquette.dessiner(vue, (boite - [x, y, x, y]) * echelle, devant, levee, douteuse)
-            if bandeaux:
-                bandeaux.poser(vue, position.image - positions[0].image)
+                if affichage.zone_autour and stats.proches is not None:
+                    _zone(vue, au_sol, (stats.proches[rang] - origine) * echelle, devant)
+                if affichage.cercle:
+                    cercle(vue, au_sol, devant)
+            for couche in couches:
+                couche.poser(vue, rang)
+            if etiquette and boite is not None:  # en dernier : « à vérifier » reste toujours lisible
+                etiquette.dessiner(vue, dans_la_vue, levee, stats.douteuse[rang])
             ecrivain.ecrire(vue)
+
+
+def _couches(
+    joueur: Joueur, affichage: Affichage, stats: Stats, boites: list[np.ndarray | None], cadrage: np.ndarray,
+    dimensions: tuple[int, int],
+) -> list[Presentation | Direct | Frise | Bilan]:
+    """Éléments fixes de l'habillage, dans l'ordre où ils sont dessinés."""
+    echelles = dimensions[0] / cadrage[:, 2]
+    dans_la_vue = [None if boite is None else (boite - np.tile(cadre[:2], 2)) * echelle
+                   for boite, cadre, echelle in zip(boites, cadrage, echelles)]
+    couches = [Frise(stats, *dimensions)] if affichage.frise else []
+    debut, fin = 0.0, float(len(boites))
+    if affichage.bandeau and joueur.etiquette:
+        couches.append(Presentation(joueur, len(boites), stats.ips, *dimensions))
+        debut = couches[-1].duree
+    if affichage.bilan:
+        couches.append(Bilan(joueur, stats, dans_la_vue, *dimensions))
+        fin = couches[-1].debut
+    couches.append(Direct(joueur, affichage, stats, dans_la_vue, (debut, fin), *dimensions))
+    return couches
+
+
+def _zone(vue: np.ndarray, boite: np.ndarray, proches: np.ndarray, joueur: np.ndarray) -> None:
+    """Zone de comptage au sol, et un petit cercle aux pieds de chaque joueur compté."""
+    cercle(vue, boite, joueur, rayon=RAYON_ZONE, opacite=0.45)
+    for autre in proches:
+        cercle(vue, autre, joueur, rayon=0.16, opacite=0.9)
 
 
 def _levees(

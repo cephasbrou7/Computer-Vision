@@ -100,7 +100,7 @@ def lancer(reglages: config.Config) -> None:
     else:
         images = ((image, None) for image in video.lire(reglages.video))
     rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
-                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur)
+                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur, reglages.affichage)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
