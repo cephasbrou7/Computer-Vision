@@ -1,0 +1,45 @@
+# Vitrine en ligne. TeamTrack (© 2023 Atom Scott, licence MIT), extrait F_20220220_1_1890_1920, 12 s dès le début, cadre 1280x720+1920+280.
+video: donnees/vitrine/football/video.mp4
+sortie: sorties/vitrine/football
+cible:
+  image: 0
+  point:
+  - 807
+  - 423
+detection:
+  modele: medium
+  seuil: 0.25
+  lot: 4
+suivi:
+  methode: botsort
+  memoire_s: 2.0
+contour:
+  actif: true
+  modele: tiny
+  contact: 0.2
+arbitre:
+  actif: true
+  ressemblance: 0.8
+  ecart: 0.03
+rendu:
+  largeur: 1280
+  hauteur: 720
+  zoom: 4.0
+  lissage_s: 0.6
+  assombrissement: 0.55
+  silhouette: true
+joueur:
+  numero: 60
+  equipe: Équipe bleue
+  competition: Match universitaire
+  coin: bas_droite
+affichage:
+  bandeau: true
+  etiquette: true
+  cercle: true
+  temps_ecran: true
+  joueurs_autour: true
+  zone_autour: false
+  reapparitions: true
+  frise: true
+  bilan: true

@@ -1,0 +1,15 @@
+# Vitrine en ligne. TeamTrack (© 2023 Atom Scott, licence MIT), extrait Q1_side_210-end, 12 s à partir de 12 s, cadre 1920x1080+1440+464.
+video: donnees/vitrine/basketball/video.mp4
+sortie: sorties/vitrine/basketball
+cible:
+  image: 0
+  point:
+  - 248
+  - 428
+suivi:
+  confiance_forte: 0.3
+joueur:
+  numero: 1
+  equipe: Équipe blanche
+  competition: Match universitaire
+  coin: bas_gauche

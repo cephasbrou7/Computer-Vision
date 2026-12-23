@@ -4,8 +4,9 @@ La vitrine laisse cocher les éléments à afficher sans rien recalculer. Il lui
 - isole.mp4 : la vidéo isolée, sans habillage ;
 - origine.mp4 : le même passage avant traitement ;
 - images.webp : les dessins de l'habillage, faits par les mêmes modules que la vidéo finale ;
+- vignette.webp : une petite image pour choisir ce match ;
 - masque.webp : la silhouette du joueur, pour que les cercles passent derrière lui ;
-- donnees.json : la place de chaque élément, image par image.
+- donnees.json : la place de chaque élément, image par image, avec les bandes et les moments du joueur.
 
 Exemple : python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby
 """
@@ -35,10 +36,13 @@ from suivi_joueur.etiquette import (  # noqa: E402
     GLISSEMENT_S, Etiquette, boites_entieres, boites_lissees, boites_voisines, pieds_caches,
 )
 from suivi_joueur.panneau import Bilan, Direct, Frise  # noqa: E402
-from suivi_joueur.stats import calculer  # noqa: E402
+from suivi_joueur.stats import Stats, calculer  # noqa: E402
 
 REDUCTION = 2          # le masque est flou : la moitié de la définition suffit
 LARGEUR_PLANCHE = 2048
+MOMENT_MIN_S = 0.5     # plus court, on n'a pas le temps de voir
+SEUL_MIN_S = 3.0       # être seul est courant : seuls les longs passages comptent
+TROU_S = 0.5           # une coupure plus courte ne sépare pas deux moments
 
 
 class Planche:
@@ -106,6 +110,23 @@ def exporter(reglages: config.Config, dossier: Path, temoin: bool) -> None:
 
     donnees = _habillage(reglages, positions, voisines, infos, contours, dossier)
     (dossier / "donnees.json").write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    _vignette(dossier, donnees)
+
+
+def _vignette(dossier: Path, donnees: dict) -> None:
+    """Image sans doute la plus proche du milieu, coupée autour du joueur."""
+    doute = {rang for debut, fin, _ in donnees["bandes"]["douteuse"] for rang in range(debut, fin)}
+    nettes = [rang for rang, pieds in enumerate(donnees["sol"]) if pieds and rang not in doute]
+    choisie = min(nettes, key=lambda rang: abs(rang - donnees["images"] / 2))
+    x, y, taille = donnees["sol"][choisie]
+    largeur, hauteur = 800, 400
+    gauche = int(np.clip(x - largeur / 2, 0, donnees["largeur"] - largeur))
+    haut = int(np.clip(y - taille / 2 - hauteur / 2, 0, donnees["hauteur"] - hauteur))
+    lecteur = cv2.VideoCapture(str(dossier / "isole.mp4"))
+    lecteur.set(cv2.CAP_PROP_POS_FRAMES, choisie)
+    vue = lecteur.read()[1][haut:haut + hauteur, gauche:gauche + largeur, ::-1]
+    lecteur.release()
+    Image.fromarray(vue).resize((640, 320), Image.LANCZOS).save(dossier / "vignette.webp", quality=82)
 
 
 def _compresser(source: Path, sortie: Path, filtre: str, crf: int) -> None:
@@ -150,16 +171,53 @@ def _habillage(reglages: config.Config, positions: list[Position], voisines: lis
         "ips": infos.ips, "images": nb, "largeur": r.largeur, "hauteur": r.hauteur, "reduction": REDUCTION,
         "elements": [{"cle": cle, "texte": f.metadata["texte"], "aide": f.metadata["aide"], "actif": f.default}
                      for cle, f in Affichage.__dataclass_fields__.items()],
-        "etiquette": noms, "sol": sol, "zone": zone, "masque": masque,
+        "etiquette": noms, "filet": [etiquette._simple.largeur, max(2, round(r.hauteur / 180))], "sol": sol, "zone": zone, "masque": masque,
         "frise": {"barre": planche.calque(frise._barre), "repere": planche.calque(frise._repere)},
         "bandeau": {"dessin": planche.calque(presentation._calque), "duree": presentation.duree, "mouvement": presentation._mouvement,
                     "place": place(vide, presentation._calque, joueur.coin, presentation._marge)},
         "bilan": {"dessin": planche.calque(bilan._calque), "debut": bilan.debut, "mouvement": bilan._mouvement,
                   "place": bilan._position},
         "direct": _panneaux(joueur, stats, vues, dimensions, planche, vide),
+        "joueur": {"numero": str(joueur.numero), "equipe": joueur.equipe, "competition": joueur.competition},
+        "bandes": bandes(stats), "moments": moments(stats),
         "stats": {"visible": stats.visible_s, "total": stats.total_s, "a_verifier": stats.douteuse_s, "passages": len(stats.passages)},
         "dessins": planche.ecrire(dossier / "images.webp"), "masques": masques.ecrire(dossier / "masque.webp"),
     }
+
+
+def bandes(stats: Stats) -> dict[str, list[list[int]]]:
+    """Les trois bandes sous la vidéo. Chaque morceau : [début, fin exclue, valeur]."""
+    niveaux = np.array([stats.niveau(rang) if vu else -1 for rang, vu in enumerate(stats.visible)])
+    return {"visible": [m for m in _morceaux(stats.visible) if m[2]], "douteuse": [m for m in _morceaux(stats.douteuse) if m[2]],
+            "autour": [m for m in _morceaux(niveaux) if m[2] >= 0]}
+
+
+def moments(stats: Stats) -> list[dict]:
+    """Passages où aller directement, dans l'ordre de la vidéo."""
+    niveaux = np.array([stats.niveau(rang) if vu else -1 for rang, vu in enumerate(stats.visible)])
+    trouves = []
+    for genre, dedans, minimum in (("verifier", stats.douteuse, 0.0), ("entoure", niveaux == 2, MOMENT_MIN_S),
+                                   ("seul", niveaux == 0, SEUL_MIN_S), ("absent", ~stats.visible, 0.0)):
+        for debut, fin in _reunir(dedans, round(TROU_S * stats.ips)):
+            if fin - debut >= minimum * stats.ips:
+                trouves.append({"genre": genre, "debut": debut, "fin": fin})
+    return sorted(trouves, key=lambda moment: (moment["debut"], moment["fin"]))
+
+
+def _morceaux(valeurs: np.ndarray) -> list[list[int]]:
+    bords = [0, *(np.flatnonzero(np.diff(valeurs.astype(int))) + 1).tolist(), len(valeurs)]
+    return [[debut, fin, int(valeurs[debut])] for debut, fin in zip(bords, bords[1:])]
+
+
+def _reunir(dedans: np.ndarray, trou: int) -> list[tuple[int, int]]:
+    """Suites d'images vraies, en ignorant les coupures d'au plus `trou` images."""
+    suites: list[tuple[int, int]] = []
+    for debut, fin, vrai in _morceaux(dedans):
+        if vrai and suites and debut - suites[-1][1] <= trou:
+            suites[-1] = suites[-1][0], fin
+        elif vrai:
+            suites.append((debut, fin))
+    return suites
 
 
 def _pieds(boite: np.ndarray) -> list[int]:

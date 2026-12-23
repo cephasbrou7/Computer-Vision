@@ -111,6 +111,10 @@ python -m http.server 8010 -d vitrine     # puis http://localhost:8010
 python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby     # refaire un match
 ```
 
+Sous la vidéo, trois bandes montrent quand le joueur est à l'écran, quand il est à vérifier et combien de joueurs l'entourent. La liste des moments permet d'y aller directement et de télécharger l'extrait, avec les éléments cochés. Les réglages des trois autres matchs sont dans `configs/vitrine/`.
+
+Le site public lit ces fichiers sur GitHub, à une version précise : `scripts/page_publique.html` contient cette version, à remplacer pour le mettre à jour.
+
 Un nouveau match ne doit être ajouté que si sa licence permet de le publier. Les sources sont citées en bas du site.
 
 ## Fonctionnement

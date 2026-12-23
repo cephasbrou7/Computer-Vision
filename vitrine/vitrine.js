@@ -6,16 +6,28 @@ const $ = (id) => document.getElementById(id);
 /* Les matchs peuvent être hébergés ailleurs que la page. La deuxième adresse sert si la première échoue. */
 const MATCHS = window.ADRESSES_MATCHS || ["matchs/"];
 const SPORTS = {
-  football: { nom: "Football", titre: "Football", note: "Contrôlé avec les positions publiées avec la vidéo : le bon joueur est suivi sur les 300 images." },
-  basketball: { nom: "Basketball", titre: "Basketball", note: "Contrôlé avec les positions publiées avec la vidéo : le bon joueur est suivi sur les 288 images." },
-  handball: { nom: "Handball", titre: "Handball", note: "Contrôlé avec les positions publiées avec la vidéo : le bon joueur est suivi sur les 360 images. Passage facile, car il reste loin des autres." },
-  rugby: { nom: "Rugby", titre: "Rugby", note: "Contrôlé à l'œil seulement. Les réglages ont été mis au point sur cette vidéo : elle ne prouve pas que le programme réussit sur un autre match." },
+  football: { nom: "Football", couleur: "#1d3f94", note: "Football : le bon joueur est suivi sur les 300 images, d'après les positions publiées avec la vidéo." },
+  basketball: { nom: "Basketball", couleur: "#0f6b57", note: "Basketball : le bon joueur est suivi sur les 288 images, d'après les positions publiées avec la vidéo." },
+  handball: { nom: "Handball", couleur: "#8a4b12", note: "Handball : le bon joueur est suivi sur les 360 images, d'après les positions publiées avec la vidéo. Passage facile, car il reste loin des autres." },
+  rugby: { nom: "Rugby", couleur: "#2c5f2e", note: "Rugby : contrôlé à l'œil seulement. Les réglages ont été mis au point sur cette vidéo : elle ne prouve pas que le programme réussit sur un autre match." },
 };
-const ORANGE = "rgb(247,127,0)"; // celui d'etiquette.py
+const MOMENTS = {
+  verifier: ["À vérifier", "var(--doute)"], entoure: ["3 joueurs ou plus autour", "var(--autour)"],
+  seul: ["Personne autour de lui", "var(--vu)"], absent: ["Hors de l'image", "var(--gris)"],
+};
+const COULEURS = { Orange: "#f77f00", Blanc: "#ffffff", Bleu: "#39c2ff", Rose: "#ff4fa3" }; // orange : celui d'etiquette.py
+const EXTRAIT_MIN_S = 3; // un moment plus court est entouré d'un peu de vidéo
 const APLATISSEMENT = 0.3;       // cercle au sol vu de biais
+const TRAITS = {   // petit dessin de chaque élément
+  bandeau: "M3 14h18v6H3zM8 14v6M3 4h18", etiquette: "M3 5h18v8h-7l-2 4-2-4H3z", cercle: "M12 3v8M4 16c0-2 3.6-4 8-4s8 2 8 4-3.6 4-8 4-8-2-8-4z",
+  temps_ecran: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6", joueurs_autour: "M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 20c0-3.5 2.5-6 6-6s6 2.5 6 6M4 9v3M20 9v3",
+  zone_autour: "M2 12c0-4 4.5-7 10-7s10 3 10 7-4.5 7-10 7-10-3-10-7zM11 12h2", reapparitions: "M4 5v14M9 12h11M16 8l4 4-4 4", frise: "M3 12h18M8 8v8", bilan: "M5 20V10M12 20V4M19 20v-7",
+};
 const RAYONS = { joueur: 0.28, zone: 2, voisin: 0.16 }; // en hauteurs de joueur
 const ICONES = {
   lire: '<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0l15 9L1 18z" fill="currentColor"/></svg>',
+  prendre: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+  arret: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h14v14H1z" fill="currentColor"/></svg>',
   pause: '<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0h5v18H1zM10 0h5v18h-5z" fill="currentColor"/></svg>',
 };
 
@@ -28,6 +40,8 @@ let version = "isole"; // ou "origine"
 let numero = 0;        // image affichée
 let demande = 0;       // seul le dernier sport demandé compte
 let coches = null;     // éléments choisis, gardés d'un sport à l'autre
+let couleur = COULEURS.Orange;  // étiquette et cercles
+let enregistrement = null;      // extrait en cours de téléchargement
 const dejaCharges = {};
 
 /* ---------- Chargement ---------- */
@@ -76,7 +90,8 @@ function charger(nom) {
 async function ouvrir(nom) {
   const moi = ++demande;
   if (match) actif().pause();
-  document.querySelectorAll("#sports button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sport === nom));
+  document.querySelectorAll("[data-sport]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sport === nom));
+  $("champ").style.setProperty("--champ", SPORTS[nom].couleur);
   attendre("Chargement de la vidéo…");
   try {
     const nouveau = await charger(nom);
@@ -93,7 +108,10 @@ async function ouvrir(nom) {
   boutonsVersion();
   coches ??= Object.fromEntries(match.elements.map((e) => [e.cle, e.actif]));
   cases();
-  chiffres();
+  fiche();
+  bandes();
+  moments();
+  $("avis").textContent = "";
   $("position").max = match.images - 1;
   aller(0);
   lire();
@@ -140,12 +158,19 @@ function boutonLecture() {
   $("lecture").setAttribute("aria-label", arret ? "Lire" : "Pause");
 }
 
+const minute = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const secondes = (s) => `${s.toFixed(1).replace(".", ",")} s`;
+
 function montrerTemps(n) {
   numero = n;
-  const minute = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   $("position").value = n;
   $("position").setAttribute("aria-valuetext", minute(n / match.ips));
+  $("tete").style.left = `${100 * (n + 0.5) / match.images}%`;
   $("temps").textContent = `${minute(n / match.ips)} / ${minute(match.images / match.ips)}`;
+  document.querySelectorAll("#liste .aller").forEach((b, i) => {
+    const { debut, fin } = match.moments[i];
+    if (n >= debut && n < fin) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
 }
 
 $("lecture").onclick = ecran.onclick = () => {
@@ -214,7 +239,7 @@ function cercles(n) {
   if (!pieds || !(coches.cercle || coches.zone_autour)) return;
   auSol.globalCompositeOperation = "source-over";
   auSol.clearRect(0, 0, sol.width, sol.height);
-  auSol.strokeStyle = ORANGE;
+  auSol.strokeStyle = couleur;
   auSol.lineWidth = 3; // comme cv2.ellipse avec 2 pixels et des bords adoucis
   if (coches.zone_autour) {
     tracerCercle(pieds, RAYONS.zone, 0.45);
@@ -251,11 +276,11 @@ function habiller(n) {
   }
   if (coches.etiquette && match.etiquette[n]) {
     const [rang, x, y, milieu, tete] = match.etiquette[n], bas = y + match.dessins[rang][3];
-    if (tete > bas) {
-      ctx.fillStyle = ORANGE;
-      ctx.fillRect(milieu - 1, bas, 2, tete - bas);
-    }
+    ctx.fillStyle = couleur;
+    if (tete > bas) ctx.fillRect(milieu - 1, bas, 2, tete - bas);
     poser(rang, x, y);
+    ctx.fillStyle = couleur;
+    ctx.fillRect(x, bas - match.filet[1], match.filet[0], match.filet[1]);
   }
 }
 
@@ -273,12 +298,14 @@ function dessiner(n) {
 /* ---------- Choix et textes ---------- */
 
 function cases() {
-  $("cases").replaceChildren(...match.elements.map(({ cle, texte }) => {
+  $("cases").replaceChildren(...match.elements.map(({ cle, texte, aide }) => {
     const ligne = document.createElement("label"), boite = document.createElement("input");
     boite.type = "checkbox";
     boite.checked = coches[cle];
     boite.dataset.cle = cle;
     boite.onchange = () => { coches[cle] = boite.checked; dessiner(numero); };
+    ligne.insertAdjacentHTML("afterbegin", `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TRAITS[cle] || ""}"/></svg>`);
+    ligne.title = aide;
     ligne.append(boite, texte);
     return ligne;
   }));
@@ -294,27 +321,147 @@ $("tout").onclick = () => toutCocher(true);
 $("rien").onclick = () => toutCocher(false);
 document.querySelectorAll("[data-version]").forEach((b) => { b.onclick = () => changerVersion(b.dataset.version); });
 
-function chiffres() {
-  const secondes = (s) => `${s.toFixed(1).replace(".", ",")} s`;
-  const { visible, total, a_verifier } = match.stats, { titre, note } = SPORTS[match.nom];
-  $("nom-match").textContent = titre;
+function creer(balise, texte = "", classe = "") {
+  const element = document.createElement(balise);
+  element.textContent = texte;
+  if (classe) element.className = classe;
+  return element;
+}
+
+function fiche() {
+  const { visible, a_verifier } = match.stats, { nom, note } = SPORTS[match.nom], { numero: no, equipe, competition } = match.joueur;
+  $("numero").textContent = no;
+  $("equipe").textContent = equipe;
+  $("competition").textContent = competition;
   $("note").textContent = note;
-  ecran.setAttribute("aria-label", `${titre} : vidéo où un seul joueur est en lumière`);
-  $("chiffres").replaceChildren(...[["durée du passage", secondes(total)], ["joueur à l'écran", secondes(visible)], ["à vérifier", secondes(a_verifier)]].map(([nom, valeur]) => {
-    const bloc = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
-    dt.textContent = nom;
-    dd.textContent = valeur;
-    bloc.append(dt, dd);
+  ecran.setAttribute("aria-label", `${nom} : le numéro ${no} en lumière, le reste du match assombri`);
+  $("chiffres").replaceChildren(...[["à l'écran", visible], ["à vérifier", a_verifier]].map(([texte, valeur]) => {
+    const bloc = creer("div");
+    bloc.append(creer("dt", texte), creer("dd", secondes(valeur)));
     return bloc;
   }));
 }
 
-$("lecture").innerHTML = ICONES.lire;
-$("sports").replaceChildren(...Object.entries(SPORTS).map(([cle, { nom }]) => {
-  const bouton = document.createElement("button");
-  bouton.textContent = nom;
+function bandes() {
+  for (const cle of ["visible", "douteuse", "autour"]) {
+    $(cle).replaceChildren(...match.bandes[cle].map(([debut, fin, valeur]) => {
+      const morceau = creer("b");
+      morceau.style.left = `${100 * debut / match.images}%`;
+      morceau.style.width = `${100 * (fin - debut) / match.images}%`;
+      if (cle === "autour") morceau.style.height = ["12%", "50%", "100%"][valeur];
+      return morceau;
+    }));
+  }
+}
+
+/* ---------- Moments et extraits ---------- */
+
+const format = window.MediaRecorder && ecran.captureStream
+  && ["video/mp4;codecs=avc1.4D401F", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+
+function moments() {
+  $("liste").replaceChildren(...match.moments.map((moment) => {
+    const { debut, fin, genre } = moment, [texte, teinte] = MOMENTS[genre];
+    const ligne = creer("li"), vers = creer("button", "", "aller"), pastille = creer("i");
+    pastille.style.background = teinte;
+    vers.append(pastille, creer("time", minute(debut / match.ips)), creer("span", texte, "quoi"), creer("span", secondes((fin - debut) / match.ips), "long"));
+    vers.onclick = () => { aller(debut); lire(); };
+    ligne.append(vers);
+    if (format) {
+      const prendre = creer("button", "", "prendre");
+      prendre.innerHTML = ICONES.prendre;
+      prendre.title = "Télécharger cet extrait";
+      prendre.setAttribute("aria-label", `Télécharger l'extrait : ${texte}, ${minute(debut / match.ips)}`);
+      prendre.onclick = () => (enregistrement ? enregistrement.abandonner() : telecharger(moment, prendre));
+      ligne.append(prendre);
+    }
+    return ligne;
+  }));
+}
+
+/** Rejoue le moment et enregistre ce que montre l'écran, avec les éléments cochés. */
+async function telecharger({ debut, fin, genre }, bouton) {
+  const ajout = Math.max(0, Math.ceil((EXTRAIT_MIN_S * match.ips - (fin - debut)) / 2));
+  const depart = Math.max(0, debut - ajout), arrivee = Math.min(match.images, fin + ajout), duree = (arrivee - depart) / match.ips;
+  if (version !== "isole") await changerVersion("isole");
+  const video = match.isole, vitesse = video.playbackRate, morceaux = [];
+  video.pause();
+  video.loop = false;
+  video.playbackRate = 1;
+  await new Promise((fait) => { video.addEventListener("seeked", fait, { once: true }); aller(depart); });
+  const appareil = new MediaRecorder(ecran.captureStream(), { mimeType: format, videoBitsPerSecond: 8e6 });
+  appareil.ondataavailable = (e) => morceaux.push(e.data);
+  let garder = true;
+  enregistrement = { abandonner: () => { garder = false; finir(); } };
+  document.body.classList.add("occupe");
+  bouton.classList.add("arret");
+  bouton.innerHTML = ICONES.arret;
+  $("avis").textContent = `Préparation de l'extrait, ${Math.ceil(duree)} secondes…`;
+  const surveiller = setInterval(() => { if (video.ended || imageDe(video.currentTime) >= arrivee - 1) finir(); }, 15);
+  const finir = () => {
+    clearInterval(surveiller);
+    if (appareil.state !== "inactive") appareil.stop();
+  };
+  appareil.onstop = () => {
+    video.pause();
+    video.loop = true;
+    video.playbackRate = vitesse;
+    enregistrement = null;
+    document.body.classList.remove("occupe");
+    bouton.classList.remove("arret");
+    bouton.innerHTML = ICONES.prendre;
+    $("avis").textContent = garder ? "Extrait téléchargé." : "Extrait annulé.";
+    if (!garder) return;
+    const lien = creer("a"), type = format.split(";")[0];
+    lien.href = URL.createObjectURL(new Blob(morceaux, { type }));
+    lien.download = `repere-${match.nom}-${match.joueur.numero}-${genre}-${Math.floor(debut / match.ips)}s.${type.split("/")[1]}`;
+    lien.click();
+    setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+  };
+  appareil.start();
+  lire();
+}
+
+// Pendant l'enregistrement, seul le bouton d'arrêt répond : tout autre réglage finirait dans l'extrait.
+for (const genre of ["click", "input"]) {
+  document.addEventListener(genre, (e) => {
+    if (!enregistrement || e.target.closest(".arret, footer")) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+}
+
+/* ---------- Mise en place ---------- */
+
+function boutonSport(cle, contenu) {
+  const bouton = creer("button");
+  bouton.append(...contenu);
   bouton.dataset.sport = cle;
   bouton.onclick = () => ouvrir(cle);
   return bouton;
+}
+
+function vignette(cle) {
+  const dessin = new Image(), adresses = MATCHS.map((adresse) => `${adresse}${cle}/vignette.webp`);
+  dessin.alt = "";
+  dessin.onerror = () => { if (adresses.length) dessin.src = adresses.shift(); };
+  dessin.src = adresses.shift();
+  const bouton = boutonSport(cle, [dessin, creer("span", SPORTS[cle].nom)]);
+  bouton.style.setProperty("--c", SPORTS[cle].couleur);
+  bouton.addEventListener("click", () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  return bouton;
+}
+
+$("lecture").innerHTML = ICONES.lire;
+$("onglets").replaceChildren(...Object.keys(SPORTS).map((cle) => boutonSport(cle, [SPORTS[cle].nom])));
+$("vignettes").replaceChildren(...Object.keys(SPORTS).map(vignette));
+$("couleurs").append(...Object.entries(COULEURS).map(([nom, valeur]) => {
+  const ligne = creer("label"), choix = creer("input");
+  Object.assign(choix, { type: "radio", name: "couleur", checked: valeur === couleur, title: nom });
+  choix.setAttribute("aria-label", nom);
+  choix.style.setProperty("--c", valeur);
+  choix.onchange = () => { couleur = valeur; if (match) dessiner(numero); };
+  ligne.append(choix);
+  return ligne;
 }));
 ouvrir(SPORTS[location.hash.slice(1)] ? location.hash.slice(1) : "football");

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repère, un joueur à la fois</title>
+<meta name="description" content="Un programme suit un seul joueur dans une vidéo de match. Choisissez un sport, allez à ses moments et cochez ce que la vidéo affiche.">
+<link rel="icon" href="data:,">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1d3f94;color:#fff;font:600 20px/1.4 system-ui,sans-serif;text-align:center}</style>
+</head>
+<body>
+<p id="etat">Chargement de la page…</p>
+<noscript>Cette page a besoin de JavaScript.</noscript>
+<script>
+/* Page publique : elle affiche le dossier vitrine/ du dépôt GitHub, à la version indiquée ici. */
+const VERSION = "SHA";
+const SOURCES = [
+  `https://raw.githubusercontent.com/cephasbrou7/Computer-Vision/${VERSION}/vitrine/`,
+  `https://cdn.jsdelivr.net/gh/cephasbrou7/Computer-Vision@${VERSION}/vitrine/`,
+];
+(async () => {
+  for (const source of SOURCES) {
+    try {
+      const [page, style, code] = await Promise.all(["index.html", "vitrine.css", "vitrine.js"].map(async (fichier) => {
+        const reponse = await fetch(source + fichier);
+        if (!reponse.ok) throw new Error(`${fichier} : ${reponse.status}`);
+        return reponse.text();
+      }));
+      const adresses = `window.ADRESSES_MATCHS=${JSON.stringify(SOURCES.map((s) => `${s}matchs/`))};`;
+      const complete = page
+        .replace('<link rel="stylesheet" href="vitrine.css">', () => `<style>${style.replaceAll("url(", `url(${source}`)}</style>`)
+        .replace('<script src="vitrine.js"><\/script>', () => `<script>${adresses}<\/script><script>${code}<\/script>`)
+        .replace(/href="((?:matchs\/|OFL-)[^"]+)"/g, (_, chemin) => `href="${source}${chemin}"`);
+      document.open();
+      document.write(complete);
+      document.close();
+      return;
+    } catch (erreur) { console.error(erreur); }
+  }
+  document.getElementById("etat").textContent = "La page n'a pas pu être chargée. Vérifiez votre connexion, puis rechargez.";
+})();
+</script>
+</body>
+</html>
