@@ -5,7 +5,9 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
+**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) est à l'état de brouillon.
+
+![Schéma d'architecture](docs/architecture.png)
 
 ## Utilisation avec Docker
 
@@ -167,6 +169,8 @@ cible:
   rappels: [[235, 512, 272]]
 ```
 
+Un rappel corrige aussi une erreur. Si l'étiquette est passée sur un autre joueur, la piste désignée la remplace dès sa première image. Exemple : sur une vidéo de rugby féminin, l'étiquette passait sur l'arbitre vers l'image 320 ; avec un seul rappel, la joueuse n° 16 est suivie jusqu'à l'image 530 sur 580 (contrôle visuel sur 24 images). Cette règle a été écrite après avoir vu cette erreur : l'exemple montre qu'elle fonctionne, il ne prouve pas qu'elle réussit partout.
+
 Cette aide est facultative. Tous les résultats ci-dessous sont mesurés sans elle.
 
 ### États du journal
@@ -184,21 +188,21 @@ Mesures sur cinq extraits de SportsMOT (18 à 22 secondes, 720p), avec RF-DETR M
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
 | `v_G-vNjfx1GGc_c008` | 12 | 76,0 % | 91,3 % | 91,3 % | 0 / 1 / 1 |
-| `v_ITo3sCnpw_k_c010` | 12 | 42,9 % | 72,6 % | 75,8 % | 2 / 3 / 1 |
+| `v_ITo3sCnpw_k_c010` | 12 | 42,9 % | 72,7 % | 75,8 % | 2 / 4 / 1 |
 | `v_2QhNRucNC7E_c017` | 19 | 66,7 % | 86,8 % | 86,8 % | 0 / 2 / 2 |
-| `v_i2_L4qquVg0_c009` (contrôle) | 17 | 53,6 % | 77,5 % | 77,5 % | 2 / 25 / 25 |
-| `v_dw7LOz17Omg_c053` (contrôle) | 20 | 36,3 % | 52,8 % | 60,3 % | 9 / 20 / 16 |
+| `v_i2_L4qquVg0_c009` (contrôle) | 17 | 53,6 % | 77,5 % | 77,6 % | 2 / 24 / 19 |
+| `v_dw7LOz17Omg_c053` (contrôle) | 20 | 36,3 % | 52,9 % | 53,9 % | 9 / 20 / 15 |
 
-« Transferts » compte les passages du suivi vers un autre joueur, dans l'ordre des trois colonnes précédentes. Le contour est mesuré avec le modèle `tiny`.
+« Transferts » compte les passages du suivi vers un autre joueur, dans l'ordre des trois colonnes précédentes. La colonne « + contour » comprend la coupure au changement de maillot. Le contour est mesuré avec le modèle `tiny`.
 
-Les échanges durables sont les cas où une piste reste au moins 10 images sur un joueur, puis au moins 10 sur un autre. Sur les cinq extraits, le contour en répare 6 sur 7 et n'en crée aucun.
+Les échanges durables sont les cas où une piste reste au moins 10 images sur un joueur, puis au moins 10 sur un autre. Dans une version précédente, qui vérifiait les contacts de tous les joueurs, le contour en réparait 6 sur 7 sur les cinq extraits et n'en créait aucun.
 
 Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux extraits de contrôle ont servi à corriger la règle du clic, mais pas les seuils. OSNet a été entraîné sur la partie « train » de SportsMOT ; ces extraits viennent de la partie « val ».
 
 **Limites constatées :**
 
 - **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic.
-- **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. C'est la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
+- **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. Dans une mesure précédente, c'était la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
 - **Prudence de l'arbitre.** Quand deux coéquipiers se ressemblent trop, il laisse le joueur `PERDU` au lieu de deviner.
 
 Sans arbitre, BoT-SORT et ByteTrack ont été comparés sur les trois premiers extraits : 61,9 % contre 57,5 % en moyenne, avec 2 transferts contre 6.
@@ -209,10 +213,14 @@ Même méthode, sur deux extraits de SportsMOT. Le deuxième sert de contrôle.
 
 | Extrait | Joueurs | Suivi seul | + arbitre | + contour | Transferts |
 | --- | --- | --- | --- | --- | --- |
-| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 62,1 % | 80,4 % | 8 / 12 / 3 |
-| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 50,2 % | 8 / 14 / 20 |
+| `v_BgwzTUxJaeU_c008` | 10 | 31,0 % | 62,1 % | 80,9 % | 8 / 12 / 2 |
+| `v_5ekaksddqrc_c001` (contrôle) | 10 | 31,9 % | 46,5 % | 47,5 % | 8 / 14 / 11 |
 
 Le basketball est bien plus difficile que le football. Sur le premier extrait, 41 % des boîtes chevauchent celle d'un autre joueur (IoU de plus de 0,2), contre 2 % sur l'extrait de football `v_G-vNjfx1GGc_c008`. Le détecteur est aussi moins sûr de lui : sa confiance médiane passe de 0,87 à 0,70. C'est pourquoi `suivi.confiance_forte` vaut 0,3 dans ces configurations au lieu de 0,5. Ce réglage double le score du suivi seul sur le premier extrait (15,5 % avec 0,5). Il ne change presque rien sur l'extrait de contrôle (32,9 % avec 0,5) et rien sur les trois extraits de réglage du football.
+
+## Vidéos jamais vues
+
+Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec les réglages figés. Football : 98,1 % et 74,6 %. Basketball : 73,4 % et 20,3 %. La moyenne est de 67 %, sous l'objectif de 80 % que nous nous étions fixé. Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil.
 
 ## Handball et rugby
 

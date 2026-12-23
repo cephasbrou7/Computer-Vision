@@ -91,7 +91,7 @@ def lancer(reglages: config.Config) -> None:
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     # Une correction a pu changer le numéro sous le clic : le relire.
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
-    du_joueur = sorted({p for piste in designees for p in arbitre.memes_pistes(identites, piste)})
+    pistes, du_joueur = cible.reprendre(pistes, identites, designees)
     positions = cible.trajectoire(pistes, du_joueur, _nb_images(reglages), _trou_max(reglages))
     journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
     debut = time.perf_counter()
