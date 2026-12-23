@@ -72,6 +72,28 @@ class Joueur:
         return self.nom or (f"N° {self.numero}" if self.numero != "" else "")
 
 
+def _element(texte: str, aide: str, actif: bool = True) -> bool:
+    """Élément à cocher. Le texte et l'aide sont repris tels quels par la page web."""
+    return field(default=actif, metadata={"texte": texte, "aide": aide})
+
+
+@dataclass
+class Affichage:
+    """Éléments dessinés dans la vidéo. Chacun peut être coupé sans toucher aux autres."""
+
+    bandeau: bool = _element("Présentation au début", "Nom, numéro, équipe, poste et compétition pendant 3 secondes")
+    etiquette: bool = _element("Étiquette au-dessus du joueur", "Son nom ou son numéro, et « à vérifier » en cas de doute")
+    cercle: bool = _element("Cercle à ses pieds", "Repère discret pour le retrouver d'un coup d'œil")
+    temps_ecran: bool = _element("Temps à l'écran", "Nombre de secondes où il est visible, compté en direct")
+    joueurs_autour: bool = _element(
+        "Joueurs autour de lui", "Aucun, 1 ou 2, 3 ou plus, à moins de 3 à 4 mètres environ. L'arbitre est compté s'il est tout près")
+    zone_autour: bool = _element(
+        "Zone autour de lui", "Dessine au sol la zone de comptage et marque les joueurs comptés", actif=False)
+    reapparitions: bool = _element("Sorties et retours", "Depuis quand il est hors de vue, puis après combien de temps il est retrouvé")
+    frise: bool = _element("Frise de présence", "Barre en bas de l'image : quand il est vu, à vérifier ou hors de vue")
+    bilan: bool = _element("Bilan à la fin", "Temps à l'écran, passages et joueurs autour, pendant 4 secondes")
+
+
 @dataclass
 class Config:
     video: Path
@@ -83,6 +105,7 @@ class Config:
     arbitre: Arbitre = field(default_factory=Arbitre)
     rendu: Rendu = field(default_factory=Rendu)
     joueur: Joueur = field(default_factory=Joueur)
+    affichage: Affichage = field(default_factory=Affichage)
 
 
 def _section(classe, valeurs: dict | None, nom: str):
@@ -96,7 +119,7 @@ def _section(classe, valeurs: dict | None, nom: str):
 def charger(chemin: str | Path) -> Config:
     brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
     sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "contour": Contour, "arbitre": Arbitre, "rendu": Rendu,
-                "joueur": Joueur}
+                "joueur": Joueur, "affichage": Affichage}
     for nom, classe in sections.items():
         brut[nom] = _section(classe, brut.get(nom), nom)
     for cle in ("video", "sortie"):

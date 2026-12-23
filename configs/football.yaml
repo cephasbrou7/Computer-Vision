@@ -42,3 +42,14 @@ joueur:
   poste: ""
   competition: ""
   coin: bas_gauche    # ou bas_droite : place du bandeau au début et à la fin
+
+affichage:            # ce qui est dessiné dans la vidéo ; false pour masquer
+  bandeau: true         # présentation du joueur au début
+  etiquette: true       # nom ou numéro au-dessus du joueur
+  cercle: true          # cercle à ses pieds
+  temps_ecran: true     # secondes où il est visible, comptées en direct
+  joueurs_autour: true  # aucun, 1 ou 2, 3 ou plus, à moins de 3 à 4 mètres environ
+  zone_autour: false    # dessine la zone de comptage et marque les joueurs comptés
+  reapparitions: true   # « hors de vue » puis « retrouvé »
+  frise: true           # ligne de temps en bas : vu, à vérifier, hors de vue
+  bilan: true           # résumé pendant les 4 dernières secondes

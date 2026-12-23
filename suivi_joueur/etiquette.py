@@ -13,6 +13,10 @@ from .geometrie import lisser
 COULEUR = (0, 127, 247)    # orange, en BGR
 AMBRE = "#FFB000"
 PROLONGATION_S = 0.4       # « à vérifier » reste affiché un peu avant et après le doute, sans clignoter
+APLATISSEMENT = 0.3        # un cercle au sol, vu de biais, paraît aplati
+FENETRE_TAILLE_S = 4.0     # durée sur laquelle la taille habituelle est mesurée
+PART_DEVANT = 0.3          # part de la largeur du joueur qu'un autre doit couvrir pour cacher ses pieds
+GLISSEMENT_S = 0.12        # le cercle glisse vers les pieds corrigés au lieu de sauter
 RELEVE_MAXIMALE = 4        # en hauteurs d'étiquette
 
 
@@ -29,6 +33,37 @@ def boites_lissees(positions: list[Position], sigma: float) -> list[np.ndarray |
             resultat[debut:fin] = list(np.stack([lisser(colonne, sigma) for colonne in boites.T], axis=1))
         debut = fin + 1
     return resultat
+
+
+def pieds_caches(boites: list[np.ndarray | None], voisines: list[np.ndarray]) -> np.ndarray:
+    """Images où un autre joueur, plus près de la caméra, passe devant les pieds du joueur."""
+    caches = np.zeros(len(boites), dtype=bool)
+    for rang, (boite, autres) in enumerate(zip(boites, voisines)):
+        if boite is not None:
+            commun = np.minimum(autres[:, 2], boite[2]) - np.maximum(autres[:, 0], boite[0])
+            devant = (autres[:, 1] < boite[3]) & (autres[:, 3] > boite[3])
+            caches[rang] = (devant & (commun > PART_DEVANT * (boite[2] - boite[0]))).any()
+    return caches
+
+
+def boites_entieres(
+    boites: list[np.ndarray | None], caches: np.ndarray, ips: float, glissement_s: float = 0.0,
+) -> list[np.ndarray | None]:
+    """Remet les pieds à leur place quand un autre joueur les cache.
+
+    La boîte est alors coupée en bas. On lui redonne la taille habituelle du joueur, soit la
+    médiane des images voisines. Hors des images `caches`, une boîte courte est un joueur
+    penché : elle reste telle quelle. Avec `glissement_s`, la correction arrive en douceur.
+    """
+    rayon = round(FENETRE_TAILLE_S * ips / 2)
+    ajouts = np.zeros(len(boites))
+    for rang in np.flatnonzero(caches):
+        if boites[rang] is None:
+            continue
+        tailles = [b[3] - b[1] for b in boites[max(0, rang - rayon):rang + rayon + 1] if b is not None]
+        ajouts[rang] = max(0.0, float(np.median(tailles)) - (boites[rang][3] - boites[rang][1]))
+    ajouts = lisser(ajouts, glissement_s * ips)
+    return [None if boite is None else boite + np.array([0, 0, 0, ajout]) for boite, ajout in zip(boites, ajouts)]
 
 
 def boites_voisines(pistes: np.ndarray, positions: list[Position]) -> list[np.ndarray]:
@@ -86,11 +121,10 @@ class Etiquette:
         return 0.0
 
     def dessiner(
-        self, vue: np.ndarray, boite: np.ndarray, joueur: np.ndarray, levee: float = 0.0, douteux: bool = False,
+        self, vue: np.ndarray, boite: np.ndarray, levee: float = 0.0, douteux: bool = False,
     ) -> None:
-        """Dessine sur `vue`. `joueur` (0 à 255) indique où est sa silhouette : le cercle passe derrière."""
-        x1, y1, x2, y2 = boite
-        self._cercle(vue, ((x1 + x2) / 2, y2), 0.28 * (y2 - y1), joueur)
+        """Dessine l'étiquette et son trait sur `vue`."""
+        x1, y1, x2, _ = boite
         calque = self._douteux if douteux else self._simple
         hauteur, largeur = calque.hauteur, calque.largeur
         # L'étiquette reste entière dans l'image, même si le joueur est au bord.
@@ -101,14 +135,22 @@ class Etiquette:
             cv2.line(vue, (milieu, y + hauteur), (milieu, tete), COULEUR, 2, cv2.LINE_AA)
         calque.poser(vue, x, y)
 
-    @staticmethod
-    def _cercle(vue: np.ndarray, centre: tuple[float, float], rayon: float, joueur: np.ndarray) -> None:
-        trait = np.zeros(vue.shape[:2], np.uint8)
-        axes = (max(1, round(rayon)), max(1, round(0.3 * rayon)))
-        cv2.ellipse(trait, (round(centre[0]), round(centre[1])), axes, 0, 0, 360, 255, 2, cv2.LINE_AA)
-        x, y, largeur, hauteur = cv2.boundingRect(trait)
-        if not largeur:  # pieds hors du cadre
-            return
-        cadre = np.s_[y:y + hauteur, x:x + largeur]
-        opacite = 0.8 * np.minimum(trait[cadre], 255 - joueur[cadre])[:, :, None].astype(np.float32) / 255
-        vue[cadre] = vue[cadre] * (1 - opacite) + np.array(COULEUR, np.float32) * opacite
+
+def cercle(
+    vue: np.ndarray, boite: np.ndarray, joueur: np.ndarray, rayon: float = 0.28, opacite: float = 0.8, epaisseur: int = 2,
+) -> None:
+    """Cercle au sol, vu de biais. `rayon` est en hauteurs de joueur.
+
+    `joueur` (0 à 255) indique où est sa silhouette : le cercle passe derrière.
+    """
+    x1, y1, x2, y2 = boite
+    rayon *= y2 - y1
+    trait = np.zeros(vue.shape[:2], np.uint8)
+    axes = (max(1, round(rayon)), max(1, round(APLATISSEMENT * rayon)))
+    cv2.ellipse(trait, (round((x1 + x2) / 2), round(y2)), axes, 0, 0, 360, 255, epaisseur, cv2.LINE_AA)
+    x, y, largeur, hauteur = cv2.boundingRect(trait)
+    if not largeur:  # pieds hors du cadre
+        return
+    cadre = np.s_[y:y + hauteur, x:x + largeur]
+    melange = opacite * np.minimum(trait[cadre], 255 - joueur[cadre])[:, :, None].astype(np.float32) / 255
+    vue[cadre] = vue[cadre] * (1 - melange) + np.array(COULEUR, np.float32) * melange

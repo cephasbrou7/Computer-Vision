@@ -2,7 +2,7 @@
 
 À partir d'une vidéo de match et d'un clic sur un joueur, le programme suit ce joueur et produit :
 
-- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, un bandeau de présentation et un bilan du suivi ;
+- `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
 **État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le rapport et le schéma d'architecture viennent ensuite.
@@ -61,8 +61,25 @@ L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.poin
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
 | Étiquette | `etiquette.py` | Affiche un texte au-dessus du joueur sans cacher les autres, et un cercle à ses pieds. Signale les moments à vérifier |
-| Bandeau | `bandeau.py` | Présente le joueur au début et donne le temps suivi à la fin |
+| Bandeau | `bandeau.py` | Présente le joueur au début |
+| Stats | `stats.py` | Calcule le temps à l'écran, les passages et les joueurs autour |
+| Panneau | `panneau.py` | Affiche les stats en direct, la frise de présence et le bilan de fin |
 | Mesure | `evaluation.py` | Compare le suivi à des annotations |
+
+### Stats affichées
+
+Chaque élément se coupe dans la section `affichage` de la configuration.
+
+| Stat | Calcul |
+| --- | --- |
+| Temps à l'écran | Images où le joueur a une position (états autres que `PERDU`) |
+| Passages | Suites d'images sans perte du joueur |
+| À vérifier | Images `DOUTE` ou `MASQUE`, prolongées de 0,4 s de chaque côté |
+| Autour de lui | Personnes dont les pieds tombent dans une ellipse au sol, large de deux hauteurs de joueur de chaque côté |
+
+Sur les deux extraits annotés, la présence à l'écran est juste sur 99,8 % des images. Pour « autour de lui », le bon niveau (aucun, 1 ou 2, 3 ou plus) est affiché sur 99,3 % des images au football et 95,9 % au basketball. Le nombre exact, lui, n'est juste que sur une image sur deux au basketball : c'est pourquoi la vidéo montre un niveau. L'annotation ignore les arbitres, alors que le programme les compte s'ils sont tout près. La mesure ne porte que sur un joueur par extrait.
+
+La vitesse, la distance et la position sur le terrain ne sont pas affichées : la caméra bouge et le terrain n'est pas repéré.
 
 ### Comment le contour évite les échanges
 
