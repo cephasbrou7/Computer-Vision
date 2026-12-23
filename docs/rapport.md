@@ -158,16 +158,16 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 | `hand_v337355822` | handball | 9 | 66,4 % (1,2 %) | 66,4 % (1,2 %) |
 | `hand_tt_660-690` * | handball | 15 | 72,2 % (0,5 %) | 72,2 % (0,5 %) |
 | `hand_tt_570-600` * | handball | 14 | 56,9 % (16,8 %) | 56,9 % (16,8 %) |
-| `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 55,5 % (2,8 %) |
+| `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 78,4 % (0,8 %) |
 | `v_BdD9xu0E2H4_c013` | basketball | 10 | 54,7 % (9,7 %) | 75,6 % (7,7 %) |
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
 | `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
 | **Football** | | 56 | 71,6 % (2,6 %) | 71,6 % (2,6 %) |
 | **Handball** | | 53 | 74,5 % (4,3 %) | 76,0 % (4,3 %) |
-| **Basketball** | | 22 | 70,9 % (3,5 %) | 70,5 % (3,5 %) |
+| **Basketball** | | 22 | 70,9 % (3,5 %) | 78,2 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports** | | 143 | 74,3 % (2,9 %) | **75,4 % (2,9 %)** |
+| **Moyenne des sports** | | 143 | 74,3 % (2,9 %) | **77,4 % (2,8 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
 
@@ -182,7 +182,8 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 **Ce que le banc nous apprend.**
 
 - **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les dix joueurs de moins de 45 pixels de haut sont suivis dans 15 % des images, et les autres dans 68 %. Sur les deux autres matchs, où tous dépassent 45 pixels, on obtient 82 % et 90 %.
-- **Lire les numéros n'est pas toujours un gain.** Trois passages montent, un baisse nettement, neuf ne changent pas. Au basketball, la moyenne reste la même : `v_BdD9xu0E2H4_c013` gagne 21 points et `v_bQNDRprvpus_c008` en perd 22. Dans ce dernier, les deux joueurs américains qui se perdent portent le 13 et le 10, et le Brésil a aussi un 13 et un 10. Notre hypothèse est que le programme confond le même numéro dans deux équipes. Elle reste à vérifier sur les extraits de réglage.
+- **Un même numéro peut exister dans les deux équipes.** La première version de la lecture des numéros faisait perdre 22 points à `v_bQNDRprvpus_c008` : elle réunissait le 13 américain avec le 13 brésilien, et le 10 avec le 10. Le modèle d'apparence les trouvait assez semblables (0,69 et 0,79, pour un seuil de 0,65). Le programme compare maintenant aussi la couleur des maillots. Le seuil a été choisi sur des extraits de réglage, puis figé. Ce passage remonte à 78,4 %, les douze autres ne changent pas, et la moyenne des sports passe de 75,4 % à 77,4 %. Le défaut a été trouvé sur ce passage : le gain de 23 points y est donc attendu, et ne se retrouvera que dans les matchs où deux adversaires portent le même numéro.
+- **Lire les numéros aide dans quatre passages sur treize**, et ne fait plus baisser aucun score. Le plus gros gain est de 21 points, sur `v_BdD9xu0E2H4_c013`.
 - **`hand_tt_570-600` est le passage où le programme se trompe le plus de joueur** (17 % d'images ailleurs).
 
 ## 5. Analyse par sport

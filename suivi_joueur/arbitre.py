@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import numeros
+from . import maillots, numeros
 from .config import Arbitre
 
 CHEVAUCHEMENT_TOLERE = 3  # images ; deux pistes d'un joueur peuvent se croiser brièvement
@@ -32,15 +32,21 @@ class _Groupe:
     periodes: list[tuple[int, int]]  # (première, dernière image) de chaque piste
     vecteurs: np.ndarray
     lectures: list[numeros.Lecture]
+    couleurs: list[np.ndarray]  # maillot de chaque piste, quand il a été vu
 
     @property
     def centre(self) -> np.ndarray:
         moyenne = self.vecteurs.mean(axis=0)
         return moyenne / np.linalg.norm(moyenne)
 
+    @property
+    def maillot(self) -> np.ndarray | None:
+        return np.mean(self.couleurs, axis=0) if self.couleurs else None
+
 
 def regrouper(
     pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: Arbitre, lectures: list[numeros.Lecture] = (),
+    couleurs: dict[int, np.ndarray] | None = None,
 ) -> dict[int, int]:
     """Associe chaque piste à une identité, nommée d'après la plus ancienne piste du groupe."""
     lues = defaultdict(list)
@@ -50,7 +56,8 @@ def regrouper(
     for piste in np.unique(pistes[:, 6]).astype(int):
         if piste in empreintes:
             images = pistes[pistes[:, 6] == piste, 0]
-            groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste]))
+            groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste],
+                                   [couleurs[piste]] if couleurs and piste in couleurs else []))
 
     while (paire := _meilleure_paire(groupes, reglages)) is not None:
         i, j = paire
@@ -59,6 +66,7 @@ def regrouper(
         a.periodes += b.periodes
         a.vecteurs = np.concatenate([a.vecteurs, b.vecteurs])
         a.lectures = a.lectures + b.lectures
+        a.couleurs = a.couleurs + b.couleurs
 
     identites = {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
     for groupe in groupes:
@@ -108,7 +116,8 @@ def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, grou
             if i == j or simultanes[i, j] or lus[i] is None or lus[j] is None:
                 continue
             if lus[i] == lus[j]:
-                if possible[i, j] >= numeros.MEME_EQUIPE:
+                meme_maillot = maillots.meme_equipe(groupes[i].maillot, groupes[j].maillot)
+                if possible[i, j] >= numeros.MEME_EQUIPE and meme_maillot:
                     possible[i, j] += 1  # passe avant toutes les paires sans numéro commun
             elif not numeros.compatibles(lus[i], lus[j]):
                 interdites[i, j] = True

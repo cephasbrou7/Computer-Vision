@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, numeros
+from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, maillots, numeros
 from . import rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
@@ -74,10 +74,12 @@ def _utiliser_numeros(
             lectures = numeros.ajouter_choix(lectures, cible.designer(pistes, image, point), image, connu)
     cache = reglages.sortie / "empreintes.npz"
     empreintes = apparence.empreintes(reglages.video, pistes, cache)
-    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes)
+    couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
+    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes, couleurs)
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache)
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures)
+        couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs)
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
 
