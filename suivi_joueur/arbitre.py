@@ -46,9 +46,12 @@ class _Groupe:
 
 def regrouper(
     pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: Arbitre, lectures: list[numeros.Lecture] = (),
-    couleurs: dict[int, np.ndarray] | None = None,
+    couleurs: dict[int, np.ndarray] | None = None, trajets: dict[tuple[int, int], float] | None = None,
 ) -> dict[int, int]:
-    """Associe chaque piste à une identité, nommée d'après la plus ancienne piste du groupe."""
+    """Associe chaque piste à une identité, nommée d'après la plus ancienne piste du groupe.
+
+    `trajets` dit, pour deux pistes, si un joueur a pu aller de la fin de l'une au début de l'autre (voir camera.py).
+    """
     lues = defaultdict(list)
     for lecture in lectures:
         lues[lecture.piste].append(lecture)
@@ -59,7 +62,7 @@ def regrouper(
             groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste],
                                    [couleurs[piste]] if couleurs and piste in couleurs else []))
 
-    while (paire := _meilleure_paire(groupes, reglages)) is not None:
+    while (paire := _meilleure_paire(groupes, reglages, trajets)) is not None:
         i, j = paire
         a, b = groupes[i], groupes.pop(j)  # i < j, donc l'indice i reste valable
         a.pistes += b.pistes
@@ -80,16 +83,21 @@ def memes_pistes(identites: dict[int, int], piste: int) -> list[int]:
     return sorted(p for p, identite in identites.items() if identite == identites[piste])
 
 
-def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, int] | None:
+def _meilleure_paire(
+    groupes: list[_Groupe], reglages: Arbitre, trajets: dict[tuple[int, int], float] | None,
+) -> tuple[int, int] | None:
     if len(groupes) < 2:
         return None
     centres = np.stack([g.centre for g in groupes])
     ressemblance = centres @ centres.T
     simultanes = np.array([[_simultanes(a, b) for b in groupes] for a in groupes])
     np.fill_diagonal(simultanes, False)
-    possible = np.where(simultanes, -1.0, ressemblance)
+    possible = ressemblance.copy()
+    if trajets and reglages.trajet:
+        possible += reglages.trajet * np.array([[_trajet(a, b, trajets) for b in groupes] for a in groupes])
+    possible = np.where(simultanes, -1.0, possible.clip(-1.0))
     np.fill_diagonal(possible, -1.0)  # un groupe ne se réunit pas avec lui-même
-    interdites = _tenir_compte_des_numeros(possible, simultanes, groupes, reglages.meme_equipe)
+    interdites = _tenir_compte_des_numeros(possible, ressemblance, simultanes, groupes, reglages.meme_equipe)
 
     for rang in np.argsort(-possible, axis=None):
         i, j = sorted(map(int, np.unravel_index(rang, possible.shape)))
@@ -107,7 +115,9 @@ def _meilleure_paire(groupes: list[_Groupe], reglages: Arbitre) -> tuple[int, in
     return None
 
 
-def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe], meme_equipe: float) -> np.ndarray:
+def _tenir_compte_des_numeros(
+    possible: np.ndarray, ressemblance: np.ndarray, simultanes: np.ndarray, groupes: list[_Groupe], meme_equipe: float,
+) -> np.ndarray:
     """Avance les paires au même numéro dans `possible`. Renvoie les paires interdites."""
     interdites = np.zeros_like(simultanes)
     lus = [numeros.voter(g.lectures, numeros.VOTES_ARBITRE) for g in groupes]
@@ -117,8 +127,8 @@ def _tenir_compte_des_numeros(possible: np.ndarray, simultanes: np.ndarray, grou
                 continue
             if lus[i] == lus[j]:
                 meme_maillot = maillots.meme_equipe(groupes[i].maillot, groupes[j].maillot)
-                if possible[i, j] >= meme_equipe and meme_maillot:
-                    possible[i, j] += 1  # passe avant toutes les paires sans numéro commun
+                if ressemblance[i, j] >= meme_equipe and meme_maillot:
+                    possible[i, j] = ressemblance[i, j] + 1  # passe avant toutes les paires sans numéro commun
             elif not numeros.compatibles(lus[i], lus[j]):
                 interdites[i, j] = True
     return interdites
@@ -130,3 +140,11 @@ def _simultanes(a: _Groupe, b: _Groupe) -> bool:
         for debut_a, fin_a in a.periodes
         for debut_b, fin_b in b.periodes
     )
+
+
+def _trajet(a: _Groupe, b: _Groupe, trajets: dict[tuple[int, int], float]) -> float:
+    """Le trajet le moins vraisemblable parmi ceux qu'il faudrait croire pour réunir ces deux groupes."""
+    if a is b:
+        return 0.0
+    ordre = sorted((periode, piste, groupe is a) for groupe in (a, b) for periode, piste in zip(groupe.periodes, groupe.pistes))
+    return min(trajets[avant[1], apres[1]] for avant, apres in zip(ordre, ordre[1:]) if avant[2] != apres[2])

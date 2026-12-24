@@ -133,6 +133,7 @@ Un nouveau match ne doit être ajouté que si sa licence permet de le publier. L
 | Apparence | `apparence.py` | OSNet résume l'aspect de chaque piste à partir de quelques vues dégagées |
 | Numéros | `numeros.py`, `lecteur.py` | PARSeq lit le numéro des maillots ; les lectures de chaque piste votent |
 | Arbitre | `arbitre.py` | Réunit les pistes d'un même joueur |
+| Caméra | `camera.py` | Retire le mouvement de la caméra pour vérifier qu'un trajet est possible (football et handball) |
 | Cible | `cible.py` | Transforme le clic en piste, puis donne un état par image |
 | Journal | `journal.py` | Écrit le CSV |
 | Rendu | `rendu.py`, `silhouette.py` | Recadre avec un mouvement lissé et assombrit tout sauf la silhouette |
@@ -179,6 +180,8 @@ Un joueur qui sort du champ revient avec un nouveau numéro de piste. L'arbitre 
 1. Deux pistes visibles en même temps sont deux joueurs différents.
 2. Tous les joueurs sont traités ensemble. Une piste déjà attribuée à un coéquipier n'est plus disponible pour la cible.
 3. Si un autre joueur ressemble presque autant, l'arbitre s'abstient et le joueur reste `PERDU`.
+
+Au football et au handball, l'arbitre regarde aussi où le joueur revient (`arbitre.trajet`) : un trajet trop long pour le temps écoulé est refusé, une fois le mouvement de la caméra retiré.
 
 ### Comment le numéro du maillot aide
 
@@ -320,7 +323,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 80 % des images au football, 77 % au handball, 82 % au basketball et 84 % au rugby, soit 80 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 82 % des images au football, 78 % au handball, 82 % au basketball et 84 % au rugby, soit 81 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 
