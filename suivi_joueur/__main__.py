@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, cible, config, contacts, contour, detection, evaluation, journal, maillots, numeros
+from . import apparence, arbitre, camera, cible, config, contacts, contour, detection, evaluation, journal, maillots, numeros
 from . import rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
@@ -31,10 +31,18 @@ def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
         return {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
     debut = time.perf_counter()
     empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz", reglages.arbitre.apparence)
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre)
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, trajets=_trajets(reglages, pistes))
     print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
           f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
     return identites
+
+
+def _trajets(reglages: config.Config, pistes: np.ndarray) -> dict[tuple[int, int], float] | None:
+    """Déplacements possibles entre les pistes, si l'arbitre doit en tenir compte."""
+    if not reglages.arbitre.trajet:
+        return None
+    matrices = camera.mouvements(reglages.video, pistes, reglages.sortie / "camera.npz")
+    return camera.vraisemblance(pistes, matrices, video.infos(reglages.video).ips)
 
 
 def _verifier_contacts(
@@ -80,7 +88,7 @@ def _utiliser_numeros(
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs)
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs, _trajets(reglages, pistes))
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
 

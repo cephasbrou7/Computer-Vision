@@ -50,6 +50,7 @@ class Arbitre:
     actif: bool = True
     ressemblance: float = 0.80  # minimum pour réunir deux pistes (1 = identiques)
     ecart: float = 0.02         # avance exigée sur le deuxième candidat
+    trajet: float = 0.0         # poids du trajet : avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré)
     meme_equipe: float = 0.65   # minimum pour croire deux pistes au même numéro ; deux adversaires peuvent le partager
     apparence: Path | None = None  # poids SOLIDER ; les trois seuils ci-dessus dépendent du modèle. Vide : OSNet
 

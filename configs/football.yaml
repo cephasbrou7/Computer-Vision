@@ -29,6 +29,7 @@ arbitre:
   actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
   ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
   ecart: 0.02         # avance exigée sur le deuxième candidat
+  trajet: 0.0         # avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré ; 0.05 au handball)
 
 numeros:
   actif: true         # false : ne pas lire les numéros de maillot
