@@ -283,7 +283,7 @@ Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux
 
 **Limites constatées :**
 
-- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic.
+- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic. Le suivi a depuis été assoupli pour eux au football, voir le [rapport](docs/rapport.md) ; les chiffres de cette section sont antérieurs.
 - **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. Dans une mesure précédente, c'était la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
 - **Prudence de l'arbitre.** Quand deux coéquipiers se ressemblent trop, il laisse le joueur `PERDU` au lieu de deviner.
 
@@ -320,7 +320,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 74 % des images au football, 77 % au handball, 82 % au basketball et 84 % au rugby, soit 79 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 80 % des images au football, 77 % au handball, 82 % au basketball et 84 % au rugby, soit 80 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

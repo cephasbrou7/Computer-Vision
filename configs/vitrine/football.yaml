@@ -13,6 +13,8 @@ detection:
 suivi:
   methode: botsort
   memoire_s: 2.0
+  confiance_forte: 0.5
+  confiance_nouvelle: 0.5
 contour:
   actif: true
   modele: tiny
