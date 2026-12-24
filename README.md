@@ -207,7 +207,7 @@ Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces ext
 
 **Décision : OSNet reste en place.** Les seuils de l'arbitre ont été réglés pour SOLIDER sur 8 extraits de réglage, puis figés avant la mesure sur les 13 passages du [banc](banc/LISEZMOI.md). Images justes, et entre parenthèses images où le programme montre un autre endroit que le joueur :
 
-| Sport | OSNet actuel | SOLIDER |
+| Sport | OSNet, ancien réglage | SOLIDER |
 | --- | --- | --- |
 | Football | 71,6 % (2,6 %) | 73,1 % (3,9 %) |
 | Handball | 76,0 % (4,3 %) | 77,3 % (6,0 %) |
@@ -215,9 +215,22 @@ Les dix extraits montent. Le score ne progresse plus après le pas 1500. Ces ext
 | Rugby | 83,7 % (1,3 %) | 76,1 % (9,9 %) |
 | **Moyenne** | **77,4 % (2,8 %)** | **77,5 % (5,8 %)** |
 
-SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois plus. Ni l'entraînement ni les extraits de réglage ne contiennent de handball ou de rugby. La baisse au rugby vient surtout d'une joueuse, sur deux vidéos seulement.
+SOLIDER retrouve plus souvent un joueur qui revient, mais il se trompe deux fois plus. Ni l'entraînement ni ces 8 extraits de réglage ne contiennent de handball ou de rugby. La baisse au rugby vient surtout d'une joueuse, sur deux vidéos seulement.
 
-Pour l'essayer, avec ses propres seuils :
+**Second réglage, avec du handball et du rugby.** Quatre extraits ont été annotés à la main (trois de handball, un de rugby masculin, 36 joueurs), dans des vidéos absentes du banc. La règle de choix a été écrite avant la mesure : la plus grande différence entre images justes et images ailleurs, les quatre sports comptant autant. Sur les 12 extraits et 30 réglages, le meilleur est exactement celui du premier réglage (0,85 et 0,01). Le résultat du banc ci-dessus reste donc valable, il n'a pas été recalculé, et OSNet reste en place.
+
+| Extraits de réglage | OSNet, ancien réglage | SOLIDER, 0,85 et 0,01 |
+| --- | --- | --- |
+| Football (6) | 80,9 % (5,3 %) | 86,5 % (4,9 %) |
+| Basketball (2) | 49,1 % (9,2 %) | 60,0 % (8,6 %) |
+| Handball (3) | 73,8 % (11,0 %) | 78,7 % (11,0 %) |
+| Rugby (1) | 74,4 % (16,9 %) | 74,5 % (18,0 %) |
+
+Ces chiffres servent à choisir un réglage, pas à juger : ils sont mesurés sans la vérification par le contour ni la lecture des numéros. Au rugby, changer les seuils ne change presque rien : les erreurs viennent des pistes qui passent d'un joueur à l'autre dans les contacts, avant que l'apparence ne soit comparée (sans aucune comparaison d'apparence, l'extrait donne déjà 16,9 % d'images ailleurs).
+
+**OSNet est devenu un peu moins prudent.** Les mêmes extraits ont servi à revoir son propre réglage. L'avance exigée sur le deuxième candidat (`ecart`) passe de 0,03 à 0,02. Figé avant l'examen, ce réglage donne 78,9 % (2,8 %) sur le banc, contre 77,4 % (2,8 %) : cinq joueurs sur 143 progressent, aucun ne recule. Les tableaux ci-dessus comparent SOLIDER à l'ancien réglage.
+
+Pour essayer SOLIDER, avec ses propres seuils :
 
 ```yaml
 arbitre:
@@ -270,7 +283,7 @@ Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux
 
 **Limites constatées :**
 
-- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic.
+- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic. Le suivi a depuis été assoupli pour eux au football, voir le [rapport](docs/rapport.md) ; les chiffres de cette section sont antérieurs.
 - **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. Dans une mesure précédente, c'était la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
 - **Prudence de l'arbitre.** Quand deux coéquipiers se ressemblent trop, il laisse le joueur `PERDU` au lieu de deviner.
 
@@ -307,7 +320,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 72 % des images au football, 76 % au handball, 78 % au basketball et 84 % au rugby, soit 77 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Treize passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 80 % des images au football, 77 % au handball, 82 % au basketball et 84 % au rugby, soit 80 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

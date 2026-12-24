@@ -8,6 +8,8 @@ cible:
   - 304
 suivi:
   confiance_forte: 0.3
+arbitre:
+  ecart: 0.03
 joueur:
   numero: '12'
   equipe: Équipe jaune

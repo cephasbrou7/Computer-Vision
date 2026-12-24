@@ -17,6 +17,8 @@ detection:
 suivi:
   methode: botsort    # botsort (compense la caméra) ou bytetrack (référence)
   memoire_s: 2.0      # durée pendant laquelle une piste perdue peut être reprise
+  confiance_forte: 0.3     # le détecteur est moins sûr de lui quand le joueur est petit
+  confiance_nouvelle: 0.4  # minimum pour commencer à suivre quelqu'un ; plus bas = plus de fausses pistes
 
 contour:
   actif: true         # false : ne pas vérifier les contacts entre joueurs avec SAM 2.1
@@ -26,7 +28,7 @@ contour:
 arbitre:
   actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
   ressemblance: 0.80  # minimum pour réunir deux pistes ; plus haut = plus prudent
-  ecart: 0.03         # avance exigée sur le deuxième candidat
+  ecart: 0.02         # avance exigée sur le deuxième candidat
 
 numeros:
   actif: true         # false : ne pas lire les numéros de maillot

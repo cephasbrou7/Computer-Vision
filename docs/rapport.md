@@ -150,26 +150,28 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 
 | Passage | Sport | Joueurs | Sans numéros, juste (ailleurs) | Version actuelle, numéros lus |
 | --- | --- | --- | --- | --- |
-| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 81,5 % (0,0 %) |
-| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 42,8 % (7,7 %) |
-| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 90,3 % (0,0 %) |
-| `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 85,5 % (0,0 %) |
+| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 89,3 % (0,0 %) |
+| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 51,3 % (10,1 %) |
+| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 99,7 % (0,7 %) |
+| `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 89,0 % (0,0 %) |
 | `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (3,1 %) |
 | `hand_v337355822` | handball | 9 | 66,4 % (1,2 %) | 66,4 % (1,2 %) |
 | `hand_tt_660-690` * | handball | 15 | 72,2 % (0,5 %) | 72,2 % (0,5 %) |
 | `hand_tt_570-600` * | handball | 14 | 56,9 % (16,8 %) | 56,9 % (16,8 %) |
-| `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 78,4 % (0,8 %) |
+| `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 88,2 % (0,8 %) |
 | `v_BdD9xu0E2H4_c013` | basketball | 10 | 54,7 % (9,7 %) | 75,6 % (7,7 %) |
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
 | `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
-| **Football** | | 56 | 71,6 % (2,6 %) | 71,6 % (2,6 %) |
-| **Handball** | | 53 | 74,5 % (4,3 %) | 76,0 % (4,3 %) |
-| **Basketball** | | 22 | 70,9 % (3,5 %) | 78,2 % (2,8 %) |
+| **Football** | | 56 | 71,6 % (2,6 %) | 80,1 % (3,6 %) |
+| **Handball** | | 53 | 74,5 % (4,3 %) | 76,7 % (4,3 %) |
+| **Basketball** | | 22 | 70,9 % (3,5 %) | 81,5 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports** | | 143 | 74,3 % (2,9 %) | **77,4 % (2,8 %)** |
+| **Moyenne des sports** | | 143 | 74,3 % (2,9 %) | **80,5 % (3,0 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
+
+La colonne « Sans numéros » a été mesurée avec les anciens réglages (`ecart` à 0,03, suivi plus strict au football). Avec eux et la lecture des numéros, la moyenne était de 77,4 % (2,8 %).
 
 « Juste » est la part d'images où le bon joueur est suivi. « Ailleurs » est la part d'images où le programme montre un endroit où il n'est pas.
 
@@ -181,7 +183,8 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 
 **Ce que le banc nous apprend.**
 
-- **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les dix joueurs de moins de 45 pixels de haut sont suivis dans 15 % des images, et les autres dans 68 %. Sur les deux autres matchs, où tous dépassent 45 pixels, on obtient 82 % et 90 %.
+- **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les neuf joueurs de moins de 45 pixels de haut à la première image n'étaient suivis que dans 17 % des images. Le détecteur n'est pas en cause : il voit ces petits joueurs dans 72 à 99 % des images, mais avec une confiance faible, et le suivi les abandonnait. Agrandir l'image par morceaux avant la détection n'apporte presque rien (97 à 99 % de joueurs vus contre 98 % sur des extraits de réglage réduits à 60 %, pour 2,5 à 7 fois plus de calcul). Au football, le suivi accepte donc maintenant des détections moins sûres (`confiance_forte` 0,3 et `confiance_nouvelle` 0,4 au lieu de 0,5). Réglé sur ces extraits réduits et sur six extraits d'origine, puis mesuré une fois, ce choix fait passer le football de 73,7 % à 80,1 %. Les neuf petits joueurs montent à 26 % : ils restent la principale faiblesse. En contrepartie, les images ailleurs passent de 2,6 % à 3,6 %, surtout pour deux joueurs de `foot_132831` déjà mal suivis. Le même assouplissement au handball (0,35) a été mesuré et refusé : 75,8 % contre 76,7 %.
+- **L'arbitre était trop prudent.** Pour redonner son identité à un joueur qui revient, il exigeait 0,03 d'avance sur le deuxième candidat. Nous avons comparé 30 réglages sur 12 extraits de réglage, dont trois de handball et un de rugby annotés pour cela, puis figé 0,02 avant de mesurer le banc une seule fois. La moyenne passe de 77,4 % à 78,9 %. Cinq joueurs sur 143 sont retrouvés plus longtemps, aucun ne recule, et le programme ne montre pas plus souvent un autre endroit. Sur les extraits de réglage, en revanche, les images ailleurs montaient de 10,6 % à 11,1 % : le risque n'est pas nul.
 - **Un même numéro peut exister dans les deux équipes.** La première version de la lecture des numéros faisait perdre 22 points à `v_bQNDRprvpus_c008` : elle réunissait le 13 américain avec le 13 brésilien, et le 10 avec le 10. Le modèle d'apparence les trouvait assez semblables (0,69 et 0,79, pour un seuil de 0,65). Le programme compare maintenant aussi la couleur des maillots. Le seuil a été choisi sur des extraits de réglage, puis figé. Ce passage remonte à 78,4 %, les douze autres ne changent pas, et la moyenne des sports passe de 75,4 % à 77,4 %. Le défaut a été trouvé sur ce passage : le gain de 23 points y est donc attendu, et ne se retrouvera que dans les matchs où deux adversaires portent le même numéro.
 - **Lire les numéros aide dans quatre passages sur treize**, et ne fait plus baisser aucun score. Le plus gros gain est de 21 points, sur `v_BdD9xu0E2H4_c013`.
 - **`hand_tt_570-600` est le passage où le programme se trompe le plus de joueur** (17 % d'images ailleurs).

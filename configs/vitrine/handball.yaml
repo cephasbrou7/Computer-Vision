@@ -8,6 +8,8 @@ cible:
   - 328
 suivi:
   confiance_forte: 0.3
+arbitre:
+  ecart: 0.03
 joueur:
   numero: 14
   equipe: Équipe blanche
