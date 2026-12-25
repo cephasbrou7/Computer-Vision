@@ -20,6 +20,7 @@ from .geometrie import iou
 
 ENCODEUR = "osnet_x1_0_sportsmot"  # entraîné sur du football, du basketball et du volleyball
 VUES_PAR_PISTE = 8
+VUE_DEGAGEE = 0.5  # IoU avec un autre joueur au-delà duquel une détection ne donne pas d'empreinte au suivi
 LONGUEUR_MINIMALE = 5  # images ; une piste plus courte ne donne pas d'empreinte fiable
 
 
@@ -42,16 +43,31 @@ def empreintes(chemin_video: Path, pistes: np.ndarray, cache: Path, poids: Path 
     return {int(piste): vecteurs[vues[:, 6] == piste] for piste in np.unique(vues[:, 6])}
 
 
+def de_chaque_detection(chemin_video: Path, detections: np.ndarray, cache: Path) -> np.ndarray:
+    """Renvoie un vecteur par détection, pour le suivi. Il est nul quand un autre joueur cache la vue.
+
+    Une vue où deux joueurs se superposent montre un peu des deux : s'en servir ferait suivre le mauvais.
+    """
+    chevauchement = _chevauchement(detections)
+    cle = hashlib.sha256(f"{ENCODEUR} {VUE_DEGAGEE}".encode() + detections.tobytes()).hexdigest()
+    if cache.is_file():
+        with np.load(cache) as contenu:
+            if str(contenu["cle"]) == cle:
+                return contenu["vecteurs"]
+    degagees = chevauchement <= VUE_DEGAGEE
+    if not degagees.any():
+        return np.zeros((len(detections), 1), np.float32)
+    trouves = _encoder(chemin_video, detections[degagees], None)
+    vecteurs = np.zeros((len(detections), trouves.shape[1]), np.float32)
+    vecteurs[degagees] = trouves
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(cache, cle=cle, vecteurs=vecteurs)
+    return vecteurs
+
+
 def choisir_vues(pistes: np.ndarray) -> np.ndarray:
     """Choisit des vues réparties dans le temps, où le joueur est dégagé et net."""
-    chevauchement = np.zeros(len(pistes))
-    for image in np.unique(pistes[:, 0]):
-        lignes = np.flatnonzero(pistes[:, 0] == image)
-        for ligne in lignes:
-            autres = lignes[lignes != ligne]
-            if len(autres):
-                chevauchement[ligne] = iou(pistes[ligne, 1:5], pistes[autres, 1:5]).max()
-    qualite = pistes[:, 5] - 2 * chevauchement
+    qualite = pistes[:, 5] - 2 * _chevauchement(pistes)
 
     choisies = []
     for piste in np.unique(pistes[:, 6]):
@@ -61,6 +77,18 @@ def choisir_vues(pistes: np.ndarray) -> np.ndarray:
         for segment in np.array_split(lignes, min(VUES_PAR_PISTE, len(lignes))):
             choisies.append(segment[qualite[segment].argmax()])
     return pistes[np.sort(np.array(choisies, dtype=int))]
+
+
+def _chevauchement(boites: np.ndarray) -> np.ndarray:
+    """Pour chaque ligne (image, boîte…), le plus grand IoU avec une autre boîte de la même image."""
+    resultat = np.zeros(len(boites))
+    for image in np.unique(boites[:, 0]):
+        lignes = np.flatnonzero(boites[:, 0] == image)
+        for ligne in lignes:
+            autres = lignes[lignes != ligne]
+            if len(autres):
+                resultat[ligne] = iou(boites[ligne, 1:5], boites[autres, 1:5]).max()
+    return resultat
 
 
 def _encoder(chemin_video: Path, vues: np.ndarray, poids: Path | None) -> np.ndarray:

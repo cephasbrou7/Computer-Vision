@@ -1,8 +1,56 @@
-"""Précision des calculs selon le matériel."""
+"""Précision et répartition des calculs selon le matériel."""
 
 from __future__ import annotations
 
 import contextlib
+import queue
+import threading
+from collections.abc import Iterable, Iterator
+from typing import TypeVar
+
+T = TypeVar("T")
+_FIN = object()
+
+
+def en_avance(elements: Iterable[T], reserve: int) -> Iterator[T]:
+    """Produit les mêmes éléments, dans le même ordre, mais les prépare dans un second fil d'exécution.
+
+    Le contour avance ainsi pendant que l'image précédente est dessinée. `reserve` limite le nombre
+    d'éléments prêts qui attendent, donc la mémoire. Une erreur du second fil est relancée ici.
+    """
+    prets: queue.Queue = queue.Queue(maxsize=reserve)
+    arret = threading.Event()
+
+    def deposer(element: object) -> bool:
+        while not arret.is_set():
+            try:
+                prets.put(element, timeout=0.2)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    def preparer() -> None:
+        try:
+            for element in elements:
+                if not deposer((element, None)):
+                    return
+        except BaseException as erreur:  # noqa: BLE001 : transmise au fil principal
+            deposer((None, erreur))
+        else:
+            deposer(_FIN)
+
+    fil = threading.Thread(target=preparer, daemon=True)
+    fil.start()
+    try:
+        while (recu := prets.get()) is not _FIN:
+            element, erreur = recu
+            if erreur is not None:
+                raise erreur
+            yield element
+    finally:
+        arret.set()
+        fil.join()
 
 
 def precision_rapide() -> contextlib.AbstractContextManager:

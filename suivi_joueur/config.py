@@ -36,6 +36,7 @@ class Suivi:
     raccord_s: float = 1.0           # attente maximale entre deux morceaux d'une piste au même endroit
     confiance_forte: float = 0.5     # au-dessus, une détection est associée en premier
     confiance_nouvelle: float = 0.5  # au-dessus, une détection peut créer une piste
+    apparence: bool = False          # BoT-SORT compare aussi l'aspect des joueurs proches, pas seulement leur position
 
 
 @dataclass

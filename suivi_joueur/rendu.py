@@ -10,6 +10,7 @@ import numpy as np
 
 from . import video
 from .bandeau import Presentation
+from .calcul import en_avance
 from .cible import Position
 from .config import Affichage, Joueur, Rendu
 from .etiquette import GLISSEMENT_S, Etiquette, boites_entieres, boites_lissees, cercle, pieds_caches
@@ -17,6 +18,8 @@ from .geometrie import lisser
 from .panneau import Bilan, Direct, Frise
 from .silhouette import Silhouette
 from .stats import RAYON_ZONE, Stats, calculer
+
+IMAGES_PRETES = 4  # images et silhouettes calculées d'avance pendant le dessin
 
 
 def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) -> np.ndarray:
@@ -72,7 +75,7 @@ def rendre(
     couches = _couches(joueur, affichage, stats, boites, cadrage, dimensions) if joueur else []
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
         for rang, ((image, silhouette), position, boite, levee, (x, y, largeur, _)) in enumerate(zip(
-                images, positions, boites, levees, cadrage)):
+                en_avance(images, IMAGES_PRETES), positions, boites, levees, cadrage)):
             echelle = reglages.largeur / largeur
             matrice = np.array([[echelle, 0, -x * echelle], [0, echelle, -y * echelle]])
             vue = cv2.warpAffine(image, matrice, dimensions, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)

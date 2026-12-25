@@ -7,17 +7,40 @@ from pathlib import Path
 import numpy as np
 import supervision as sv
 from trackers import BoTSORTTracker, ByteTrackTracker
+from trackers.reid.config import ReIDConfig
 
-from . import video
+from . import apparence, video
 from .config import Suivi
 from .geometrie import part_commune
 
+# Une détection qui ressemble à la piste peut lui être associée même si leurs boîtes se recouvrent peu.
+RECOUVREMENT = 0.1   # IoU minimum : l'apparence ne fait pas sauter une piste à l'autre bout du terrain
+RESSEMBLANCE = 0.6   # cosinus minimum entre la détection et la piste
 PART_RACCORD = 0.5  # part de la plus petite boîte contenue dans l'autre, entre la fin d'une piste et sa suite
 
 
-def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.ndarray:
-    """Renvoie un tableau (n, 7) : image, x1, y1, x2, y2, confiance, numéro de piste."""
-    traqueur = _creer(reglages, video.infos(chemin_video).ips)
+class _Empreintes:
+    """Donne à BoT-SORT des empreintes calculées d'avance, au lieu d'un réseau à appeler à chaque image."""
+
+    def __init__(self, detections: np.ndarray, vecteurs: np.ndarray) -> None:
+        self._connues = {_cle(ligne[0], ligne[1:5]): vecteur for ligne, vecteur in zip(detections, vecteurs)}
+        self.image = 0
+
+    def extract_embeddings(self, detections: sv.Detections, _image: np.ndarray) -> np.ndarray:
+        return np.stack([self._connues[_cle(self.image, boite)] for boite in detections.xyxy])
+
+
+def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi, cache: Path | None = None) -> np.ndarray:
+    """Renvoie un tableau (n, 7) : image, x1, y1, x2, y2, confiance, numéro de piste.
+
+    `cache` garde l'empreinte de chaque détection quand `reglages.apparence` est actif.
+    """
+    empreintes = None
+    if reglages.apparence:
+        if reglages.methode != "botsort" or cache is None:
+            raise ValueError("suivi.apparence demande la méthode botsort et un fichier de cache")
+        empreintes = _Empreintes(detections, apparence.de_chaque_detection(chemin_video, detections, cache))
+    traqueur = _creer(reglages, video.infos(chemin_video).ips, empreintes)
     lignes = []
     for numero, image in enumerate(video.lire(chemin_video)):
         du_moment = detections[detections[:, 0] == numero]
@@ -26,6 +49,8 @@ def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi) -> np.nd
             confidence=du_moment[:, 5],
             class_id=np.zeros(len(du_moment), dtype=int),
         )
+        if empreintes:
+            empreintes.image = numero
         # Seul BoT-SORT utilise l'image, pour estimer le mouvement de la caméra.
         suivies = traqueur.update(entree, frame=image if reglages.methode == "botsort" else None)
         for boite, confiance, piste in zip(suivies.xyxy, suivies.confidence, suivies.tracker_id):
@@ -68,7 +93,11 @@ def raccorder(pistes: np.ndarray, trou_max: int, separees: set[tuple[int, int]] 
     return raccordees
 
 
-def _creer(reglages: Suivi, ips: float):
+def _cle(image: float, boite: np.ndarray) -> tuple[float, ...]:
+    return (int(image), *map(float, boite))
+
+
+def _creer(reglages: Suivi, ips: float, empreintes: _Empreintes | None = None):
     communs = {
         "lost_track_buffer": round(reglages.memoire_s * 30),  # la bibliothèque compte à 30 images/s
         "frame_rate": ips,
@@ -76,6 +105,10 @@ def _creer(reglages: Suivi, ips: float):
         "high_conf_det_threshold": reglages.confiance_forte,
     }
     if reglages.methode == "botsort":
+        if empreintes:
+            # La bibliothèque compte en distances : 1 - IoU, et (1 - cosinus) / 2.
+            communs |= {"reid_model": empreintes, "reid_config": ReIDConfig(
+                proximity_threshold=1 - RECOUVREMENT, appearance_threshold=(1 - RESSEMBLANCE) / 2)}
         return BoTSORTTracker(**communs)
     if reglages.methode == "bytetrack":
         return ByteTrackTracker(**communs)

@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Brouillon du 23 décembre 2026. Il manque les résultats sur les vidéos officielles.
+> Version du 25 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception.
 
 ## 1. Le problème
 
@@ -22,6 +22,8 @@ RF-DETR Medium repère les personnes sur chaque image. Nous utilisons ses poids 
 
 BoT-SORT relie les détections d'une image à l'autre et compense les mouvements de la caméra. Nous l'avons comparé à ByteTrack sur trois extraits de football : 61,9 % d'images correctes contre 57,5 %, et 2 transferts d'identité contre 6. Tous les joueurs sont suivis, pas seulement la cible. C'est ce qui permet ensuite d'écarter un coéquipier déjà identifié.
 
+Par défaut, BoT-SORT ne regarde que la position des boîtes. Au football, il compare aussi l'apparence des joueurs proches, résumée par OSNet. Cela évite que deux joueurs serrés échangent leur identité. Une vue où deux joueurs se superposent n'est pas utilisée, car elle montre un peu des deux.
+
 ### Vérifier l'identité
 
 Quatre situations font perdre un joueur. Chacune a sa réponse.
@@ -30,7 +32,7 @@ Quatre situations font perdre un joueur. Chacune a sa réponse.
 
 **Une absence de moins d'une seconde.** Si une piste s'arrête et qu'une autre commence au même endroit, elles sont réunies.
 
-**Un retour plus tardif.** OSNet résume l'apparence de chaque piste, puis un arbitre compare toutes les pistes entre elles. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient.
+**Un retour plus tardif.** OSNet résume l'apparence de chaque piste, puis un arbitre compare toutes les pistes entre elles. Au football et au handball, il vérifie aussi que le joueur a eu le temps d'aller d'un endroit à l'autre, une fois le mouvement de la caméra retiré. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient.
 
 **Des coéquipiers qui se ressemblent.** PARSeq lit le numéro des maillots, une image sur trois, quand le joueur est dégagé et assez grand. Une lecture seule est souvent fausse, donc les lectures d'une même piste votent. Le numéro sert à couper une piste qui a changé de joueur, à réunir deux pistes et à en séparer d'autres. Si l'utilisateur connaît le numéro de son joueur, il peut le donner.
 
@@ -150,18 +152,18 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 
 | Passage | Sport | Joueurs | Sans numéros, juste (ailleurs) | Version actuelle, numéros lus |
 | --- | --- | --- | --- | --- |
-| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 98,4 % (0,0 %) |
-| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 51,2 % (8,4 %) |
-| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 96,1 % (0,8 %) |
-| `foot_117092` | football | 19 | non mesuré | 72,8 % (9,7 %) |
-| `foot_118575` | football | 18 | non mesuré | 78,6 % (12,6 %) |
-| `foot_118576` | football | 17 | non mesuré | 69,3 % (13,9 %) |
-| `foot_118577` | football | 17 | non mesuré | 67,6 % (11,0 %) |
-| `foot_118578` | football | 14 | non mesuré | 91,0 % (0,4 %) |
-| `foot_128058` | football | 18 | non mesuré | 43,9 % (15,6 %) |
-| `foot_132877` | football | 15 | non mesuré | 88,0 % (6,5 %) |
-| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,6 %) |
-| `foot_sn095` * | football | 19 | non mesuré | 84,1 % (5,1 %) |
+| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 98,9 % (0,0 %) |
+| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 62,2 % (13,6 %) |
+| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 96,1 % (0,0 %) |
+| `foot_117092` | football | 19 | non mesuré | 81,6 % (6,3 %) |
+| `foot_118575` | football | 18 | non mesuré | 82,7 % (10,9 %) |
+| `foot_118576` | football | 17 | non mesuré | 82,1 % (9,7 %) |
+| `foot_118577` | football | 17 | non mesuré | 70,4 % (7,6 %) |
+| `foot_118578` | football | 14 | non mesuré | 98,3 % (0,6 %) |
+| `foot_128058` | football | 18 | non mesuré | 54,0 % (16,5 %) |
+| `foot_132877` | football | 15 | non mesuré | 90,6 % (7,0 %) |
+| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,7 %) |
+| `foot_sn095` * | football | 19 | non mesuré | 84,3 % (5,1 %) |
 | `foot_sn190` * | football | 15 | non mesuré | 85,7 % (0,0 %) |
 | `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 89,0 % (0,0 %) |
 | `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (0,0 %) |
@@ -173,13 +175,13 @@ Les tests précédents étaient trop petits pour décider si une nouvelle versio
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
 | `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
-| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 81,9 % (3,1 %) |
-| **Football, 13 passages** | | 213 | non mesuré | 76,8 % (6,5 %) |
+| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 85,7 % (4,6 %) |
+| **Football, 13 passages** | | 213 | non mesuré | 81,4 % (6,0 %) |
 | **Handball** | | 53 | 74,5 % (4,3 %) | 78,5 % (3,7 %) |
 | **Basketball** | | 22 | 70,9 % (3,5 %) | 81,5 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 81,4 % (2,7 %) |
-| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **80,1 % (3,6 %)** |
+| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,3 % (3,1 %) |
+| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,3 % (3,5 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
 
@@ -191,14 +193,16 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 - Au rugby et sur les trois premiers passages de handball, on ne sait pas où est le joueur dans 43 à 68 % des images, souvent dans un regroupement ou hors du champ. Ces images ne comptent pas. Les scores du rugby et du handball sont donc plus flatteurs que ceux du football et du basketball : le rugby n'est pas notre meilleur sport. Le banc compare deux versions du programme, pas deux sports.
 - Le rugby repose sur deux vidéos du même tournoi, déjà regardées. Il manque un match vraiment nouveau.
-- La plupart des erreurs sont des pertes. Le programme montre un autre endroit dans environ 4 % des images, et 6,5 % au football.
+- La plupart des erreurs sont des pertes. Le programme montre un autre endroit dans environ 3,5 % des images, et 6 % au football.
 
 **Ce que le banc nous apprend.**
 
-- **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les neuf joueurs de moins de 45 pixels de haut à la première image n'étaient suivis que dans 17 % des images. Le détecteur n'est pas en cause : il voit ces petits joueurs dans 72 à 99 % des images, mais avec une confiance faible, et le suivi les abandonnait. Agrandir l'image par morceaux avant la détection n'apporte presque rien (97 à 99 % de joueurs vus contre 98 % sur des extraits de réglage réduits à 60 %, pour 2,5 à 7 fois plus de calcul). Au football, le suivi accepte donc maintenant des détections moins sûres (`confiance_forte` 0,3 et `confiance_nouvelle` 0,4 au lieu de 0,5). Réglé sur ces extraits réduits et sur six extraits d'origine, puis mesuré une fois, ce choix fait passer le football de 73,7 % à 80,1 %. Les neuf petits joueurs montent à 26 % : ils restent la principale faiblesse. En contrepartie, les images ailleurs passent de 2,6 % à 3,6 %, surtout pour deux joueurs de `foot_132831` déjà mal suivis. Le même assouplissement au handball (0,35) a été mesuré et refusé : 75,8 % contre 76,7 %.
+- **Regarder l'apparence dès le suivi aide nettement au football.** L'apparence ne servait qu'à la fin, pour recoller les pistes. BoT-SORT peut aussi s'en servir à chaque image. Une première version, réglée sur quatre matchs, a échoué sur deux matchs de contrôle : pendant un croisement, l'empreinte mélangeait deux joueurs, et le suivi partait sur le mauvais. Nous ignorons donc les empreintes prises quand deux boîtes se recouvrent de plus de moitié (IoU de 0,5). Avec cette règle, les six matchs de réglage passent de 81,7 % à 85,9 %. Sur douze séquences de ces mêmes matchs, jamais ouvertes avant, le score passe de 69,3 % à 77,3 % et les images ailleurs de 8,3 % à 6,4 %. Sur les treize passages du banc, mesurés une fois, **le football passe de 76,8 % à 81,4 %** (intervalle à 95 % du gain : de +2,3 à +7,2 points), et les images ailleurs de 6,5 % à 6,0 %. Trente joueurs sur 213 gagnent plus de 10 points, six en perdent autant. Les neuf petits joueurs de `foot_132831` passent de 26 % à 41 %, mais ce passage montre plus souvent un autre endroit (13,6 % contre 8,4 %).
+- **La même idée est refusée dans les trois autres sports.** Au basketball, elle montrait bien plus souvent un autre joueur dès les extraits de réglage. Au handball, elle semblait bonne au réglage, mais le banc baisse de 78,5 % à 77,3 %, avec 5,9 % d'images ailleurs contre 3,7 %. Au rugby, `rugby_f1` gagne 2 points mais montre plus souvent un autre endroit (5,9 % contre 2,6 %) : cela suffisait à dépasser la limite fixée d'avance, et la mesure de la seconde vidéo a été arrêtée.
+- **La taille du joueur compte beaucoup au football.** Sur `foot_132831`, les neuf joueurs de moins de 45 pixels de haut à la première image n'étaient suivis que dans 17 % des images. Le détecteur n'est pas en cause : il voit ces petits joueurs dans 72 à 99 % des images, mais avec une confiance faible, et le suivi les abandonnait. Agrandir l'image par morceaux avant la détection n'apporte presque rien (97 à 99 % de joueurs vus contre 98 % sur des extraits de réglage réduits à 60 %, pour 2,5 à 7 fois plus de calcul). Au football, le suivi accepte donc maintenant des détections moins sûres (`confiance_forte` 0,3 et `confiance_nouvelle` 0,4 au lieu de 0,5). Réglé sur ces extraits réduits et sur six extraits d'origine, puis mesuré une fois, ce choix fait passer le football de 73,7 % à 80,1 %. Les neuf petits joueurs montent à 26 %. En contrepartie, les images ailleurs passent de 2,6 % à 3,6 %, surtout pour deux joueurs de `foot_132831` déjà mal suivis. Le même assouplissement au handball (0,35) a été mesuré et refusé : 75,8 % contre 76,7 %.
 - **L'endroit du retour aide, mais moins que prévu.** Les petits joueurs sont suivis par morceaux que l'arbitre ne recolle pas. Sur quatre extraits de réglage réduits à 60 %, on obtient 69 % d'images justes, et 85 % si les morceaux étaient parfaitement recollés. L'arbitre peut donc aussi tenir compte du trajet : le mouvement de la caméra est retiré, un trajet impossible est refusé, et la piste qui reprend là où l'autre s'arrête est avantagée. Sur les extraits de réglage, le football gagnait 5 points et le handball 2. Sur le banc, mesuré une fois, le handball passe de 76,7 % à 78,5 % et les images ailleurs de 4,3 % à 3,7 % ; le gain de points vient d'un seul joueur sur 53. Le football ne passe que de 80,1 % à 80,9 %, avec 4,2 % d'images ailleurs contre 3,6 % : quatre joueurs montent nettement, trois baissent. C'est moins que le point fixé d'avance pour garder un changement, donc ce réglage a été refusé au football. Au rugby et au basketball, il n'aidait pas dès le réglage.
 - **Régler sur plus de matchs change la conclusion au football.** Les essais précédents venaient de trois matchs seulement. Nous avons donc préparé 18 extraits de neuf autres matchs filmés de loin (SoccerNet-GSR, sans match commun avec le banc à ce moment-là) : six matchs pour régler, trois mis de côté pour contrôler. Le réglage retenu fait participer toutes les détections à la première association (`confiance_forte` 0,2) et donne au trajet un poids plus faible (`trajet` 0,05). Il fait passer les matchs de réglage de 79,4 % à 81,7 %, et les trois matchs de contrôle de 81,4 % à 83,9 %, avec moins d'images ailleurs dans les deux cas. Sur le banc, mesuré une fois, le football passe de 80,1 % à 81,9 % et les images ailleurs de 3,6 % à 3,1 %. Le gain vient surtout de trois joueurs de `foot_128057` ; un joueur recule nettement sur chacun des deux autres passages. Les neuf petits joueurs de `foot_132831` restent à 26 %. Comme le trajet avait déjà été mesuré une première fois au football sur ce banc avec un autre réglage, les matchs de contrôle sont la preuve la plus solide.
-- **Trois passages de football ne suffisaient pas.** Un seul joueur pouvait déplacer le score du football de presque deux points. Nous avons donc ajouté dix passages jamais regardés, en fixant la règle de décision avant de mesurer. Le football y est plus dur : 75,2 % d'images justes, contre 81,9 % sur les trois premiers passages. Sur ces dix passages, le réglage actuel obtient 75,2 % contre 74,4 % pour l'ancien, avec autant d'images ailleurs (7,5 %). L'écart est trop petit pour être sûr (intervalle à 95 % : de −0,9 à +2,8 points) : il est gardé parce qu'il ne fait pas moins bien. Sur l'ensemble des treize passages, le football est à 76,8 %.
+- **Trois passages de football ne suffisaient pas.** Un seul joueur pouvait déplacer le score du football de presque deux points. Nous avons donc ajouté dix passages jamais regardés, en fixant la règle de décision avant de mesurer. Le football y est plus dur : 75,2 % d'images justes, contre 81,9 % sur les trois premiers passages. Sur ces dix passages, le réglage actuel obtient 75,2 % contre 74,4 % pour l'ancien, avec autant d'images ailleurs (7,5 %). L'écart est trop petit pour être sûr (intervalle à 95 % : de −0,9 à +2,8 points) : il est gardé parce qu'il ne fait pas moins bien. Sur l'ensemble des treize passages, le football était alors à 76,8 %.
 - **Une idée refusée : donner une seconde chance aux joueurs vus faiblement.** Beaucoup de petits joueurs sont détectés dès le début, mais trop faiblement pour que le suivi commence. Nous avons suivi aussi ceux qui sont vus faiblement pendant au moins 0,8 seconde. Le score montait de 0,9 point sur les matchs de réglage et de contrôle, baissait de 1,6 point sur les trois premiers passages du banc, et ne montait que de 0,6 point sur les dix nouveaux, sous le point fixé d'avance.
 - **L'arbitre était trop prudent.** Pour redonner son identité à un joueur qui revient, il exigeait 0,03 d'avance sur le deuxième candidat. Nous avons comparé 30 réglages sur 12 extraits de réglage, dont trois de handball et un de rugby annotés pour cela, puis figé 0,02 avant de mesurer le banc une seule fois. La moyenne passe de 77,4 % à 78,9 %. Cinq joueurs sur 143 sont retrouvés plus longtemps, aucun ne recule, et le programme ne montre pas plus souvent un autre endroit. Sur les extraits de réglage, en revanche, les images ailleurs montaient de 10,6 % à 11,1 % : le risque n'est pas nul.
 - **Un même numéro peut exister dans les deux équipes.** La première version de la lecture des numéros faisait perdre 22 points à `v_bQNDRprvpus_c008` : elle réunissait le 13 américain avec le 13 brésilien, et le 10 avec le 10. Le modèle d'apparence les trouvait assez semblables (0,69 et 0,79, pour un seuil de 0,65). Le programme compare maintenant aussi la couleur des maillots. Le seuil a été choisi sur des extraits de réglage, puis figé. Ce passage remonte à 78,4 %, les douze autres ne changent pas, et la moyenne des sports passe de 75,4 % à 77,4 %. Le défaut a été trouvé sur ce passage : le gain de 23 points y est donc attendu, et ne se retrouvera que dans les matchs où deux adversaires portent le même numéro.
@@ -207,7 +211,7 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 ## 5. Analyse par sport
 
-**Football.** Les joueurs sont espacés, le suivi est donc le plus stable. Le problème est leur taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut à la première image, et certains ne sont pas détectés au moment du clic. Sur nos sept extraits de football, le détecteur trouve 95 % des joueurs de 35 à 45 pixels, mais seulement 60 % en dessous de 35 pixels. Ces derniers ne représentent que 0,4 % des boîtes.
+**Football.** 81,4 % d'images justes sur treize passages, avec de grands écarts : de 54 % à 99 %. C'est aussi le sport où le programme montre le plus souvent un autre endroit (6 % des images). Quand les joueurs sont espacés, le suivi est stable. Il se dégrade dans deux cas. Le premier est le regroupement : le passage le plus faible, `foot_128058` (54,0 %), est un coup de pied arrêté où les joueurs sont serrés. Comparer l'apparence l'a fait monter de 10 points, sans régler le problème. Le second est la taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut à la première image, et certains ne sont pas détectés au moment du clic. Sur nos sept extraits de football, le détecteur trouve 95 % des joueurs de 35 à 45 pixels, mais seulement 60 % en dessous de 35 pixels. Ces derniers ne représentent que 0,4 % des boîtes.
 
 **Basketball.** Sur `v_BgwzTUxJaeU_c008`, 41 % des boîtes chevauchent nettement celle d'un autre joueur, contre 2 % sur un extrait de football. Le détecteur hésite davantage, et nous avons abaissé le seuil de confiance du suivi de 0,5 à 0,3.
 
@@ -243,6 +247,13 @@ Avec un GPU T4 dans Google Colab gratuit, lecture des numéros comprise :
 | **Total, chargement compris** | **3 min 01 s** | **4 min 55 s** |
 
 Au football, le GPU va environ deux fois plus vite que nos 4 cœurs. La détection passe de 159 à 33 secondes, mais produire la vidéo prend encore plus de la moitié du temps. L'étape « Suivre » est même plus lente, sans doute parce qu'elle tourne sur le processeur de Colab. Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vient d'une seule mesure.
+
+Ces deux tableaux datent d'avant le 25 décembre. Depuis, deux choses ont changé :
+
+- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe ainsi de quelques secondes à 150 secondes sur 4 cœurs, pour 500 images. Le temps avec un GPU reste à mesurer.
+- L'image suivante se prépare pendant que la précédente se dessine. Le résultat est identique. En remplaçant le détourage par une attente de 0,15 seconde par image, comme avec un GPU, produire 120 images prend 20 secondes au lieu de 24,5 sur 2 cœurs. Ce gain de 18 % est donc simulé, pas encore mesuré avec un vrai GPU.
+
+Le 25 décembre, nous avons répété le rendu final : quatre vidéos, une par sport, traitées à la suite dans Docker avec `docker compose up`, sans GPU. Le tout a pris 36 minutes pour 64 secondes de match, dont quelques minutes pendant qu'un autre essai occupait aussi la machine. Les étapes les plus longues sont les contacts au rugby (469 secondes) et au basketball (257 secondes). En regardant les vidéos produites, le joueur désigné est le bon dans les quatre. Au football, il est déclaré hors de vue quand la caméra le quitte, à la 15e seconde. Ces extraits avaient déjà servi à nos réglages ou à nos contrôles : la répétition vérifie la commande et la durée, pas le score.
 
 ## 7. Ce que nous avons essayé puis abandonné
 

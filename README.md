@@ -5,7 +5,7 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) est à l'état de brouillon.
+**État du projet :** les quatre étapes du schéma fonctionnent. Il reste à traiter les vidéos officielles. La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) explique les choix, les mesures et les limites.
 
 ![Schéma d'architecture](docs/architecture.png)
 
@@ -126,7 +126,7 @@ Un nouveau match ne doit être ajouté que si sa licence permet de le publier. L
 | Module | Fichier | Rôle |
 | --- | --- | --- |
 | Détection | `detection.py` | RF-DETR repère les personnes |
-| Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra |
+| Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra ; au football, il compare aussi l'apparence |
 | Contour | `contour.py` | SAM 2.1 suit la silhouette d'un joueur dans une petite zone |
 | Maillots | `maillots.py` | Compare la couleur des maillots avant et après un contact |
 | Contacts | `contacts.py` | Corrige les numéros échangés pendant un contact ou une interruption |
@@ -323,7 +323,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 77 % des images au football (treize passages), 78 % au handball, 82 % au basketball et 84 % au rugby, soit 80 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 81 % des images au football (treize passages), 78 % au handball, 82 % au basketball et 84 % au rugby, soit 81 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 
