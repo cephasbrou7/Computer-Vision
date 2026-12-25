@@ -22,12 +22,12 @@ svg{position:absolute;inset:0}
 <h1>De la vidéo du match à la vidéo d'un seul joueur</h1>
 <svg width="1920" height="1080" fill="none" stroke="#17201B" stroke-width="4">
 <defs><marker id="f" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5z" fill="#17201B" stroke="none"/></marker></defs>
-<g marker-end="url(#f)"><path d="M320 235H388"/><path d="M790 235H858"/><path d="M1260 235H1590V408"/>
+<g marker-end="url(#f)"><path d="M320 235H388"/><path d="M790 235H858"/><path d="M1420 235H1590V408"/>
 <path d="M190 340V408" /><path d="M1590 760V828"/><path d="M1300 930H1238"/></g>
 <path d="M340 545H388" marker-end="url(#f)"/></svg>
 <div class="b e" style="left:60px;top:130px;width:260px;height:210px"><h2>Vidéo du match</h2><p>Football, basketball, handball ou rugby</p></div>
 <div class="b" style="left:390px;top:130px;width:400px;height:210px"><h2><i>1</i>Détecter</h2><h3>RF-DETR Medium</h3><p>Repère chaque personne, image par image</p></div>
-<div class="b" style="left:860px;top:130px;width:400px;height:210px"><h2><i>2</i>Suivre</h2><h3>BoT-SORT</h3><p>Relie les positions de tous les joueurs et compense la caméra</p></div>
+<div class="b" style="left:860px;top:130px;width:560px;height:210px"><h2><i>2</i>Suivre</h2><h3>BoT-SORT</h3><p>Relie les positions, compense la caméra. Football : compare aussi l'apparence</p></div>
 <div class="b e" style="left:60px;top:410px;width:280px;height:350px"><h2>Joueur choisi</h2><p>Un point sur une image, et son numéro s'il est connu</p><p style="margin-top:16px">On peut le redonner s'il est perdu</p></div>
 <div class="b o" style="left:390px;top:410px;width:1470px;height:350px"><h2><i>3</i>Vérifier l'identité</h2></div>
 <div class="c" style="left:415px;top:485px;width:455px;height:250px"><b>Contact entre joueurs</b>SAM 2.1 suit leur contour. Un échange entre deux pistes est corrigé si la couleur du maillot ou le contour refait à rebours le confirme. S'il porte ensuite le maillot du voisin, sa piste est coupée.</div>

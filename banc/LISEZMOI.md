@@ -32,18 +32,18 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 
 | Passage | Sport | Joueurs | Sans numéros, juste (ailleurs) | Version actuelle, numéros lus |
 | --- | --- | --- | --- | --- |
-| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 98,4 % (0,0 %) |
-| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 51,2 % (8,4 %) |
-| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 96,1 % (0,8 %) |
-| `foot_117092` | football | 19 | non mesuré | 72,8 % (9,7 %) |
-| `foot_118575` | football | 18 | non mesuré | 78,6 % (12,6 %) |
-| `foot_118576` | football | 17 | non mesuré | 69,3 % (13,9 %) |
-| `foot_118577` | football | 17 | non mesuré | 67,6 % (11,0 %) |
-| `foot_118578` | football | 14 | non mesuré | 91,0 % (0,4 %) |
-| `foot_128058` | football | 18 | non mesuré | 43,9 % (15,6 %) |
-| `foot_132877` | football | 15 | non mesuré | 88,0 % (6,5 %) |
-| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,6 %) |
-| `foot_sn095` * | football | 19 | non mesuré | 84,1 % (5,1 %) |
+| `foot_128057` | football | 18 | 81,5 % (0,0 %) | 98,9 % (0,0 %) |
+| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 62,2 % (13,6 %) |
+| `foot_117093` | football | 17 | 90,3 % (0,0 %) | 96,1 % (0,0 %) |
+| `foot_117092` | football | 19 | non mesuré | 81,6 % (6,3 %) |
+| `foot_118575` | football | 18 | non mesuré | 82,7 % (10,9 %) |
+| `foot_118576` | football | 17 | non mesuré | 82,1 % (9,7 %) |
+| `foot_118577` | football | 17 | non mesuré | 70,4 % (7,6 %) |
+| `foot_118578` | football | 14 | non mesuré | 98,3 % (0,6 %) |
+| `foot_128058` | football | 18 | non mesuré | 54,0 % (16,5 %) |
+| `foot_132877` | football | 15 | non mesuré | 90,6 % (7,0 %) |
+| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,7 %) |
+| `foot_sn095` * | football | 19 | non mesuré | 84,3 % (5,1 %) |
 | `foot_sn190` * | football | 15 | non mesuré | 85,7 % (0,0 %) |
 | `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 89,0 % (0,0 %) |
 | `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (0,0 %) |
@@ -55,13 +55,13 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
 | `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
-| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 81,9 % (3,1 %) |
-| **Football, 13 passages** | | 213 | non mesuré | 76,8 % (6,5 %) |
+| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 85,7 % (4,6 %) |
+| **Football, 13 passages** | | 213 | non mesuré | 81,4 % (6,0 %) |
 | **Handball** | | 53 | 74,5 % (4,3 %) | 78,5 % (3,7 %) |
 | **Basketball** | | 22 | 70,9 % (3,5 %) | 81,5 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 81,4 % (2,7 %) |
-| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **80,1 % (3,6 %)** |
+| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,3 % (3,1 %) |
+| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,3 % (3,5 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
 
@@ -77,6 +77,6 @@ L'analyse est dans le [rapport](../docs/rapport.md).
 - Les annotations faites pour ce projet partent du même détecteur que le programme. Un joueur qu'il ne voit pas à la première image n'est pas noté.
 - Les boîtes de TeamTrack sont plus larges que celles du détecteur. Dans 8 à 12 % des cas, la bonne boîte est trouvée mais son IoU reste entre 0,3 et 0,5 : elle est alors comptée fausse.
 - Les deux vidéos de rugby avaient déjà été regardées, sans servir aux réglages. Elles viennent du même tournoi que la vidéo de réglage.
-- Même avec treize passages, une différence d'un point au football reste incertaine : entre la version sans trajet (`football-sans-trajet.csv`) et l'actuelle, l'écart sur les dix nouveaux passages est de +0,8 point, avec un intervalle à 95 % de −0,9 à +2,8.
+- Même avec treize passages, une différence d'un point au football reste incertaine : entre la version sans trajet (`football-sans-trajet.csv`) et la suivante (`football-sans-apparence.csv`), l'écart sur les dix nouveaux passages est de +0,8 point, avec un intervalle à 95 % de −0,9 à +2,8.
 - Les trois passages `foot_sn…` viennent de matchs dont deux autres séquences ont servi à contrôler un réglage, sans servir à le choisir.
 - Les deux passages TeamTrack viennent d'un match déjà essayé, à d'autres moments.
