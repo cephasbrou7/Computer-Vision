@@ -221,7 +221,7 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 ## 6. Coût de calcul
 
-Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur :
+Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur. Ils datent d'avant le 25 décembre :
 
 | Étape | Football, 480 images en 1280 × 720 | Rugby, 570 images en 960 × 720 |
 | --- | --- | --- |
@@ -236,22 +236,22 @@ L'écart vient des contacts : onze épisodes ont été vérifiés dans l'extrait
 
 Avec un GPU T4 dans Google Colab gratuit, lecture des numéros comprise :
 
-| Étape | Football, 480 images | Basketball, 500 images |
-| --- | --- | --- |
-| Détecter | 33 s | 36 s |
-| Suivre | 13 s | 21 s |
-| Arbitre | 11 s | 20 s |
-| Contacts (contour et maillots) | 12 s | 80 s |
-| Numéros | 10 s | 23 s |
-| Produire la vidéo | 97 s | 109 s |
-| **Total, chargement compris** | **3 min 01 s** | **4 min 55 s** |
+| Étape | Football, 480 images, 25 décembre | Football, même extrait, 23 décembre | Basketball, 500 images, 23 décembre |
+| --- | --- | --- | --- |
+| Détecter | 47 s | 33 s | 36 s |
+| Suivre | 34 s | 13 s | 21 s |
+| Arbitre | 18 s | 11 s | 20 s |
+| Contacts (contour et maillots) | 11 s | 12 s | 80 s |
+| Numéros | 12 s | 10 s | 23 s |
+| Produire la vidéo | 84 s | 97 s | 109 s |
+| **Total** | **3 min 27 s**, hors chargement | **3 min 01 s**, chargement compris | **4 min 55 s**, chargement compris |
 
-Au football, le GPU va environ deux fois plus vite que nos 4 cœurs. La détection passe de 159 à 33 secondes, mais produire la vidéo prend encore plus de la moitié du temps. L'étape « Suivre » est même plus lente, sans doute parce qu'elle tourne sur le processeur de Colab. Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vient d'une seule mesure.
+Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vient d'une seule mesure, et la vitesse de Colab change d'une session à l'autre : la détection, que nous n'avons pas modifiée, a pris 14 secondes de plus le 25 décembre.
 
-Ces deux tableaux datent d'avant le 25 décembre. Depuis, deux choses ont changé :
+Entre ces deux dates, deux choses ont changé :
 
-- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe ainsi de quelques secondes à 150 secondes sur 4 cœurs, pour 500 images. Le temps avec un GPU reste à mesurer.
-- L'image suivante se prépare pendant que la précédente se dessine. Le résultat est identique. En remplaçant le détourage par une attente de 0,15 seconde par image, comme avec un GPU, produire 120 images prend 20 secondes au lieu de 24,5 sur 2 cœurs. Ce gain de 18 % est donc simulé, pas encore mesuré avec un vrai GPU.
+- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe de 13 à 34 secondes avec le GPU, et de quelques secondes à 150 secondes sur 4 cœurs sans GPU. Sans GPU, un extrait de football de 500 images prend maintenant environ 9 minutes, lecture des numéros comprise.
+- L'image suivante se prépare pendant que la précédente se dessine. Le résultat est identique. Produire la vidéo prend 84 secondes au lieu de 97, alors que presque toutes les autres étapes étaient plus lentes ce jour-là.
 
 Le 25 décembre, nous avons répété le rendu final : quatre vidéos, une par sport, traitées à la suite dans Docker avec `docker compose up`, sans GPU. Le tout a pris 36 minutes pour 64 secondes de match, dont quelques minutes pendant qu'un autre essai occupait aussi la machine. Les étapes les plus longues sont les contacts au rugby (469 secondes) et au basketball (257 secondes). En regardant les vidéos produites, le joueur désigné est le bon dans les quatre. Au football, il est déclaré hors de vue quand la caméra le quitte, à la 15e seconde. Ces extraits avaient déjà servi à nos réglages ou à nos contrôles : la répétition vérifie la commande et la durée, pas le score.
 
