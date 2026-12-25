@@ -23,6 +23,8 @@ Un passage n'est jamais remplacé à cause de son score.
 
 Aucun de ces passages n'a d'annotations publiques. Elles sont faites à la main par Claude, à partir des boîtes du détecteur, avant de lancer le suivi. Les images où la position d'un joueur n'est pas sûre sont marquées « inconnues » et ne comptent pas. Le détecteur sert aux deux : le score est donc un peu optimiste, comme pour le handball, le basketball et le rugby du banc.
 
+Un joueur dont la position est connue sur moins de 50 images est retiré : son score ne voudrait rien dire. (Règle ajoutée pendant les annotations, avant toute mesure.)
+
 ## Les versions comparées
 
 - **Figée** : le programme tel quel, avec les réglages de chaque sport.
@@ -41,3 +43,5 @@ Chaque version est mesurée une seule fois. Une mesure n'est relancée que si le
 - Aucun réglage n'est modifié ensuite pour l'améliorer.
 - Si les réglages communs font mieux de plus d'un point dans un sport, sans montrer plus souvent un autre endroit, nous le disons clairement et nous proposons de revenir à la version simple pour ce sport.
 - Avec trois matchs par sport, un écart de quelques points peut venir du hasard. Nous ne conclurons pas sur de petits écarts.
+
+Le détail des passages est dans `passages.yaml`, la mesure dans `mesurer.py`, les annotations dans `annotations/`. Celles du rugby sont ajoutées avant sa mesure.
