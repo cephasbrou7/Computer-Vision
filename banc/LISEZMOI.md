@@ -69,7 +69,7 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 « Juste » est la part d'images où le bon joueur est suivi. « Ailleurs » est la part d'images où le programme montre un endroit où il n'est pas.
 
-L'analyse est dans le [rapport](../docs/rapport.md).
+L'analyse est dans le [rapport](../docs/rapport.md) et son [annexe](../docs/essais.md).
 
 ## Limites
 

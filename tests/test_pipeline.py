@@ -302,7 +302,7 @@ def test_cadre_elargi_quand_le_joueur_est_perdu():
     positions = [Position(i, Etat.SUIVI, boite=(600, 300, 640, 380)) for i in range(100)]
     positions += [Position(i, Etat.PERDU) for i in range(100, 300)]
     hauteurs = rendu.cadres(positions, video.InfosVideo(1280, 720, 25.0), config.Rendu())[:, 3]
-    assert hauteurs[20] == pytest.approx(320)   # zoom sur le joueur
+    assert hauteurs[20] == pytest.approx(240)   # zoom sur le joueur
     assert hauteurs[250] == pytest.approx(720)  # plan large
 
 

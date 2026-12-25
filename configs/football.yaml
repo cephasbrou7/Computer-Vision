@@ -40,7 +40,7 @@ numeros:
 rendu:
   largeur: 1280
   hauteur: 720
-  zoom: 4.0           # hauteur du cadre = zoom x hauteur du joueur
+  zoom: 3.0           # hauteur du cadre = zoom x hauteur du joueur
   lissage_s: 0.6      # plus grand = caméra virtuelle plus stable, mais moins réactive
   assombrissement: 0.55
   silhouette: true    # false : halo autour du joueur, plus rapide sans GPU

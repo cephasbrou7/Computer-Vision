@@ -305,7 +305,7 @@ Les seuils ont été choisis sur les trois premiers extraits seulement. Les deux
 
 **Limites constatées :**
 
-- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic. Le suivi a depuis été assoupli pour eux au football, voir le [rapport](docs/rapport.md) ; les chiffres de cette section sont antérieurs.
+- **Joueurs très petits.** Dans `v_dw7LOz17Omg_c053`, ils mesurent 32 à 50 pixels de haut et plusieurs ne sont pas détectés à l'image du clic. Le suivi a depuis été assoupli pour eux au football, voir l'[annexe du rapport](docs/essais.md) ; les chiffres de cette section sont antérieurs.
 - **Clic sur un joueur caché.** S'il n'est pas détecté, le clic peut désigner le joueur devant lui. Dans une mesure précédente, c'était la cause de 20 des 25 transferts de `v_i2_L4qquVg0_c009`. Il vaut mieux choisir une image où le joueur est dégagé.
 - **Prudence de l'arbitre.** Quand deux coéquipiers se ressemblent trop, il laisse le joueur `PERDU` au lieu de deviner.
 
@@ -328,7 +328,7 @@ Quatre extraits de SportsMOT, jamais regardés avant, ont été mesurés avec le
 
 Ces scores, comme les tableaux ci-dessus, sont mesurés sans la lecture des numéros. Elle a été contrôlée ensuite sur cinq autres extraits jamais utilisés : 52 % en moyenne sans les numéros, 63 % quand ils sont lus, 75 % quand on donne aussi celui du joueur. Sur trois passages de matchs entièrement nouveaux (TeamTrack), elle n'a rien changé dans deux cas et a fait suivre un autre joueur à la fin du troisième, erreur corrigée depuis.
 
-Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au handball et au rugby contrôlés à l'œil. Le [banc de mesure](#banc-de-mesure) les complète par un score dans chaque sport.
+Le [rapport](docs/rapport.md) résume ces résultats. Son [annexe](docs/essais.md) les détaille, ainsi que dix essais au handball et au rugby contrôlés à l'œil. Le [banc de mesure](#banc-de-mesure) les complète par un score dans chaque sport.
 
 ## Handball et rugby
 
@@ -342,7 +342,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 78 % au handball, 82 % au basketball et 84 % au rugby, soit 82 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 79 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 
