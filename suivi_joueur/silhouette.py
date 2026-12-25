@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import video
+from . import plans, video
 from .cible import Etat, Position
 from .contour import Contoureur, boite_du_masque, coins_zone
 from .geometrie import iou
@@ -29,8 +29,9 @@ def silhouettes(
 ) -> Iterator[tuple[np.ndarray, Silhouette | None]]:
     """Produit chaque image de la vidéo avec la silhouette du joueur, si elle est connue."""
     tranche: list[tuple[np.ndarray, Position]] = []
+    coupures = plans.coupures(chemin_video)
     for image, position in zip(video.lire(chemin_video), positions):
-        if tranche and (position.boite is None or len(tranche) == TRANCHE):
+        if tranche and (position.boite is None or len(tranche) == TRANCHE or position.image in coupures):
             yield from _traiter(tranche, contoureur)
             tranche = []
         if position.boite is None:

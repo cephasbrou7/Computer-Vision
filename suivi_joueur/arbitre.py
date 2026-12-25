@@ -5,9 +5,10 @@ réunit les pistes qui se ressemblent, en commençant par la paire la plus sûre
 Tous les joueurs sont traités ensemble : une piste déjà attribuée à un
 coéquipier ne peut plus être confondue avec la cible.
 
-Deux règles évitent les erreurs :
+Trois règles évitent les erreurs :
 - deux pistes visibles en même temps sont forcément deux joueurs différents ;
-- si un autre joueur ressemble presque autant, l'arbitre s'abstient.
+- si un autre joueur ressemble presque autant, l'arbitre s'abstient ;
+- après un changement de plan, la ressemblance ne suffit plus : il faut le même numéro de maillot.
 
 Quand les numéros de maillot sont lisibles, ils passent avant la ressemblance :
 le même numéro dans la même équipe réunit deux pistes, deux numéros différents l'interdisent.
@@ -20,7 +21,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import maillots, numeros
+from . import maillots, numeros, plans
 from .config import Arbitre
 
 CHEVAUCHEMENT_TOLERE = 3  # images ; deux pistes d'un joueur peuvent se croiser brièvement
@@ -47,10 +48,12 @@ class _Groupe:
 def regrouper(
     pistes: np.ndarray, empreintes: dict[int, np.ndarray], reglages: Arbitre, lectures: list[numeros.Lecture] = (),
     couleurs: dict[int, np.ndarray] | None = None, trajets: dict[tuple[int, int], float] | None = None,
+    coupures: tuple[int, ...] = (),
 ) -> dict[int, int]:
     """Associe chaque piste à une identité, nommée d'après la plus ancienne piste du groupe.
 
     `trajets` dit, pour deux pistes, si un joueur a pu aller de la fin de l'une au début de l'autre (voir camera.py).
+    `coupures` : changements de plan (voir plans.py).
     """
     lues = defaultdict(list)
     for lecture in lectures:
@@ -62,7 +65,7 @@ def regrouper(
             groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste],
                                    [couleurs[piste]] if couleurs and piste in couleurs else []))
 
-    while (paire := _meilleure_paire(groupes, reglages, trajets)) is not None:
+    while (paire := _meilleure_paire(groupes, reglages, trajets, coupures)) is not None:
         i, j = paire
         a, b = groupes[i], groupes.pop(j)  # i < j, donc l'indice i reste valable
         a.pistes += b.pistes
@@ -84,7 +87,7 @@ def memes_pistes(identites: dict[int, int], piste: int) -> list[int]:
 
 
 def _meilleure_paire(
-    groupes: list[_Groupe], reglages: Arbitre, trajets: dict[tuple[int, int], float] | None,
+    groupes: list[_Groupe], reglages: Arbitre, trajets: dict[tuple[int, int], float] | None, coupures: tuple[int, ...],
 ) -> tuple[int, int] | None:
     if len(groupes) < 2:
         return None
@@ -98,6 +101,10 @@ def _meilleure_paire(
     possible = np.where(simultanes, -1.0, possible.clip(-1.0))
     np.fill_diagonal(possible, -1.0)  # un groupe ne se réunit pas avec lui-même
     interdites = _tenir_compte_des_numeros(possible, ressemblance, simultanes, groupes, reglages.meme_equipe)
+    if coupures:
+        plans_vus = [{int(plans.plan(debut, coupures)) for debut, _ in g.periodes} for g in groupes]
+        separes = np.array([[not (a & b) for b in plans_vus] for a in plans_vus])
+        interdites |= separes & (possible <= 1)  # au-dessus de 1 : même numéro et même équipe
 
     for rang in np.argsort(-possible, axis=None):
         i, j = sorted(map(int, np.unravel_index(rang, possible.shape)))

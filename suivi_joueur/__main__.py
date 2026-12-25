@@ -1,9 +1,11 @@
-"""Ligne de commande : python -m suivi_joueur {apercu,lancer,evaluer} configuration.yaml [autre.yaml ...]"""
+"""Ligne de commande : python -m suivi_joueur {apercu,lancer,livrer,evaluer} configuration.yaml [autre.yaml ...]"""
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import time
+import traceback
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -12,8 +14,10 @@ import cv2
 import numpy as np
 
 from . import apparence, arbitre, camera, cible, config, contacts, contour, detection, evaluation, journal, maillots, numeros
-from . import rendu, silhouette, suivi, video
+from . import plans, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
+
+LIVRABLES = Path("livrables")
 
 
 def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]]] = ()) -> np.ndarray:
@@ -25,7 +29,8 @@ def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]
 
     def suivre(confirmees: list[int] = ()) -> np.ndarray:
         cache = reglages.sortie / "empreintes_detections.npz"
-        return suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi, cache, confirmees), _raccord_max(reglages))
+        return suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi, cache, confirmees), _raccord_max(reglages),
+                               coupures=plans.coupures(reglages.video))
 
     pistes = suivre()
     if reglages.suivi.clic_confirme:
@@ -41,7 +46,8 @@ def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
         return {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
     debut = time.perf_counter()
     empreintes = apparence.empreintes(reglages.video, pistes, reglages.sortie / "empreintes.npz", reglages.arbitre.apparence)
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, trajets=_trajets(reglages, pistes))
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, trajets=_trajets(reglages, pistes),
+                                  coupures=plans.coupures(reglages.video))
     print(f"Arbitre : {time.perf_counter() - debut:.1f} s, "
           f"{len(identites)} pistes réunies en {len(set(identites.values()))} identités")
     return identites
@@ -52,7 +58,7 @@ def _trajets(reglages: config.Config, pistes: np.ndarray) -> dict[tuple[int, int
     if not reglages.arbitre.trajet:
         return None
     matrices = camera.mouvements(reglages.video, pistes, reglages.sortie / "camera.npz")
-    return camera.vraisemblance(pistes, matrices, video.infos(reglages.video).ips)
+    return camera.vraisemblance(pistes, matrices, video.infos(reglages.video).ips, plans.coupures(reglages.video))
 
 
 def _verifier_contacts(
@@ -65,9 +71,10 @@ def _verifier_contacts(
     cibles = {p for piste in choisies for p in arbitre.memes_pistes(identites, piste)}
     corrigees = contacts.corriger(reglages.video, pistes, reglages.contour, reglages.sortie / "contacts.npz", cibles)
     # Une correction peut révéler une nouvelle coupure : raccorder encore.
-    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages))
+    coupures = plans.coupures(reglages.video)
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), coupures=coupures)
     corrigees, separees = contacts.couper(reglages.video, corrigees, reglages.contour.contact, cibles)
-    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), separees)
+    corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), separees, coupures)
     print(f"Contour : {time.perf_counter() - debut:.1f} s, {len(separees)} pistes coupées par la couleur du maillot")
     if np.array_equal(corrigees, pistes):
         return pistes, identites
@@ -98,7 +105,8 @@ def _utiliser_numeros(
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs, _trajets(reglages, pistes))
+    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs, _trajets(reglages, pistes),
+                                  plans.coupures(reglages.video))
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
 
@@ -111,6 +119,12 @@ def _trou_max(reglages: config.Config) -> int:
     return round(reglages.suivi.memoire_s * video.infos(reglages.video).ips)
 
 
+def _points(reglages: config.Config) -> list[tuple[int, tuple[float, float]]]:
+    """Les clics, avec le numéro de l'image lue. La configuration donne celui de la vidéo d'origine."""
+    cadence = video.rythme(reglages.video)
+    return [(cadence.lue(image), point) for image, point in reglages.cible.points]
+
+
 def _nb_images(reglages: config.Config) -> int:
     # Compter en lisant : la durée annoncée par le fichier est parfois fausse.
     return sum(1 for _ in video.lire(reglages.video))
@@ -119,10 +133,11 @@ def _nb_images(reglages: config.Config) -> int:
 def apercu(reglages: config.Config) -> None:
     """Dessine les joueurs suivis sur une image, pour choisir la cible."""
     pistes = _pistes(reglages)
-    numero = reglages.cible.image
+    cadence = video.rythme(reglages.video)
+    numero = cadence.lue(reglages.cible.image)
     image = next((im for i, im in enumerate(video.lire(reglages.video)) if i == numero), None)
     if image is None:
-        raise ValueError(f"La vidéo n'a pas d'image {numero}")
+        raise ValueError(f"La vidéo n'a pas d'image {reglages.cible.image}")
     print("piste  point à recopier dans la configuration")
     for _, x1, y1, x2, y2, _, piste in pistes[pistes[:, 0] == numero]:
         cv2.rectangle(image, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 255), 1)
@@ -134,27 +149,46 @@ def apercu(reglages: config.Config) -> None:
 
 
 def lancer(reglages: config.Config) -> None:
-    pistes = _pistes(reglages, reglages.cible.points)
-    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    infos, cadence, coupures = video.infos(reglages.video), video.rythme(reglages.video), plans.coupures(reglages.video)
+    if cadence.change:
+        print(f"Vidéo ramenée à {infos.ips:.4g} images par seconde")
+    if coupures:
+        print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
+    points = _points(reglages)
+    pistes = _pistes(reglages, points)
+    designees = [cible.designer(pistes, *point) for point in points]
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
-    pistes, identites = _utiliser_numeros(reglages, pistes, identites, reglages.cible.points)
+    pistes, identites = _utiliser_numeros(reglages, pistes, identites, points)
     # Une correction a pu changer le numéro sous le clic : le relire.
-    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
+    designees = [cible.designer(pistes, *point) for point in points]
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
     positions = cible.trajectoire(
-        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
-    journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
+        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), infos.cadre, coupures)
+    journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
-    rendu.rendre(images, positions, video.infos(reglages.video), reglages.sortie / "joueur_isole.mp4",
-                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur, reglages.affichage)
+    rendu.rendre(images, positions, infos, reglages.sortie / "joueur_isole.mp4",
+                 reglages.rendu, boites_voisines(pistes, positions), reglages.joueur, reglages.affichage, coupures)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
     print(f"Résultats dans {reglages.sortie}")
+
+
+def livrer(reglages: config.Config) -> None:
+    """Copie la vidéo isolée et le journal dans livrables/, seul dossier de résultats gardé par Git."""
+    dossier = LIVRABLES / reglages.sortie.name
+    fichiers = [reglages.sortie / nom for nom in ("joueur_isole.mp4", "journal.csv")]
+    for fichier in fichiers:
+        if not fichier.is_file():
+            raise FileNotFoundError(f"{fichier} manque : lancez d'abord « lancer »")
+    dossier.mkdir(parents=True, exist_ok=True)
+    for fichier in fichiers:
+        shutil.copyfile(fichier, dossier / fichier.name)
+    print(f"Copié dans {dossier}")
 
 
 def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evaluation.Resultat], int]:
@@ -166,7 +200,8 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
         pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
         pistes, identites = _utiliser_numeros(reglages, pistes, identites)
         return evaluation.evaluer_tous(
-            pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre, clics)
+            pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre, clics,
+            plans.coupures(reglages.video))
 
     pistes, clics = _pistes(reglages), evaluation.clics(attendus)
     mesures = mesurer(pistes, clics)
@@ -196,29 +231,31 @@ def evaluer(reglages: config.Config, annotations: Path) -> None:
 
 def main() -> None:
     analyseur = argparse.ArgumentParser(prog="suivi_joueur", description=__doc__)
-    analyseur.add_argument("commande", choices=["apercu", "lancer", "evaluer"])
+    analyseur.add_argument("commande", choices=["apercu", "lancer", "livrer", "evaluer"])
     analyseur.add_argument("configurations", type=Path, nargs="+")
     analyseur.add_argument("--annotations", type=Path, help="fichier gt.txt, pour « evaluer »")
     arguments = analyseur.parse_args()
     if arguments.commande == "evaluer" and (arguments.annotations is None or len(arguments.configurations) > 1):
         analyseur.error("« evaluer » demande --annotations et une seule configuration")
-    actions = {"apercu": apercu, "lancer": lancer,
+    actions = {"apercu": apercu, "lancer": lancer, "livrer": livrer,
                "evaluer": lambda reglages: evaluer(reglages, arguments.annotations)}
     echecs = executer(actions[arguments.commande], arguments.configurations)
     if echecs:
-        raise SystemExit("\n".join(f"Erreur, {chemin} : {erreur}" for chemin, erreur in echecs.items()))
+        raise SystemExit("\n".join(f"Erreur, {chemin} : {erreur or type(erreur).__name__}" for chemin, erreur in echecs.items()))
 
 
 def executer(action: Callable[[config.Config], None], configurations: list[Path]) -> dict[Path, Exception]:
-    """Traite les configurations à la suite. Une vidéo manquante n'empêche pas de traiter les autres."""
+    """Traite les configurations à la suite. Une erreur sur une vidéo n'empêche pas de traiter les autres."""
     echecs = {}
     for chemin in configurations:
         if len(configurations) > 1:
             print(f"\n=== {chemin.stem} ===", flush=True)
         try:
             action(config.charger(chemin))
-        except (ValueError, FileNotFoundError) as erreur:
+        except Exception as erreur:  # quelle que soit la panne (mémoire, ffmpeg, fichier abîmé), passer au sport suivant
             echecs[chemin] = erreur
+            if not isinstance(erreur, (ValueError, FileNotFoundError)):  # panne imprévue : garder de quoi la comprendre
+                traceback.print_exc()
     return echecs
 
 

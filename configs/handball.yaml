@@ -1,11 +1,11 @@
-# Exemple : extrait de scampion/handball_video_sequences (Hugging Face)
+# Exemple : TeamTrack (© 2023 Atom Scott, licence MIT), fourni avec le dépôt.
 # Tous les réglages possibles sont expliqués dans configs/football.yaml.
-video: donnees/handball/video.mp4
+video: vitrine/matchs/handball/origine.mp4
 sortie: sorties/handball
 
 cible:
   image: 0
-  point: [414, 602]
+  point: [986, 328]
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
@@ -14,6 +14,7 @@ arbitre:
   trajet: 0.05           # tenir compte de l'endroit où le joueur revient, mouvement de la caméra retiré
 
 joueur:
-  numero: 24
+  numero: 14
   equipe: Équipe blanche
+  competition: Match universitaire
   coin: bas_droite

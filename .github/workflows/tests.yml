@@ -22,6 +22,6 @@ jobs:
           cache: pip
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # Même ordre que dans le Dockerfile : PyTorch pour processeur, puis le reste.
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu -r requirements-torch.txt
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
       - run: python -m pytest -q

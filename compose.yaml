@@ -5,6 +5,7 @@ services:
     volumes:
       - ./donnees:/app/donnees:ro
       - ./sorties:/app/sorties
+      - ./livrables:/app/livrables
       - ./configs:/app/configs:ro
 
   # Page web, seulement sur demande : docker compose up --build page

@@ -1,17 +1,17 @@
-# Exemple : extrait SportsMOT téléchargé par scripts/telecharger_sportsmot.py
+# Exemple : TeamTrack (© 2023 Atom Scott, licence MIT), fourni avec le dépôt.
 # Tous les réglages possibles sont expliqués dans configs/football.yaml.
-video: donnees/v_BgwzTUxJaeU_c008/video.mp4
+video: vitrine/matchs/basketball/origine.mp4
 sortie: sorties/basketball
 
 cible:
   image: 0
-  point: [416, 322]
+  point: [248, 428]
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
 joueur:
-  numero: 5
-  equipe: États-Unis
-  competition: Championnat du monde 2010
-  coin: bas_droite
+  numero: 1
+  equipe: Équipe blanche
+  competition: Match universitaire
+  coin: bas_gauche

@@ -18,6 +18,10 @@ Une règle guide les choix qui suivent : si le programme n'est pas sûr, il écr
 
 RF-DETR Medium repère les personnes sur chaque image. Nous utilisons ses poids publics, sans réentraînement. Sa licence Apache 2.0 a compté dans le choix, car les modèles YOLO d'Ultralytics sont sous AGPL.
 
+### Lire la vidéo
+
+Nos réglages viennent de vidéos de 24 à 30 images par seconde. Une vidéo plus rapide ou irrégulière est ramenée à ce rythme dès la lecture. Le programme repère aussi les changements de caméra : l'image change brusquement et le décor ne se retrouve pas d'une image à l'autre. Le suivi repart alors de zéro. Pour réunir deux pistes de plans différents, la ressemblance ne suffit pas : il faut le même numéro dans la même équipe, ou un rappel de l'utilisateur.
+
 ### Suivre
 
 BoT-SORT relie les détections d'une image à l'autre et compense les mouvements de la caméra. Nous l'avons comparé à ByteTrack sur trois extraits de football : 61,9 % d'images correctes contre 57,5 %, et 2 transferts d'identité contre 6. Tous les joueurs sont suivis, pas seulement la cible. C'est ce qui permet ensuite d'écarter un coéquipier déjà identifié.

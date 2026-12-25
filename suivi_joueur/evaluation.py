@@ -127,13 +127,14 @@ def _centre(ligne: np.ndarray) -> tuple[float, float]:
 
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
                  nb_images: int, trou_max: int, cadre: tuple[int, int],
-                 points: dict[int, tuple[float, float]] | None = None) -> list[Resultat]:
+                 points: dict[int, tuple[float, float]] | None = None,
+                 coupures: tuple[int, ...] = ()) -> list[Resultat]:
     """Mesure le suivi obtenu par chaque clic. Par défaut, un clic sur chaque joueur visible sur la première image."""
     resultats, connues = [], _connues(annotations)
     for joueur, point in (clics(annotations) if points is None else points).items():
         try:
             du_joueur = memes_pistes(identites, designer(pistes, 0, point))
-            positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre)
+            positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre, coupures)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:
             total = int((connues[:, 5] == joueur).sum())

@@ -235,14 +235,15 @@ def test_episodes_contact_et_interruption():
     assert [(e.debut, e.fin, e.joueurs) for e in trouves] == [(2, 3, (1, 2)), (4, 10, (1,))]
 
 
-def test_un_echec_n_arrete_pas_les_autres_sports(tmp_path):
+@pytest.mark.parametrize("panne", [FileNotFoundError("Vidéo introuvable"), RuntimeError("CUDA out of memory"), MemoryError()])
+def test_un_echec_n_arrete_pas_les_autres_sports(tmp_path, panne):
     faits = []
     for nom in ("football", "rugby"):
         (tmp_path / f"{nom}.yaml").write_text(f"video: {nom}.mp4\nsortie: {nom}\n", encoding="utf-8")
 
     def action(reglages):
         if reglages.sortie.name == "football":
-            raise FileNotFoundError("Vidéo introuvable")
+            raise panne
         faits.append(reglages.sortie.name)
 
     echecs = executer(action, [tmp_path / "football.yaml", tmp_path / "rugby.yaml"])

@@ -206,7 +206,8 @@ def _maillot(image: np.ndarray, boite: np.ndarray) -> np.ndarray:
     x1, y1, x2, y2 = boite
     haut, bas = (max(0, int(y1 + part * (y2 - y1))) for part in MAILLOT)
     gauche = max(0, int(x1))
-    return image[haut:max(haut + 1, bas), gauche:max(gauche + 1, int(x2))]
+    # Une copie : sinon chaque maillot garde toute son image en mémoire, plusieurs Go pour une vidéo 4K.
+    return image[haut:max(haut + 1, bas), gauche:max(gauche + 1, int(x2))].copy()
 
 
 def _lire_cache(cache: Path) -> dict[tuple[float, ...], tuple[str, float]]:

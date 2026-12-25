@@ -9,7 +9,7 @@ import supervision as sv
 from trackers import BoTSORTTracker, ByteTrackTracker
 from trackers.reid.config import ReIDConfig
 
-from . import apparence, video
+from . import apparence, plans, video
 from .config import Suivi
 from .geometrie import part_commune
 
@@ -65,9 +65,15 @@ def suivre(
     if len(confirmees):
         detections = detections.copy()
         detections[list(confirmees), 5] = reglages.confiance_nouvelle
-    traqueur = _creer(reglages, video.infos(chemin_video).ips, empreintes)
+    ips = video.infos(chemin_video).ips
+    coupures = plans.coupures(chemin_video)
+    traqueur = _creer(reglages, ips, empreintes)
     lignes = []
+    premiere = 0  # numéro de la première piste du plan
     for numero, image in enumerate(video.lire(chemin_video)):
+        if numero in coupures:  # nouveau plan : aucune piste ne continue
+            traqueur = _creer(reglages, ips, empreintes)
+            premiere = 1 + max((int(ligne[6]) for ligne in lignes), default=-1)
         du_moment = detections[detections[:, 0] == numero]
         entree = sv.Detections(
             xyxy=du_moment[:, 1:5],
@@ -80,17 +86,20 @@ def suivre(
         suivies = traqueur.update(entree, frame=image if reglages.methode == "botsort" else None)
         for boite, confiance, piste in zip(suivies.xyxy, suivies.confidence, suivies.tracker_id):
             if piste >= 0:  # -1 : piste pas encore confirmée
-                lignes.append((numero, *boite, confiance, piste))
+                lignes.append((numero, *boite, confiance, premiere + piste))
     return np.array(lignes, dtype=np.float64).reshape(-1, 7)
 
 
-def raccorder(pistes: np.ndarray, trou_max: int, separees: set[tuple[int, int]] = frozenset()) -> np.ndarray:
+def raccorder(
+    pistes: np.ndarray, trou_max: int, separees: set[tuple[int, int]] = frozenset(), coupures: tuple[int, ...] = (),
+) -> np.ndarray:
     """Réunit une piste qui s'arrête et une piste qui naît peu après au même endroit.
 
     Cela arrive quand un joueur est à moitié caché : sa boîte change de taille et le
     suivi lui donne un nouveau numéro. Sa position suffit alors à le reconnaître,
     même s'il est vu de dos après avoir été vu de face. Les paires de `separees` ne sont
     jamais réunies : la couleur du maillot a montré que ce sont deux joueurs.
+    Un changement de plan (`coupures`) sépare aussi les pistes : le même endroit de l'image n'est plus le même endroit du terrain.
     """
     if len(pistes) == 0:
         return pistes
@@ -100,7 +109,8 @@ def raccorder(pistes: np.ndarray, trou_max: int, separees: set[tuple[int, int]] 
     candidats = []
     for fin in dernieres:
         attente = premieres[:, 0] - fin[0]
-        proches = premieres[(attente > 0) & (attente <= trou_max)]
+        proches = premieres[(attente > 0) & (attente <= trou_max)
+                             & (plans.plan(premieres[:, 0], coupures) == plans.plan(fin[0], coupures))]
         for debut, score in zip(proches, part_commune(fin[1:5], proches[:, 1:5])):
             if score >= PART_RACCORD and (fin[6], debut[6]) not in separees:
                 candidats.append((-score, fin[6], debut[6]))

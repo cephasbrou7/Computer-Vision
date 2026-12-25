@@ -11,13 +11,13 @@
 
 ## Utilisation avec Docker
 
-Placez les vidéos aux emplacements indiqués dans `configs/`, puis lancez une seule commande :
+Une seule commande suffit, sur une copie neuve du dépôt :
 
 ```bash
 docker compose up --build
 ```
 
-Elle traite les quatre sports à la suite et range chaque vidéo isolée et son journal dans `sorties/<sport>/`. Si une vidéo manque, les autres sont quand même traitées, et l'erreur est affichée à la fin.
+Elle traite les quatre sports à la suite et range chaque vidéo isolée et son journal dans `sorties/<sport>/`. Les quatre extraits d'exemple sont fournis avec le dépôt, dans `vitrine/matchs/`. Si un sport échoue, les autres sont quand même traités, et l'erreur est affichée à la fin.
 
 Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne sans Internet. Elle utilise le processeur par défaut. Avec une carte NVIDIA, le calcul est environ deux fois plus rapide (3 minutes au lieu de 6 pour 19 secondes de football, mesuré dans Colab sur une T4) :
 
@@ -25,19 +25,28 @@ Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne s
 docker compose -f compose.yaml -f compose.gpu.yaml up --build
 ```
 
-Pour choisir le joueur d'un sport :
+Pour traiter vos propres vidéos :
 
-```bash
-docker compose run --rm suivi apercu configs/rugby.yaml
-```
+1. Déposez-les dans `donnees/`, puis changez `video` dans `configs/<sport>.yaml`.
+2. Choisissez le joueur : l'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`.
+
+   ```bash
+   docker compose run --rm suivi apercu configs/rugby.yaml
+   ```
+3. Relancez `docker compose up --build` et regardez les vidéos dans `sorties/`.
+4. Copiez les vidéos et les journaux à rendre dans `livrables/`, le seul dossier de résultats gardé par Git :
+
+   ```bash
+   docker compose run --rm suivi livrer configs/football.yaml configs/basketball.yaml configs/handball.yaml configs/rugby.yaml
+   ```
 
 ## Utilisation sans Docker
 
 Il faut Python 3.11 ou plus récent et ffmpeg. Un GPU est conseillé. Sans GPU local, utilisez le notebook [`notebooks/colab_football.ipynb`](notebooks/colab_football.ipynb) dans Google Colab.
 
 ```bash
+pip install -r requirements-torch.txt               # PyTorch, inutile dans Colab
 SAM2_BUILD_CUDA=0 pip install -r requirements.txt   # sans extension CUDA, inutile ici
-python scripts/telecharger_sportsmot.py v_G-vNjfx1GGc_c008   # extrait d'essai
 python -m suivi_joueur lancer configs/football.yaml
 ```
 
@@ -125,6 +134,8 @@ Un nouveau match ne doit être ajouté que si sa licence permet de le publier. L
 
 | Module | Fichier | Rôle |
 | --- | --- | --- |
+| Vidéo | `video.py` | Lit les images et ramène une vidéo rapide ou irrégulière à 31 images par seconde au plus |
+| Plans | `plans.py` | Repère les changements de caméra, pour que le suivi reparte de zéro |
 | Détection | `detection.py` | RF-DETR repère les personnes |
 | Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra ; au football, il compare aussi l'apparence et suit le joueur cliqué même s'il est à moitié caché |
 | Contour | `contour.py` | SAM 2.1 suit la silhouette d'un joueur dans une petite zone |
@@ -168,6 +179,14 @@ Le contour peut lui aussi glisser sur un voisin. Une correction demande donc un 
 - **Le contour à rebours.** Il est refait de la fin vers le début, et doit revenir sur le joueur annoncé.
 
 Un dernier filet compare les maillots après chaque contact du joueur choisi. Si sa piste porte maintenant le maillot d'un voisin, elle est coupée : mieux vaut le perdre que suivre un adversaire. L'arbitre peut ensuite le retrouver.
+
+### Vidéos rapides et changements de caméra
+
+Tous les réglages ont été choisis sur des vidéos de 24 à 30 images par seconde. Une vidéo à 50 ou 60 images par seconde est donc lue une image sur deux, et une vidéo au rythme irrégulier est ramenée à un rythme constant. La vidéo isolée garde sa durée. Dans la configuration, `image` reste le numéro dans la vidéo d'origine. Dans le journal, la colonne `image_source` donne ce numéro.
+
+Quand la caméra change d'un coup, rien ne prouve que le joueur au même endroit est le même. Le suivi repart de zéro, et le joueur est `PERDU` jusqu'à ce qu'on lise son numéro sur un joueur de la même équipe, ou qu'un rappel le désigne. Les fondus et les volets animés ne sont pas reconnus.
+
+La vidéo isolée n'a pas de son.
 
 ### Comment une piste coupée est raccordée
 
@@ -316,7 +335,7 @@ Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au 
 Il n'y a pas d'annotations pour les trois exemples ci-dessous : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
 
 - **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
-- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match.
+- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match. Le dépôt fournit une copie plus compressée de cet extrait : le n° 12 y est perdu à l'image 364, dans un contact, et `configs/rugby.yaml` le redonne avec un rappel à l'image 456.
 - **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
 
 Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
@@ -328,7 +347,8 @@ Vingt-trois passages réservés, dans quatre sports, servent à décider si une 
 ## Refaire une mesure
 
 ```bash
-python -m suivi_joueur evaluer configs/football.yaml --annotations donnees/v_G-vNjfx1GGc_c008/gt.txt
+python scripts/telecharger_sportsmot.py v_G-vNjfx1GGc_c008
+python -m suivi_joueur evaluer configs/essais/football_annote.yaml --annotations donnees/v_G-vNjfx1GGc_c008/gt.txt
 ```
 
 ## Tests
@@ -340,4 +360,4 @@ python -m pytest
 
 ## Données et licences
 
-Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt, sauf les extraits de `vitrine/matchs/` et le [lecteur de numéros](suivi_joueur/modeles/LISEZMOI.md), que nous avons entraîné. Les extraits viennent de [TeamTrack](https://github.com/AtomScott/TeamTrack) (© 2023 Atom Scott, [licence MIT](vitrine/matchs/LICENCE-TeamTrack.txt)) et, pour le rugby, d'une vidéo de NaBUru38 sur Wikimedia Commons (CC BY-SA 4.0, comme les vidéos qui en sont tirées). [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers, reid et PARSeq sont sous licence Apache 2.0. Le lecteur de numéros a été affiné sur E-BARD JerseyNumberRecognition (Gabriele Giudici), sous licence CC BY 4.0. Les polices Anton et Barlow Condensed sont sous licence OFL.
+Les vidéos de match, les poids et les résultats ne sont pas dans le dépôt, sauf les extraits de `vitrine/matchs/`, les résultats à rendre dans `livrables/` et le [lecteur de numéros](suivi_joueur/modeles/LISEZMOI.md), que nous avons entraîné. Les extraits viennent de [TeamTrack](https://github.com/AtomScott/TeamTrack) (© 2023 Atom Scott, [licence MIT](vitrine/matchs/LICENCE-TeamTrack.txt)) et, pour le rugby, d'une vidéo de NaBUru38 sur Wikimedia Commons (CC BY-SA 4.0, comme les vidéos qui en sont tirées). [SportsMOT](https://github.com/MCG-NJU/SportsMOT) est réservé à un usage non commercial et ne peut pas être redistribué. RF-DETR (Nano à Large), SAM 2.1, trackers, reid et PARSeq sont sous licence Apache 2.0. Le lecteur de numéros a été affiné sur E-BARD JerseyNumberRecognition (Gabriele Giudici), sous licence CC BY 4.0. Les polices Anton et Barlow Condensed sont sous licence OFL.

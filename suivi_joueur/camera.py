@@ -12,7 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import video
+from . import plans, video
 
 REDUCTION = 0.5       # le mouvement est cherché sur une image réduite, plus rapide
 REPERES_MINIMUM = 12  # points du décor nécessaires pour croire le mouvement trouvé
@@ -22,16 +22,20 @@ VITESSE_COURANTE = 1.5
 
 
 def mouvements(chemin_video: Path, pistes: np.ndarray, cache: Path) -> np.ndarray:
-    """Matrices (images, 3, 3) : passage de la première image à chaque image. NaN après une coupure du plan."""
+    """Matrices (images, 3, 3) : passage de la première image à chaque image. NaN si le mouvement est introuvable.
+
+    Après un changement de plan, les matrices repartent de la première image du nouveau plan.
+    """
     cle = hashlib.sha256(repr((REDUCTION, REPERES_MINIMUM)).encode() + pistes[:, :5].tobytes()).hexdigest()
     if cache.is_file():
         with np.load(cache) as contenu:
             if str(contenu["cle"]) == cle:
                 return contenu["matrices"]
     matrices, precedente = [], None
+    coupures = plans.coupures(chemin_video)
     for numero, image in enumerate(video.lire(chemin_video)):
         grise = cv2.cvtColor(cv2.resize(image, None, fx=REDUCTION, fy=REDUCTION, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-        if precedente is None:
+        if precedente is None or numero in coupures:
             matrices.append(np.eye(3))
         else:
             matrices.append(_entre(precedente, grise, pistes[pistes[:, 0] == numero - 1, 1:5] * REDUCTION) @ matrices[-1])
@@ -62,10 +66,13 @@ def _entre(avant: np.ndarray, apres: np.ndarray, joueurs: np.ndarray) -> np.ndar
     return matrice
 
 
-def vraisemblance(pistes: np.ndarray, matrices: np.ndarray, ips: float) -> dict[tuple[int, int], float]:
+def vraisemblance(
+    pistes: np.ndarray, matrices: np.ndarray, ips: float, coupures: tuple[int, ...] = (),
+) -> dict[tuple[int, int], float]:
     """Pour chaque piste a suivie d'une piste b : 1 si b reprend où a s'arrête, 0 à vitesse courante, -1 au-delà.
 
-    -inf : trop loin pour que ce soit le même joueur. 0 quand le mouvement de la caméra est inconnu.
+    -inf : trop loin pour que ce soit le même joueur. 0 quand le mouvement de la caméra est inconnu,
+    par exemple entre deux plans.
     """
     numeros = np.unique(pistes[:, 6]).astype(int)
     debuts = [pistes[np.argmax(pistes[:, 6] == n)] for n in numeros]
@@ -76,7 +83,8 @@ def vraisemblance(pistes: np.ndarray, matrices: np.ndarray, ips: float) -> dict[
             if a == b:
                 continue
             passage = matrices[int(debut[0])] @ np.linalg.inv(matrices[int(fin[0])]) if (
-                np.isfinite(matrices[[int(debut[0]), int(fin[0])]]).all()) else None
+                np.isfinite(matrices[[int(debut[0]), int(fin[0])]]).all()
+                and plans.plan(debut[0], coupures) == plans.plan(fin[0], coupures)) else None
             if passage is None:
                 resultat[a, b] = 0.0
                 continue
