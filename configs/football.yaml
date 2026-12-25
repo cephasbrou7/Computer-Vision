@@ -1,12 +1,13 @@
-# Exemple : extrait SportsMOT téléchargé par scripts/telecharger_sportsmot.py
-video: donnees/v_G-vNjfx1GGc_c008/video.mp4
+# Exemple : TeamTrack (© 2023 Atom Scott, licence MIT), fourni avec le dépôt.
+# Pour une autre vidéo, déposez-la dans donnees/ et changez `video` et `cible`.
+video: vitrine/matchs/football/origine.mp4
 sortie: sorties/football
 
 # Joueur à suivre : un point (x, y) en pixels sur une image de la vidéo.
 # `python -m suivi_joueur apercu` crée une image numérotée pour le choisir.
 cible:
-  image: 60
-  point: [300, 152]
+  image: 0            # numéro de l'image dans cette vidéo, à partir de 0
+  point: [807, 423]
   rappels: []         # facultatif, si le joueur revient sans être reconnu : [[image, x, y], ...]
 
 detection:
@@ -46,11 +47,11 @@ rendu:
 
 joueur:
   nom: ""             # affiché au-dessus du joueur ; sans nom, son numéro est affiché
-  numero: 10          # doit être exact : il aide aussi à reconnaître le joueur ; inconnu = ""
+  numero: 60          # doit être exact : il aide aussi à reconnaître le joueur ; inconnu = ""
   equipe: Équipe bleue
   poste: ""
-  competition: ""
-  coin: bas_gauche    # ou bas_droite : place du bandeau au début et à la fin
+  competition: Match universitaire
+  coin: bas_droite    # ou bas_gauche : place du bandeau au début et à la fin
 
 affichage:            # ce qui est dessiné dans la vidéo ; false pour masquer
   bandeau: true         # présentation du joueur au début

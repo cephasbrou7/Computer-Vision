@@ -1,0 +1,3 @@
+# À part : sur Colab, PyTorch est déjà installé. Docker et les tests installent ces versions.
+torch==2.16.0
+torchvision==0.29.2

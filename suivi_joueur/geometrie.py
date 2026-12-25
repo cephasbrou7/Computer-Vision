@@ -26,8 +26,10 @@ def part_commune(boite: np.ndarray, boites: np.ndarray) -> np.ndarray:
     return commun / np.minimum(np.prod(boite[2:] - boite[:2]), np.prod(boites[:, 2:] - boites[:, :2], axis=1))
 
 
-def lisser(valeurs: np.ndarray, sigma: float) -> np.ndarray:
-    """Moyenne pondérée centrée : pas de retard, car toute la vidéo est connue."""
+def lisser(valeurs: np.ndarray, sigma: float, coupures: tuple[int, ...] = ()) -> np.ndarray:
+    """Moyenne pondérée centrée : pas de retard, car toute la vidéo est connue. Chaque plan est lissé à part."""
+    if coupures:
+        return np.concatenate([lisser(morceau, sigma) for morceau in np.split(valeurs, coupures)])
     if sigma <= 0:
         return valeurs
     rayon = int(np.ceil(3 * sigma))

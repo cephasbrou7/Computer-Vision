@@ -20,18 +20,18 @@ GLISSEMENT_S = 0.12        # le cercle glisse vers les pieds corrigés au lieu d
 RELEVE_MAXIMALE = 4        # en hauteurs d'étiquette
 
 
-def boites_lissees(positions: list[Position], sigma: float) -> list[np.ndarray | None]:
-    """Boîtes sans tremblement. Chaque présence est lissée à part, pour ne pas glisser pendant une absence."""
+def boites_lissees(positions: list[Position], sigma: float, coupures: tuple[int, ...] = ()) -> list[np.ndarray | None]:
+    """Boîtes sans tremblement. Chaque présence est lissée à part, pour ne pas glisser pendant une absence ou entre deux plans."""
     resultat: list[np.ndarray | None] = [None] * len(positions)
     debut = 0
     while debut < len(positions):
         fin = debut
-        while fin < len(positions) and positions[fin].boite is not None:
+        while fin < len(positions) and positions[fin].boite is not None and (fin == debut or fin not in coupures):
             fin += 1
         if fin > debut:
             boites = np.array([p.boite for p in positions[debut:fin]], dtype=float)
             resultat[debut:fin] = list(np.stack([lisser(colonne, sigma) for colonne in boites.T], axis=1))
-        debut = fin + 1
+        debut = max(fin, debut + 1)
     return resultat
 
 

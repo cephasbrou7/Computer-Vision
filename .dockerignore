@@ -1,6 +1,10 @@
 .git
 donnees
 sorties
+livrables
+vitrine/matchs/*/isole.mp4
+vitrine/matchs/*/*.webp
+vitrine/matchs/*/donnees.json
 poids
 notebooks
 tests

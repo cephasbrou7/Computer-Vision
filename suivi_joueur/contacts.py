@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import maillots, video
+from . import maillots, plans, video
 from .config import Contour
 from .contour import Contoureur, boite_du_masque, coins_zone
 from .geometrie import iou
@@ -53,6 +53,7 @@ def corriger(
             if str(contenu["cle"]) == cle:
                 return contenu["pistes"]
 
+    coupures = plans.coupures(chemin_video)
     resultat = pistes.copy()
     memoire = _Memoire(chemin_video)
     contoureur = None
@@ -61,12 +62,12 @@ def corriger(
     # Une correction change les numéros : les épisodes suivants sont donc recalculés.
     while (episode := _suivant(episodes(resultat, reglages.contact), dernier, cibles)) is not None:
         dernier = _ordre(episode)
-        plan = _preparer(resultat, episode)
-        if plan is None:
+        fenetre = _preparer(resultat, episode, coupures)
+        if fenetre is None:
             continue
         contoureur = contoureur or Contoureur(reglages.modele)
         verifies += 1
-        debut, fin, joueurs = plan
+        debut, fin, joueurs = fenetre
         images = memoire.extraire(debut, fin)
         boites = _suivre_contours(contoureur, images, resultat, debut, fin, joueurs)
         corrections += appliquer_verdict(
@@ -109,10 +110,15 @@ def _suivant(liste: list[Episode], dernier: tuple, cibles: set[int]) -> Episode 
     return next((e for e in liste if _ordre(e) > dernier and cibles.intersection(e.joueurs)), None)
 
 
-def _preparer(pistes: np.ndarray, episode: Episode) -> tuple[int, int, list[int]] | None:
+def _preparer(
+    pistes: np.ndarray, episode: Episode, coupures: tuple[int, ...] = (),
+) -> tuple[int, int, list[int]] | None:
     """Choisit la fenêtre d'images et les joueurs à suivre, ou None si rien n'est vérifiable."""
-    fin = min(episode.fin + MARGE, int(pistes[:, 0].max()))
-    for debut in range(max(0, episode.debut - MARGE), episode.debut + 1):
+    # La fenêtre reste dans le plan : après une coupure, le contour ne suit plus personne.
+    bornes = (0, *coupures, int(pistes[:, 0].max()) + 1)
+    rang = int(plans.plan(episode.debut, coupures))
+    fin = min(episode.fin + MARGE, bornes[rang + 1] - 1)
+    for debut in range(max(bornes[rang], episode.debut - MARGE), episode.debut + 1):
         presents = pistes[pistes[:, 0] == debut]
         if np.isin(episode.joueurs, presents[:, 6]).all():
             break

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, cible, config, suivi, video
+from suivi_joueur import apparence, cible, config, plans, suivi, video
 
 ROUGE, BLEU = np.array([1, 0], np.float32), np.array([0, 1], np.float32)
 
@@ -23,6 +23,7 @@ def _croisement() -> tuple[np.ndarray, np.ndarray]:
 
 @pytest.fixture
 def sans_video(monkeypatch):
+    monkeypatch.setattr(plans, "coupures", lambda _: ())
     monkeypatch.setattr(video, "infos", lambda _: video.InfosVideo(320, 240, 25.0))
     monkeypatch.setattr(video, "lire", lambda _: iter([np.zeros((240, 320, 3), np.uint8)] * 20))
 

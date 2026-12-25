@@ -7,6 +7,7 @@ from enum import Enum
 
 import numpy as np
 
+from . import plans
 from .geometrie import iou
 
 TOLERANCE = 0.25  # distance acceptée entre le clic et le joueur, en hauteurs de joueur
@@ -101,12 +102,13 @@ def _piste_proche(presentes: np.ndarray, point: tuple[float, float], tolerance: 
 
 def trajectoire(
     pistes: np.ndarray, du_joueur: list[int], nb_images: int, trou_max: int, cadre: tuple[int, int] | None = None,
+    coupures: tuple[int, ...] = (),
 ) -> list[Position]:
     """Donne une position par image, à partir de toutes les pistes attribuées au joueur.
 
     Une absence d'au plus `trou_max` images est interpolée ; au-delà, le joueur est perdu.
     `cadre` est la taille (largeur, hauteur) de la vidéo : un joueur qui disparaît ou revient
-    au bord de l'image en est sorti, donc il est perdu lui aussi pendant ce temps.
+    au bord de l'image en est sorti, donc il est perdu lui aussi pendant ce temps. Rien n'est interpolé entre deux plans.
     """
     lignes = pistes[np.isin(pistes[:, 6], du_joueur)]
     if len(lignes) == 0:
@@ -123,7 +125,7 @@ def trajectoire(
             absence = image - precedente - 1
             sorti = cadre is not None and absence > TROU_COURT and (
                 _au_bord(vues[precedente], cadre) or _au_bord(ligne, cadre))
-            if absence <= trou_max and not sorti:
+            if absence <= trou_max and not sorti and plans.plan(precedente, coupures) == plans.plan(image, coupures):
                 _interpoler(positions, vues[precedente], ligne)
             if ligne[6] != vues[precedente][6]:
                 etat = Etat.REACQUIS

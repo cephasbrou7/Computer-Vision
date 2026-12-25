@@ -1,6 +1,6 @@
-# Exemple : « 2024 World Rugby Sevens Challenger Montevideo - Men's Saturday V2 », NaBUru38, Wikimedia Commons, CC BY-SA 4.0
+# Exemple : « 2024 World Rugby Sevens Challenger Montevideo - Men's Saturday V2 », NaBUru38, Wikimedia Commons, CC BY-SA 4.0, fourni avec le dépôt.
 # Tous les réglages possibles sont expliqués dans configs/football.yaml.
-video: donnees/rugby/video.mp4
+video: vitrine/matchs/rugby/origine.mp4
 sortie: sorties/rugby
 
 cible:

@@ -22,8 +22,8 @@ from .stats import RAYON_ZONE, Stats, calculer
 IMAGES_PRETES = 4  # images et silhouettes calculées d'avance pendant le dessin
 
 
-def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) -> np.ndarray:
-    """Calcule un cadre (x, y, largeur, hauteur) par image, lissé et contenu dans l'image."""
+def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu, coupures: tuple[int, ...] = ()) -> np.ndarray:
+    """Calcule un cadre (x, y, largeur, hauteur) par image, lissé dans chaque plan et contenu dans l'image."""
     connues = [p for p in positions if p.boite]
     if not connues:
         raise ValueError("Le joueur n'a aucune position connue")
@@ -36,14 +36,14 @@ def cadres(positions: list[Position], infos: video.InfosVideo, reglages: Rendu) 
     taille = np.interp(tous, reperes, boites[:, 3] - boites[:, 1])
 
     sigma = reglages.lissage_s * infos.ips / 2
-    centre_x, centre_y = lisser(centre_x, sigma), lisser(centre_y, sigma)
+    centre_x, centre_y = lisser(centre_x, sigma, coupures), lisser(centre_y, sigma, coupures)
     # La taille varie avec la posture : un lissage plus fort évite un zoom nerveux.
     rapport = reglages.largeur / reglages.hauteur
     plan_large = min(infos.hauteur, infos.largeur / rapport)
     hauteur = np.minimum(taille * reglages.zoom, plan_large)
     # Joueur perdu : le cadre s'élargit au lieu de rester zoomé sur un endroit vide.
     hauteur[[p.boite is None for p in positions]] = plan_large
-    hauteur = lisser(hauteur, 3 * sigma)
+    hauteur = lisser(hauteur, 3 * sigma, coupures)
     largeur = hauteur * rapport
     x = np.clip(centre_x - largeur / 2, 0, infos.largeur - largeur)
     y = np.clip(centre_y - hauteur / 2, 0, infos.hauteur - hauteur)
@@ -54,24 +54,25 @@ def rendre(
     images: Iterable[tuple[np.ndarray, Silhouette | None]], positions: list[Position],
     infos: video.InfosVideo, sortie: Path, reglages: Rendu,
     voisines: list[np.ndarray] | None = None, joueur: Joueur | None = None,
-    affichage: Affichage | None = None,
+    affichage: Affichage | None = None, coupures: tuple[int, ...] = (),
 ) -> None:
     """Écrit la vidéo isolée.
 
     `images` associe à chaque image la silhouette du joueur, ou None. `voisines` donne
     les boîtes des autres joueurs, pour que l'étiquette ne les cache pas. Sans `joueur`,
     la vidéo n'a aucun habillage. `affichage` choisit les éléments dessinés.
+    Le cadre ne glisse pas d'un plan à l'autre (`coupures`).
     """
     dimensions = (reglages.largeur, reglages.hauteur)
-    cadrage = cadres(positions, infos, reglages)
+    cadrage = cadres(positions, infos, reglages, coupures)
     affichage = affichage or Affichage()
     stats = calculer(positions, voisines, infos.ips)
     etiquette = Etiquette(joueur.etiquette, reglages.hauteur) if joueur and joueur.etiquette and affichage.etiquette else None
-    boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6)
+    boites = boites_lissees(positions, reglages.lissage_s * infos.ips / 6, coupures)
     # Au sol, le cercle garde sa place quand un autre joueur cache les pieds.
     caches = stats.douteuse | pieds_caches(boites, voisines) if voisines else stats.douteuse
     entieres = boites_entieres(boites, caches, infos.ips, GLISSEMENT_S)
-    levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips) if etiquette and voisines else np.zeros(len(boites))
+    levees = _levees(etiquette, boites, voisines, cadrage, reglages, infos.ips, coupures) if etiquette and voisines else np.zeros(len(boites))
     couches = _couches(joueur, affichage, stats, boites, cadrage, dimensions) if joueur else []
     with video.Ecrivain(sortie, *dimensions, infos.ips) as ecrivain:
         for rang, ((image, silhouette), position, boite, levee, (x, y, largeur, _)) in enumerate(zip(
@@ -130,7 +131,7 @@ def _zone(vue: np.ndarray, boite: np.ndarray, proches: np.ndarray, joueur: np.nd
 
 def _levees(
     etiquette: Etiquette, boites: list[np.ndarray | None], voisines: list[np.ndarray],
-    cadrage: np.ndarray, reglages: Rendu, ips: float,
+    cadrage: np.ndarray, reglages: Rendu, ips: float, coupures: tuple[int, ...] = (),
 ) -> np.ndarray:
     """Hauteur ajoutée à l'étiquette à chaque image, lissée pour qu'elle glisse au lieu de sauter."""
     levees = np.zeros(len(boites))
@@ -138,7 +139,7 @@ def _levees(
         if boite is not None:
             origine, echelle = np.array([x, y, x, y]), reglages.largeur / largeur
             levees[rang] = etiquette.hauteur_libre((boite - origine) * echelle, (autres - origine) * echelle)
-    return lisser(levees, reglages.lissage_s * ips / 3)
+    return lisser(levees, reglages.lissage_s * ips / 3, coupures)
 
 
 def _lumiere_silhouette(

@@ -59,8 +59,10 @@ def _charger_modele(reglages: Detection):
 
 def _cle(chemin_video: Path, reglages: Detection) -> str:
     etat = Path(chemin_video).stat()
-    return json.dumps([str(chemin_video), etat.st_size, etat.st_mtime_ns,
-                       reglages.modele, reglages.seuil, reglages.poids])
+    cle = [str(chemin_video), etat.st_size, etat.st_mtime_ns, reglages.modele, reglages.seuil, reglages.poids]
+    if (cadence := video.rythme(chemin_video)).change:  # les numéros d'image dépendent alors de ce choix
+        cle += [cadence.ips, cadence.pas]
+    return json.dumps(cle)
 
 
 def _par_lots(elements: Iterable, taille: int) -> Iterator[list]:
