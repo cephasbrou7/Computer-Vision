@@ -221,7 +221,7 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 ## 6. Coût de calcul
 
-Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur :
+Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur. Ils datent d'avant le 25 décembre :
 
 | Étape | Football, 480 images en 1280 × 720 | Rugby, 570 images en 960 × 720 |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vien
 
 Entre ces deux dates, deux choses ont changé :
 
-- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe de 13 à 34 secondes avec le GPU, et de quelques secondes à 150 secondes sur 4 cœurs sans GPU.
+- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe de 13 à 34 secondes avec le GPU, et de quelques secondes à 150 secondes sur 4 cœurs sans GPU. Sans GPU, un extrait de football de 500 images prend maintenant environ 9 minutes, lecture des numéros comprise.
 - L'image suivante se prépare pendant que la précédente se dessine. Le résultat est identique. Produire la vidéo prend 84 secondes au lieu de 97, alors que presque toutes les autres étapes étaient plus lentes ce jour-là.
 
 Le 25 décembre, nous avons répété le rendu final : quatre vidéos, une par sport, traitées à la suite dans Docker avec `docker compose up`, sans GPU. Le tout a pris 36 minutes pour 64 secondes de match, dont quelques minutes pendant qu'un autre essai occupait aussi la machine. Les étapes les plus longues sont les contacts au rugby (469 secondes) et au basketball (257 secondes). En regardant les vidéos produites, le joueur désigné est le bon dans les quatre. Au football, il est déclaré hors de vue quand la caméra le quitte, à la 15e seconde. Ces extraits avaient déjà servi à nos réglages ou à nos contrôles : la répétition vérifie la commande et la durée, pas le score.
