@@ -48,7 +48,7 @@ def main() -> None:
 
     pistes = _pistes(reglages)
     pistes, identites = _verifier_contacts(
-        reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
+        reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, evaluation.clics(attendus)))
     vues, vecteurs = empreintes_rangees(reglages, pistes)
     nb_images, trou_max, infos = _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video)
 

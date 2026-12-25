@@ -13,6 +13,7 @@ TOLERANCE = 0.25  # distance acceptée entre le clic et le joueur, en hauteurs d
 DELAI = 5  # une piste n'est confirmée qu'après quelques images : on la cherche jusque-là
 TROU_COURT = 5  # images ; un manque aussi bref est un raté du détecteur, même au bord de l'image
 BORD = 0.1  # distance au bord de l'image, en hauteurs de joueur, à partir de laquelle il peut en sortir
+MEME_BOITE = 0.5  # IoU à partir duquel une piste et la détection cliquée montrent le même joueur
 CONTACT = 0.3  # IoU avec un autre joueur à partir duquel l'identité est incertaine
 
 
@@ -45,6 +46,25 @@ def designer(pistes: np.ndarray, image: int, point: tuple[float, float]) -> int:
             if piste is not None:
                 return piste
     raise ValueError(f"Aucun joueur près du point ({point[0]:g}, {point[1]:g}) sur l'image {image}")
+
+
+def a_confirmer(
+    detections: np.ndarray, pistes: np.ndarray, image: int, point: tuple[float, float], confiance_nouvelle: float,
+) -> int | None:
+    """Rang de la détection cliquée, si elle était trop incertaine pour que le suivi commence sur elle.
+
+    Renvoie None quand le clic désigne déjà une piste qui commence au même endroit : il n'y a rien à corriger.
+    """
+    rangs = np.flatnonzero(detections[:, 0] == image)
+    rang = _piste_proche(np.column_stack([detections[rangs, :6], rangs]), point, 0.0)
+    if rang is None or detections[rang, 5] >= confiance_nouvelle:
+        return None
+    try:
+        piste = designer(pistes, image, point)
+    except ValueError:
+        return rang
+    suite = pistes[(pistes[:, 6] == piste) & (pistes[:, 0] >= image)]
+    return None if iou(detections[rang, 1:5], suite[:1, 1:5])[0] >= MEME_BOITE else rang
 
 
 def reprendre(pistes: np.ndarray, identites: dict[int, int], designees: list[int]) -> tuple[np.ndarray, list[int]]:

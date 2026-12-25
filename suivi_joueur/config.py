@@ -37,6 +37,7 @@ class Suivi:
     confiance_forte: float = 0.5     # au-dessus, une détection est associée en premier
     confiance_nouvelle: float = 0.5  # au-dessus, une détection peut créer une piste
     apparence: bool = False          # BoT-SORT compare aussi l'aspect des joueurs proches, pas seulement leur position
+    clic_confirme: bool = False      # le joueur cliqué est suivi même si le détecteur en doute (sous confiance_nouvelle)
 
 
 @dataclass

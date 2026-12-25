@@ -126,7 +126,7 @@ Un nouveau match ne doit être ajouté que si sa licence permet de le publier. L
 | Module | Fichier | Rôle |
 | --- | --- | --- |
 | Détection | `detection.py` | RF-DETR repère les personnes |
-| Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra ; au football, il compare aussi l'apparence |
+| Suivi | `suivi.py` | BoT-SORT relie les détections et compense le mouvement de la caméra ; au football, il compare aussi l'apparence et suit le joueur cliqué même s'il est à moitié caché |
 | Contour | `contour.py` | SAM 2.1 suit la silhouette d'un joueur dans une petite zone |
 | Maillots | `maillots.py` | Compare la couleur des maillots avant et après un contact |
 | Contacts | `contacts.py` | Corrige les numéros échangés pendant un contact ou une interruption |
@@ -323,7 +323,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 81 % des images au football (treize passages), 78 % au handball, 82 % au basketball et 84 % au rugby, soit 81 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 78 % au handball, 82 % au basketball et 84 % au rugby, soit 82 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

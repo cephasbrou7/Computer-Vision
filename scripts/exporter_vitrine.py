@@ -78,7 +78,7 @@ class Planche:
 
 def suivre(reglages: config.Config) -> tuple[np.ndarray, list[Position]]:
     """Mêmes étapes que « lancer », jusqu'à la position du joueur."""
-    pistes = _pistes(reglages)
+    pistes = _pistes(reglages, reglages.cible.points)
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]

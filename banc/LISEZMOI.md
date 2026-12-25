@@ -33,17 +33,17 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 | Passage | Sport | Joueurs | Sans numéros, juste (ailleurs) | Version actuelle, numéros lus |
 | --- | --- | --- | --- | --- |
 | `foot_128057` | football | 18 | 81,5 % (0,0 %) | 98,9 % (0,0 %) |
-| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 62,2 % (13,6 %) |
+| `foot_132831` | football | 21 | 42,8 % (7,7 %) | 65,2 % (8,9 %) |
 | `foot_117093` | football | 17 | 90,3 % (0,0 %) | 96,1 % (0,0 %) |
 | `foot_117092` | football | 19 | non mesuré | 81,6 % (6,3 %) |
-| `foot_118575` | football | 18 | non mesuré | 82,7 % (10,9 %) |
-| `foot_118576` | football | 17 | non mesuré | 82,1 % (9,7 %) |
+| `foot_118575` | football | 18 | non mesuré | 84,1 % (5,6 %) |
+| `foot_118576` | football | 17 | non mesuré | 88,0 % (4,0 %) |
 | `foot_118577` | football | 17 | non mesuré | 70,4 % (7,6 %) |
 | `foot_118578` | football | 14 | non mesuré | 98,3 % (0,6 %) |
-| `foot_128058` | football | 18 | non mesuré | 54,0 % (16,5 %) |
+| `foot_128058` | football | 18 | non mesuré | 56,4 % (16,3 %) |
 | `foot_132877` | football | 15 | non mesuré | 90,6 % (7,0 %) |
-| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,7 %) |
-| `foot_sn095` * | football | 19 | non mesuré | 84,3 % (5,1 %) |
+| `foot_sn051` * | football | 5 | non mesuré | 71,4 % (0,6 %) |
+| `foot_sn095` * | football | 19 | non mesuré | 89,2 % (0,0 %) |
 | `foot_sn190` * | football | 15 | non mesuré | 85,7 % (0,0 %) |
 | `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 89,0 % (0,0 %) |
 | `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (0,0 %) |
@@ -55,13 +55,13 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
 | `rugby_f1` * | rugby | 7 | 62,2 % (2,6 %) | 69,1 % (2,6 %) |
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
-| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 85,7 % (4,6 %) |
-| **Football, 13 passages** | | 213 | non mesuré | 81,4 % (6,0 %) |
+| **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 86,7 % (3,0 %) |
+| **Football, 13 passages** | | 213 | non mesuré | 82,8 % (4,4 %) |
 | **Handball** | | 53 | 74,5 % (4,3 %) | 78,5 % (3,7 %) |
 | **Basketball** | | 22 | 70,9 % (3,5 %) | 81,5 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,3 % (3,1 %) |
-| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,3 % (3,5 %)** |
+| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,6 % (2,7 %) |
+| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,6 % (3,1 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
 
