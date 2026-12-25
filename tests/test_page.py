@@ -273,3 +273,20 @@ def test_un_joueur_mal_vu_n_est_propose_que_si_le_clic_suffit_a_le_suivre(tmp_pa
         (configurations / f"{sport}.yaml").write_text(
             f"video: v.mp4\nsortie: s\ndetection: {{seuil: 0.25}}\nsuivi: {{clic_confirme: {str(confirme).lower()}}}\n")
     assert Atelier(tmp_path / "page", configurations).seuils() == {"football": 0.25, "rugby": 0.4}
+
+
+def test_page_du_rendu(tmp_path):
+    from scripts.page_rendu import ecrire_page, emballer
+
+    assert emballer("rugby/a.mp4", b"\x00abc") == 'deballer("rugby/a.mp4","AGFiYw==");\n'
+    assert ecrire_page(tmp_path) == []
+    for sport, exemple in (("rugby", True), ("football", False)):
+        dossier = tmp_path / "page" / sport
+        dossier.mkdir(parents=True)
+        fiche = {"sport": sport, "type": "</script>", "note": "", "exemple": exemple}
+        (dossier / "fiche.json").write_text(json.dumps(fiche), encoding="utf-8")
+    assert ecrire_page(tmp_path) == ["football", "rugby"]
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert page.count("</script>") == 1  # un nom d'équipe ne peut pas fermer le script
+    assert "Vidéos fournies pour le projet : football." in page and "vidéos d'exemple" in page
+    assert not [lien for lien in ('src="', "url(numero", "url(figtree", 'href="vitrine', 'href="matchs') if lien in page]

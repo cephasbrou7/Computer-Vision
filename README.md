@@ -39,6 +39,13 @@ Pour traiter vos propres vidéos :
    ```bash
    docker compose run --rm suivi livrer configs/football.yaml configs/basketball.yaml configs/handball.yaml configs/rugby.yaml
    ```
+5. Pour présenter ces vidéos dans une page, avec l'interface de la [vitrine](#vitrine-en-ligne), lancez ceci à la place de l'étape 4 (environ 2 minutes de plus par sport sans GPU) :
+
+   ```bash
+   docker compose run --rm --entrypoint python suivi scripts/page_rendu.py configs/football.yaml configs/basketball.yaml configs/handball.yaml configs/rugby.yaml
+   ```
+
+   Un double-clic sur `livrables/index.html` ouvre la page, sans Internet ni serveur. On y voit les moments de chaque joueur, et on coche ce que la vidéo affiche. Pour refaire un seul sport, ne donnez que sa configuration.
 
 ## Utilisation sans Docker
 

@@ -9,8 +9,9 @@ const SPORTS = {
   football: { nom: "Football", couleur: "#1d3f94" }, basketball: { nom: "Basketball", couleur: "#0f6b57" },
   handball: { nom: "Handball", couleur: "#8a4b12" }, rugby: { nom: "Rugby", couleur: "#2c5f2e" },
 };
-/* Un passage est un dossier de matchs/. Le premier de chaque sport s'ouvre par défaut. */
-const PASSAGES = {
+/* Un passage est un dossier de matchs/. Le premier de chaque sport s'ouvre par défaut.
+   La page des vidéos à rendre donne les siens (scripts/page_rendu.py). */
+const PASSAGES = window.RENDU || {
   football_difficile: { sport: "football", type: "Passage difficile", note: "Le n° 4 sort de l'image 3 secondes. Le programme ne le reconnaît pas à son retour. Un seul clic le lui redonne, et il le garde jusqu'à la fin, sauf un tiers de seconde pendant le tacle. Sans ce clic, il restait perdu. Mesuré avec les positions publiées avec la vidéo." },
   football: { sport: "football", type: "Joueur dégagé", note: "Le bon joueur est suivi sur les 300 images, d'après les positions publiées avec la vidéo." },
   basketball_difficile: { sport: "basketball", type: "Passage difficile", note: "Le n° 12 est serré par plusieurs joueurs, puis sort 3 secondes de l'image. Le programme le retrouve seul, environ 2 secondes après son retour, car un joueur le cache à moitié. Il n'en suit jamais un autre. Mesuré avec les positions publiées avec la vidéo." },
@@ -57,7 +58,23 @@ const dejaCharges = {};
 
 /* ---------- Chargement ---------- */
 
+/* Une page ouverte depuis le disque n'a pas le droit de lire ses fichiers, mais elle peut charger des scripts :
+   la page des vidéos à rendre range donc chaque fichier dans un script, qui appelle deballer(). */
+const deballes = {};
+window.deballer = (chemin, base64) => { deballes[chemin] = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)); };
+
+async function deballe(nom, fichier) {
+  const script = document.createElement("script"), chemin = `${nom}/${fichier}`;
+  script.src = `${MATCHS[0]}${chemin}.js`;
+  await new Promise((fait, echec) => { script.onload = fait; script.onerror = () => echec(new Error(chemin)); document.head.append(script); });
+  script.remove();
+  const contenu = new Response(deballes[chemin]);
+  delete deballes[chemin];
+  return contenu;
+}
+
 async function recuperer(nom, fichier) {
+  if (window.RENDU) return deballe(nom, fichier);
   let erreur;
   for (const adresse of MATCHS) {
     try {
@@ -120,7 +137,7 @@ async function ouvrir(nom) {
   history.replaceState(null, "", `#${nom}`);
   version = "isole";
   boutonsVersion();
-  coches ??= Object.fromEntries(match.elements.map((e) => [e.cle, e.actif]));
+  coches = { ...Object.fromEntries(match.elements.map((e) => [e.cle, e.actif])), ...coches };
   cases();
   fiche();
   bandes();
@@ -278,12 +295,12 @@ function habiller(n) {
     poser(frise.barre, 0, y, 1, part);
     poser(frise.repere, Math.floor(Math.min(Math.max(part * largeur - l / 2, 0), largeur - l)), hauteur - h);
   }
-  if (coches.bandeau && n < bandeau.duree) {
+  if (coches.bandeau && n < bandeau?.duree) {
     poser(bandeau.dessin, ...bandeau.place, 1, progression(Math.min(n + 1, bandeau.duree - n) / bandeau.mouvement));
   }
   if (coches.bilan && n >= bilan.debut) poser(bilan.dessin, ...bilan.place, 1, progression((n + 1 - bilan.debut) / bilan.mouvement));
   // Le panneau attend la fin de la présentation et s'arrête au bilan, s'ils sont affichés.
-  const debut = coches.bandeau ? bandeau.duree : 0, fin = coches.bilan ? bilan.debut : match.images;
+  const debut = (coches.bandeau && bandeau?.duree) || 0, fin = coches.bilan ? bilan.debut : match.images;
   const panneau = direct[[coches.temps_ecran, coches.joueurs_autour, coches.reapparitions].map(Number).join("")];
   if (panneau && n >= debut && n < fin && panneau.dessins[n] >= 0) {
     poser(panneau.dessins[n], ...panneau.place, panneau.forces[n], progression(Math.min(n + 1 - debut, fin - n) / panneau.mouvement));
@@ -345,15 +362,26 @@ function creer(balise, texte = "", classe = "") {
 function fiche() {
   const { visible, a_verifier } = match.stats, { sport, note } = PASSAGES[match.nom], { numero: no, equipe, competition } = match.joueur;
   $("numero").textContent = no;
+  $("numero").hidden = !no;
   $("equipe").textContent = equipe;
   $("competition").textContent = competition;
   $("note").textContent = note;
-  ecran.setAttribute("aria-label", `${SPORTS[sport].nom} : le numéro ${no} en lumière, le reste du match assombri`);
+  ecran.setAttribute("aria-label", `${SPORTS[sport].nom} : ${no ? `le numéro ${no}` : "le joueur choisi"} en lumière, le reste du match assombri`);
   $("chiffres").replaceChildren(...[["à l'écran", visible], ["à vérifier", a_verifier]].map(([texte, valeur]) => {
     const bloc = creer("div");
     bloc.append(creer("dt", texte), creer("dd", secondes(valeur)));
     return bloc;
   }));
+  if (window.RENDU) {
+    $("fichiers").replaceChildren(...[["joueur_isole.mp4", "Vidéo isolée"], ["journal.csv", "Journal de suivi"]].map(([fichier, texte]) => {
+      const lien = creer("a", texte);
+      lien.href = `${match.nom}/${fichier}`;
+      lien.download = `${match.nom}_${fichier}`;
+      lien.target = "_blank"; // page ouverte depuis le disque : le navigateur ouvre le fichier au lieu de le télécharger
+      lien.insertAdjacentHTML("afterbegin", ICONES.prendre);
+      return lien;
+    }));
+  }
 }
 
 function bandes() {
@@ -490,7 +518,7 @@ function vignette(nom) {
 }
 
 $("lecture").innerHTML = ICONES.lire;
-$("onglets").replaceChildren(...Object.keys(SPORTS).map(ongletSport));
+$("onglets").replaceChildren(...Object.keys(SPORTS).filter((sport) => duSport(sport).length).map(ongletSport));
 $("vignettes").replaceChildren(...Object.keys(PASSAGES).map(vignette));
 $("couleurs").append(...Object.entries(COULEURS).map(([nom, valeur]) => {
   const ligne = creer("label"), choix = creer("input");
@@ -502,4 +530,4 @@ $("couleurs").append(...Object.entries(COULEURS).map(([nom, valeur]) => {
   return ligne;
 }));
 const demandee = location.hash.slice(1);
-ouvrir(PASSAGES[demandee] ? demandee : duSport("football")[0]);
+ouvrir(PASSAGES[demandee] ? demandee : Object.keys(PASSAGES)[0]);

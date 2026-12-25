@@ -75,6 +75,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #avis{margin-top:10px;color:var(--gris);font-size:15px}
 .occupe #lecteur,.occupe #champ button,.occupe #sports,.occupe .aller,.occupe .prendre:not(.arret){opacity:.45}
 
+#fichiers{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:16px}
+#fichiers a{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+
 /* affichage */
 #panneau{border:0;margin:26px 0 0;padding:0}
 #panneau legend{padding:0;margin-bottom:12px;font-size:24px;line-height:1.15;font-weight:700}

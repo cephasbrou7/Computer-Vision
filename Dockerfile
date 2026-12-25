@@ -24,8 +24,8 @@ COPY scripts scripts
 RUN python scripts/telecharger_poids.py
 
 COPY configs configs
-# Les quatre extraits libres de droits que traitent les configurations d'exemple.
-COPY vitrine/matchs vitrine/matchs
+# Les quatre extraits libres de droits que traitent les configurations d'exemple, et le modèle de la page du rendu.
+COPY vitrine vitrine
 
 ENTRYPOINT ["python", "-m", "suivi_joueur"]
 CMD ["lancer", "configs/football.yaml", "configs/basketball.yaml", "configs/handball.yaml", "configs/rugby.yaml"]
