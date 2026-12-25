@@ -3,6 +3,8 @@ donnees
 sorties
 livrables
 vitrine/matchs/*/isole.mp4
+vitrine/matchs/*/joueur_isole.mp4
+vitrine/matchs/*/journal.csv
 vitrine/matchs/*/*.webp
 vitrine/matchs/*/donnees.json
 poids

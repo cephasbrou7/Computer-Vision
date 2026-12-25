@@ -15,3 +15,5 @@ joueur:
   equipe: Équipe blanche
   competition: Match universitaire
   coin: bas_droite
+numeros:
+  actif: false
