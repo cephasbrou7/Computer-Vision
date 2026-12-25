@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from suivi_joueur import apparence, config, suivi, video
+from suivi_joueur import apparence, cible, config, suivi, video
 
 ROUGE, BLEU = np.array([1, 0], np.float32), np.array([0, 1], np.float32)
 
@@ -62,3 +62,28 @@ def test_empreinte_nulle_quand_un_autre_joueur_cache_la_vue(monkeypatch, tmp_pat
         vecteurs = apparence.de_chaque_detection("video", detections, tmp_path / "e.npz")
         assert vecteurs.tolist() == [[0, 0], [0, 0], [1, 1]]
     assert appels == [1]
+
+
+def test_apparence_interdit_de_continuer_sur_un_autre_joueur(sans_video, monkeypatch, tmp_path):
+    """Le bleu prend exactement la place du rouge : la position dit « le même », l'apparence dit non."""
+    detections = np.array([(image, 100, 100, 140, 200, 0.9) for image in range(20)], np.float32)
+    vecteurs = np.array([ROUGE] * 10 + [BLEU] * 10)
+    monkeypatch.setattr(apparence, "de_chaque_detection", lambda *_: vecteurs)
+    pistes = suivi.suivre("video", detections, config.Suivi(apparence=True), tmp_path / "e.npz")
+    assert _piste_a(pistes, 19, 100) != _piste_a(pistes, 5, 100)
+
+
+def test_le_clic_fait_suivre_un_joueur_incertain(sans_video):
+    """Un joueur trop incertain n'a pas de piste ; le clic suffit à le faire suivre."""
+    net = [(image, 100, 100, 140, 200, 0.9) for image in range(20)]
+    incertain = [(image, 130, 90, 165, 180, 0.4) for image in range(20)]
+    detections = np.array(sorted(net + incertain), np.float32)
+    reglages = config.Suivi(confiance_forte=0.2, confiance_nouvelle=0.5)
+    pistes = suivi.suivre("video", detections, reglages)
+    assert not (pistes[:, 1] == 130).any()
+    assert cible.a_confirmer(detections, pistes, 0, (115, 150), 0.5) is None  # déjà suivi
+    rang = cible.a_confirmer(detections, pistes, 0, (155, 130), 0.5)
+    assert detections[rang, 1] == 130
+    pistes = suivi.suivre("video", detections, reglages, confirmees=[rang])
+    assert (pistes[:, 1] == 130).sum() == 20
+    assert detections[rang, 5] == np.float32(0.4)  # les détections gardées sur disque ne changent pas

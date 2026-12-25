@@ -16,6 +16,7 @@ from .geometrie import part_commune
 # Une détection qui ressemble à la piste peut lui être associée même si leurs boîtes se recouvrent peu.
 RECOUVREMENT = 0.1   # IoU minimum : l'apparence ne fait pas sauter une piste à l'autre bout du terrain
 RESSEMBLANCE = 0.6   # cosinus minimum entre la détection et la piste
+DIFFERENCE = 0.68    # sous ce cosinus, une détection bien visible n'est pas associée à la piste, même au même endroit
 PART_RACCORD = 0.5  # part de la plus petite boîte contenue dans l'autre, entre la fin d'une piste et sa suite
 
 
@@ -30,16 +31,40 @@ class _Empreintes:
         return np.stack([self._connues[_cle(self.image, boite)] for boite in detections.xyxy])
 
 
-def suivre(chemin_video: Path, detections: np.ndarray, reglages: Suivi, cache: Path | None = None) -> np.ndarray:
+class _BoTSORT(BoTSORTTracker):
+    """BoT-SORT dont l'apparence peut aussi interdire une association.
+
+    Dans la version d'origine, elle peut seulement en aider une : quand un joueur en cache un autre,
+    la piste du joueur caché continue alors sur celui qui est devant.
+    """
+
+    def _association_similarity(self, tracklets, boxes, tracklet_boxes_by_id, scores, embeddings):
+        scores_paires = super()._association_similarity(tracklets, boxes, tracklet_boxes_by_id, scores, embeddings)
+        if embeddings is None or not tracklets:
+            return scores_paires
+        # Une empreinte nulle (joueur caché par un autre) ne dit rien.
+        connues = [t.feature_bank.feature if t.feature_bank else None for t in tracklets]
+        pistes = np.stack([np.zeros(embeddings.shape[1]) if e is None else e for e in connues])
+        comparables = pistes.any(axis=1)[:, None] & embeddings.any(axis=1)[None]
+        return np.where(comparables & (pistes @ embeddings.T < DIFFERENCE), 0.0, scores_paires)
+
+
+def suivre(
+    chemin_video: Path, detections: np.ndarray, reglages: Suivi, cache: Path | None = None, confirmees: list[int] = (),
+) -> np.ndarray:
     """Renvoie un tableau (n, 7) : image, x1, y1, x2, y2, confiance, numéro de piste.
 
     `cache` garde l'empreinte de chaque détection quand `reglages.apparence` est actif.
+    `confirmees` : rangs des détections désignées par l'utilisateur, qui commencent une piste même si elles sont incertaines.
     """
     empreintes = None
     if reglages.apparence:
         if reglages.methode != "botsort" or cache is None:
             raise ValueError("suivi.apparence demande la méthode botsort et un fichier de cache")
         empreintes = _Empreintes(detections, apparence.de_chaque_detection(chemin_video, detections, cache))
+    if len(confirmees):
+        detections = detections.copy()
+        detections[list(confirmees), 5] = reglages.confiance_nouvelle
     traqueur = _creer(reglages, video.infos(chemin_video).ips, empreintes)
     lignes = []
     for numero, image in enumerate(video.lire(chemin_video)):
@@ -107,8 +132,8 @@ def _creer(reglages: Suivi, ips: float, empreintes: _Empreintes | None = None):
     if reglages.methode == "botsort":
         if empreintes:
             # La bibliothèque compte en distances : 1 - IoU, et (1 - cosinus) / 2.
-            communs |= {"reid_model": empreintes, "reid_config": ReIDConfig(
-                proximity_threshold=1 - RECOUVREMENT, appearance_threshold=(1 - RESSEMBLANCE) / 2)}
+            return _BoTSORT(**communs, reid_model=empreintes, reid_config=ReIDConfig(
+                proximity_threshold=1 - RECOUVREMENT, appearance_threshold=(1 - RESSEMBLANCE) / 2))
         return BoTSORTTracker(**communs)
     if reglages.methode == "bytetrack":
         return ByteTrackTracker(**communs)

@@ -16,13 +16,22 @@ from . import rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 
-def _pistes(reglages: config.Config) -> np.ndarray:
+def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]]] = ()) -> np.ndarray:
+    """Pistes de tous les joueurs. `points` : les clics, pour suivre aussi un joueur que le détecteur voit mal."""
     debut = time.perf_counter()
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
     print(f"Détection : {time.perf_counter() - debut:.1f} s")
     debut = time.perf_counter()
-    suivies = suivi.suivre(reglages.video, detections, reglages.suivi, reglages.sortie / "empreintes_detections.npz")
-    pistes = suivi.raccorder(suivies, _raccord_max(reglages))
+
+    def suivre(confirmees: list[int] = ()) -> np.ndarray:
+        cache = reglages.sortie / "empreintes_detections.npz"
+        return suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi, cache, confirmees), _raccord_max(reglages))
+
+    pistes = suivre()
+    if reglages.suivi.clic_confirme:
+        rangs = [cible.a_confirmer(detections, pistes, *point, reglages.suivi.confiance_nouvelle) for point in points]
+        if confirmees := sorted({rang for rang in rangs if rang is not None}):
+            pistes = suivre(confirmees)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
 
@@ -125,7 +134,7 @@ def apercu(reglages: config.Config) -> None:
 
 
 def lancer(reglages: config.Config) -> None:
-    pistes = _pistes(reglages)
+    pistes = _pistes(reglages, reglages.cible.points)
     designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     pistes, identites = _utiliser_numeros(reglages, pistes, identites, reglages.cible.points)
@@ -150,13 +159,26 @@ def lancer(reglages: config.Config) -> None:
 
 def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evaluation.Resultat], int]:
     """Mesure le suivi de chaque joueur annoté. Renvoie aussi le nombre d'images de la vidéo."""
-    pistes = _pistes(reglages)
-    pistes, identites = _verifier_contacts(
-        reglages, pistes, _identites(reglages, pistes), evaluation.pistes_designees(pistes, attendus))
-    pistes, identites = _utiliser_numeros(reglages, pistes, identites)
     duree = _nb_images(reglages)
-    return evaluation.evaluer_tous(
-        pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre), duree
+
+    def mesurer(pistes: np.ndarray, clics: dict[int, tuple[float, float]]) -> list[evaluation.Resultat]:
+        designees = evaluation.pistes_designees(pistes, clics)
+        pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
+        pistes, identites = _utiliser_numeros(reglages, pistes, identites)
+        return evaluation.evaluer_tous(
+            pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre, clics)
+
+    pistes, clics = _pistes(reglages), evaluation.clics(attendus)
+    mesures = mesurer(pistes, clics)
+    if not reglages.suivi.clic_confirme:
+        return mesures, duree
+    # Un clic peut changer le suivi de tous les joueurs : le refaire pour ce joueur seul, comme dans « lancer ».
+    detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
+    for rang, mesure in enumerate(mesures):
+        point = clics[mesure.joueur]
+        if cible.a_confirmer(detections, pistes, 0, point, reglages.suivi.confiance_nouvelle) is not None:
+            mesures[rang] = mesurer(_pistes(reglages, [(0, point)]), {mesure.joueur: point})[0]
+    return mesures, duree
 
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:

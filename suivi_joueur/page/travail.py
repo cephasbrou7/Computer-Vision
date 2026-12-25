@@ -18,7 +18,7 @@ from .questions import Suivi, appliquer
 
 def suivre(reglages: config.Config) -> Suivi:
     """Même suite d'étapes que « lancer », jusqu'à l'identité du joueur."""
-    pistes = _pistes(reglages)
+    pistes = _pistes(reglages, reglages.cible.points)
     piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
     print("Étape : identité", flush=True)
     identites = _identites(reglages, pistes)

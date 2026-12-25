@@ -20,6 +20,7 @@ suivi:
   confiance_forte: 0.2     # sous detection.seuil : toutes les détections comptent, même celles des petits joueurs
   confiance_nouvelle: 0.4  # minimum pour commencer à suivre quelqu'un ; plus bas = plus de fausses pistes
   apparence: true          # comparer aussi l'aspect des joueurs proches, pour ne pas échanger deux joueurs serrés
+  clic_confirme: true      # suivre le joueur cliqué même si le détecteur en doute, par exemple à moitié caché
 
 contour:
   actif: true         # false : ne pas vérifier les contacts entre joueurs avec SAM 2.1
