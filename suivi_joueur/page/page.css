@@ -63,7 +63,8 @@ h1{font-size:clamp(28px,3.4vw,42px)}h1:focus{outline:0}
 #scene video,#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #cadres button{position:absolute;border:1.5px solid #ffffffb0;border-radius:4px;background:none;padding:0}
 #cadres button::before{content:"";position:absolute;inset:-6px;min-width:26px}
-#cadres button:hover,#cadres button:focus-visible{border:3px solid #fff;background:#fff3}
+#cadres button.mal-vu{border:2px dashed #ffffffb0}
+#cadres button.vise,#cadres button:focus-visible{border-width:3px;border-color:#fff;background:#fff3}
 #cadres button.choisi{border:3px solid #ff8a1f;box-shadow:0 0 0 2px #000a}
 #cadres button.candidat{border:3px solid #fff;box-shadow:0 0 0 1px #0008}
 #cadres b{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:28px;border-radius:50%;background:#fff;color:#14181f;font-size:17px;line-height:28px}
