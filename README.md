@@ -342,7 +342,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 79 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 80 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

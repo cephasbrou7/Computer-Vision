@@ -63,12 +63,12 @@ Trois limites sont à connaître :
 | Sport | Passages | Joueurs | Juste | Ailleurs |
 | --- | --- | --- | --- | --- |
 | Football | 13 | 213 | 82,8 % | 4,4 % |
-| Handball | 5 | 53 | 78,5 % | 3,7 % |
+| Handball | 5 | 53 | 79,6 % | 3,0 % |
 | Basketball | 3 | 22 | 81,5 % | 2,8 % |
 | Rugby | 2 | 12 | 83,7 % | 1,3 % |
-| **Moyenne des sports** | **23** | **300** | **81,6 %** | **3,1 %** |
+| **Moyenne des sports** | **23** | **300** | **81,9 %** | **2,9 %** |
 
-La moyenne cache un résultat très partagé. Sur 300 joueurs, 172 sont suivis correctement dans au moins 95 % des images, et 47 dans moins de la moitié. Quand le programme échoue, il perd le plus souvent le joueur ; il montre un autre endroit dans environ 3 % des images.
+La moyenne cache un résultat très partagé. Sur 300 joueurs, 171 sont suivis correctement dans au moins 95 % des images, et 46 dans moins de la moitié. Quand le programme échoue, il perd le plus souvent le joueur ; il montre un autre endroit dans environ 3 % des images.
 
 ### Ce qui a fait progresser le score
 
@@ -79,6 +79,7 @@ La moyenne cache un résultat très partagé. Sur 300 joueurs, 172 sont suivis c
 | Accepter des détections moins sûres au football | Football de 73,7 à 80,1 % sur 3 passages |
 | Comparer l'apparence dès le suivi, au football | Football de 76,8 à 81,4 % sur 13 passages |
 | Croire l'utilisateur quand il clique sur un joueur à moitié caché | Football de 81,4 à 82,8 % sur 13 passages |
+| Vérifier avec le contour quel joueur est sous le clic | Handball de 78,5 à 79,6 % sur 5 passages (deux joueurs gagnés, un perdu) |
 
 Plusieurs idées ont été refusées parce que le banc ou les extraits de réglage baissaient. Comparer l'apparence dès le suivi aide le football, mais fait baisser le handball et montre plus souvent un mauvais joueur au basketball et au rugby. L'[annexe](essais.md) raconte chaque essai.
 
