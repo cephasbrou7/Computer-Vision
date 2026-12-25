@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import apparence, cible, config, contour, journal, plans, rendu, silhouette, stats, video
-from ..__main__ import _identites, _nb_images, _pistes, _trou_max, _utiliser_numeros, _verifier_contacts
+from ..__main__ import _identites, _nb_images, _pistes, _preciser, _trou_max, _utiliser_numeros, _verifier_contacts
 from ..etiquette import boites_voisines
 from .matchs import Match
 from .questions import Suivi, appliquer
@@ -19,14 +19,15 @@ from .questions import Suivi, appliquer
 def suivre(reglages: config.Config) -> Suivi:
     """Même suite d'étapes que « lancer », jusqu'à l'identité du joueur."""
     pistes = _pistes(reglages, reglages.cible.points)
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
+    points = _preciser(reglages, pistes, reglages.cible.points)
+    piste = cible.designer(pistes, *points[0])
     print("Étape : identité", flush=True)
     identites = _identites(reglages, pistes)
     print("Étape : contacts", flush=True)
     pistes, identites = _verifier_contacts(reglages, pistes, identites, [piste])
     print("Étape : numéros", flush=True)
-    pistes, identites = _utiliser_numeros(reglages, pistes, identites, reglages.cible.points)
-    piste = cible.designer(pistes, reglages.cible.image, reglages.cible.point)
+    pistes, identites = _utiliser_numeros(reglages, pistes, identites, points)
+    piste = cible.designer(pistes, *points[0])
     vues, vecteurs = empreintes_rangees(reglages, pistes)
     return Suivi(pistes, identites, piste, vues, vecteurs, video.infos(reglages.video).ips, _nb_images(reglages))
 
