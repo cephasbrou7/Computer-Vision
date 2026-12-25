@@ -21,7 +21,8 @@ def _pistes(reglages: config.Config) -> np.ndarray:
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
     print(f"Détection : {time.perf_counter() - debut:.1f} s")
     debut = time.perf_counter()
-    pistes = suivi.raccorder(suivi.suivre(reglages.video, detections, reglages.suivi), _raccord_max(reglages))
+    suivies = suivi.suivre(reglages.video, detections, reglages.suivi, reglages.sortie / "empreintes_detections.npz")
+    pistes = suivi.raccorder(suivies, _raccord_max(reglages))
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
 
