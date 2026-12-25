@@ -37,7 +37,7 @@ FICHIERS = {  # nom : (type, nom proposé au téléchargement)
     "extrait.mp4": "video/mp4", "joueur_isole.mp4": "video/mp4", "passages.mp4": "video/mp4", "journal.csv": "text/csv",
 }
 ETAPES = {"identité": "Comparaison des joueurs", "contacts": "Vérification des contacts", "numéros": "Lecture des numéros"}
-AFFICHAGE_MINIMUM = 0.4  # confiance à partir de laquelle un joueur est proposé au clic
+AFFICHAGE_MINIMUM = 0.4  # confiance à partir de laquelle un joueur est proposé au clic, sauf si le clic suffit à le suivre
 TAILLE_MAXIMALE = 4 * 1024 ** 3
 
 
@@ -91,7 +91,19 @@ class Atelier:
 
     # --- Joueurs d'une image -------------------------------------------------
 
-    def joueurs(self, match: Match, numero: int) -> list[Vue]:
+    def seuils(self) -> dict[str, float]:
+        """Confiance minimale d'un joueur proposé au clic, par sport.
+
+        Avec `suivi.clic_confirme`, le programme suit le joueur cliqué même s'il est à moitié caché :
+        la page propose alors toutes les détections. Sinon, il pourrait partir sur un voisin.
+        """
+        seuils = {}
+        for chemin in self.configurations.glob("*.yaml"):
+            reglages = config.charger(chemin)
+            seuils[chemin.stem] = reglages.detection.seuil if reglages.suivi.clic_confirme else AFFICHAGE_MINIMUM
+        return seuils
+
+    def joueurs(self, match: Match, numero: int) -> list[dict]:
         """Détecte les joueurs d'une seule image : on peut cliquer sans attendre l'analyse complète."""
         cle = (match.etat["id"], json.dumps(match.etat["extrait"]), numero)
         with self._verrou_detecteur:
@@ -99,9 +111,11 @@ class Atelier:
                 reglages = config.Detection()
                 self._detecteur = self._detecteur or detection._charger_modele(reglages)
                 image = match.image(numero)
-                resultat = self._detecteur.predict(image[:, :, ::-1].copy(), threshold=AFFICHAGE_MINIMUM)
+                resultat = self._detecteur.predict(image[:, :, ::-1].copy(), threshold=min(AFFICHAGE_MINIMUM, *self.seuils().values()))
                 personnes = resultat[resultat.data["class_name"] == "person"]
-                self._joueurs[cle] = [Vue(numero, tuple(map(float, boite))) for boite in personnes.xyxy]
+                self._joueurs[cle] = [
+                    {"image": numero, "boite": [float(v) for v in boite], "confiance": float(confiance)}
+                    for boite, confiance in zip(personnes.xyxy, personnes.confidence)]
             return self._joueurs[cle]
 
     # --- Calculs longs -------------------------------------------------------
@@ -240,8 +254,10 @@ class Requete(BaseHTTPRequestHandler):
                               nom=self._nom(match, f"moment-{int(debut / match.etat['extrait']['ips'])}s.mp4"))
             case ["joueurs"]:
                 numero = int(options["n"])
-                vues = (match.joueurs_suivis(numero) if options.get("suivis") else self.atelier.joueurs(match, numero))
-                self._json({"joueurs": [asdict(v) for v in vues]})
+                if options.get("suivis"):
+                    self._json({"joueurs": [asdict(v) for v in match.joueurs_suivis(numero)]})
+                else:
+                    self._json({"joueurs": self.atelier.joueurs(match, numero), "seuils": self.atelier.seuils(), "sur": AFFICHAGE_MINIMUM})
             case [nom] if nom in FICHIERS:
                 self._fichier(match.dossier / nom, FICHIERS[nom], match, "telecharger" in options)
             case _:

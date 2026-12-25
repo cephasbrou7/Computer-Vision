@@ -264,3 +264,12 @@ def test_demandes_refusees(serveur):
     assert demander(f"{serveur}/api/matchs", Host="site-pirate.example")[0] == 403
     assert demander(f"{serveur}/api/matchs/..%2F..%2Fetc")[0] == 404
     assert demander(f"{serveur}/api/matchs/20260101-000000-abcd")[0] == 404
+
+
+def test_un_joueur_mal_vu_n_est_propose_que_si_le_clic_suffit_a_le_suivre(tmp_path):
+    configurations = tmp_path / "configs"
+    configurations.mkdir()
+    for sport, confirme in (("football", True), ("rugby", False)):
+        (configurations / f"{sport}.yaml").write_text(
+            f"video: v.mp4\nsortie: s\ndetection: {{seuil: 0.25}}\nsuivi: {{clic_confirme: {str(confirme).lower()}}}\n")
+    assert Atelier(tmp_path / "page", configurations).seuils() == {"football": 0.25, "rugby": 0.4}
