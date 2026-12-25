@@ -248,6 +248,13 @@ Avec un GPU T4 dans Google Colab gratuit, lecture des numéros comprise :
 
 Au football, le GPU va environ deux fois plus vite que nos 4 cœurs. La détection passe de 159 à 33 secondes, mais produire la vidéo prend encore plus de la moitié du temps. L'étape « Suivre » est même plus lente, sans doute parce qu'elle tourne sur le processeur de Colab. Il faut donc compter 3 à 5 minutes pour 20 secondes de match. Chaque temps vient d'une seule mesure.
 
+Ces deux tableaux datent d'avant le 25 décembre. Depuis, deux choses ont changé :
+
+- Au football, le suivi compare aussi l'apparence des joueurs. L'étape « Suivre » passe ainsi de quelques secondes à 150 secondes sur 4 cœurs, pour 500 images. Le temps avec un GPU reste à mesurer.
+- L'image suivante se prépare pendant que la précédente se dessine. Le résultat est identique. En remplaçant le détourage par une attente de 0,15 seconde par image, comme avec un GPU, produire 120 images prend 20 secondes au lieu de 24,5 sur 2 cœurs. Ce gain de 18 % est donc simulé, pas encore mesuré avec un vrai GPU.
+
+Le 25 décembre, nous avons répété le rendu final : quatre vidéos, une par sport, traitées à la suite dans Docker avec `docker compose up`, sans GPU. Le tout a pris 36 minutes pour 64 secondes de match, dont quelques minutes pendant qu'un autre essai occupait aussi la machine. Les étapes les plus longues sont les contacts au rugby (469 secondes) et au basketball (257 secondes). En regardant les vidéos produites, le joueur désigné est le bon dans les quatre. Au football, il est déclaré hors de vue quand la caméra le quitte, à la 15e seconde. Ces extraits avaient déjà servi à nos réglages ou à nos contrôles : la répétition vérifie la commande et la durée, pas le score.
+
 ## 7. Ce que nous avons essayé puis abandonné
 
 - Couper une piste dès que son apparence change : le score du basketball tombait de 58 % à 36 % avec un seuil strict.
