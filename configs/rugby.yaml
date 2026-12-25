@@ -6,6 +6,8 @@ sortie: sorties/rugby
 cible:
   image: 0
   point: [287, 221]
+  # Le n° 12 est perdu dans un contact, image 364. Ce second clic le redonne ; sans lui, il reste perdu.
+  rappels: [[456, 698, 401]]
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui

@@ -335,7 +335,7 @@ Le [rapport](docs/rapport.md) détaille ces résultats, ainsi que dix essais au 
 Il n'y a pas d'annotations pour les trois exemples ci-dessous : le résultat a été vérifié à l'œil, sur des images réparties dans la vidéo.
 
 - **Handball** (15 s). Le n° 24 est suivi jusqu'à sa sortie du champ, malgré un tir en suspension et plusieurs croisements.
-- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match.
+- **Rugby à sept** (19 s). L'ailier n° 12 est suivi du début à la fin. Il croise deux coéquipiers et passe derrière deux adversaires. Les corrections décrites plus haut ont été mises au point sur cette vidéo : ce résultat ne prouve donc pas qu'elles suffisent sur un autre match. Le dépôt fournit une copie plus compressée de cet extrait : le n° 12 y est perdu à l'image 364, dans un contact, et `configs/rugby.yaml` le redonne avec un rappel à l'image 456.
 - **Mêlée.** C'est la principale limite. Plusieurs joueurs liés partagent une seule boîte. En prenant le n° 9 rouge comme cible, il est perdu dès qu'il entre dans la mêlée. À la sortie, la piste qui le porte appartenait à un autre joueur, donc l'arbitre refuse de les réunir.
 
 Couper une piste quand son apparence change brusquement a été essayé pour ce dernier cas. Sur quatre extraits annotés, cela n'améliore pas le score, et le fait baisser de 58 % à 36 % au basketball avec un seuil plus strict. L'idée n'a donc pas été gardée.
