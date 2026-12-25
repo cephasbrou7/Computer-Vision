@@ -16,12 +16,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
+import json
 import shutil
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,7 +61,7 @@ def preparer(passage: dict, dossier: Path) -> None:
     if (destination / "video.mp4").is_file():
         return
     destination.mkdir(parents=True, exist_ok=True)
-    {"panorama": _panorama, "sportsmot": _sportsmot, "fichier": _fichier}[passage["type"]](passage, dossier, destination)
+    {"panorama": _panorama, "sportsmot": _sportsmot, "soccernet": _soccernet, "fichier": _fichier}[passage["type"]](passage, dossier, destination)
     print(f"{passage['nom']} : prêt")
 
 
@@ -143,6 +146,60 @@ def _sportsmot(passage: dict, dossier: Path, destination: Path) -> None:
         with ThreadPoolExecutor(8) as ouvriers:
             list(ouvriers.map(extraire, enumerate(zip(images.shard, images.offset, images["size"]))))
         _encoder(["-framerate", "25", "-i", f"{temporaire}/%06d.jpg"], destination / "video.mp4")
+
+
+class _ArchiveDistante(io.RawIOBase):
+    """Une archive en ligne, lue morceau par morceau : on n'en télécharge que les images utiles."""
+
+    def __init__(self, adresse: str):
+        requete = urllib.request.Request(adresse, headers={"Range": "bytes=0-0"})
+        with _ouvrir(requete) as reponse:
+            self.adresse = reponse.url  # adresse finale : évite de redemander le chemin à chaque lecture
+            self.taille = int(reponse.headers["Content-Range"].split("/")[1])
+        self.position = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.position
+
+    def seek(self, decalage: int, depuis: int = io.SEEK_SET) -> int:
+        self.position = {io.SEEK_SET: 0, io.SEEK_CUR: self.position, io.SEEK_END: self.taille}[depuis] + decalage
+        return self.position
+
+    def readinto(self, tampon) -> int:
+        fin = min(self.position + len(tampon), self.taille)
+        if self.position >= fin:
+            return 0
+        with _ouvrir(urllib.request.Request(self.adresse, headers={"Range": f"bytes={self.position}-{fin - 1}"})) as reponse:
+            lu = reponse.read()
+        tampon[:len(lu)] = lu
+        self.position += len(lu)
+        return len(lu)
+
+
+def _soccernet(passage: dict, dossier: Path, destination: Path) -> None:
+    """Prend les images et les joueurs annotés d'une séquence de SoccerNet-GSR (archives de 5 à 11 Go)."""
+    distante = _ArchiveDistante(f"{HUB}/{passage['source']}/resolve/main/{passage['partie']}.zip")
+    with zipfile.ZipFile(io.BufferedReader(distante, 1 << 20)) as archive, TemporaryDirectory() as temporaire:
+        noms = sorted(n for n in archive.namelist() if passage["sequence"] in n.split("/"))
+        annotations = json.loads(archive.read(next(n for n in noms if n.endswith("Labels-GameState.json"))))
+        for rang, nom in enumerate([n for n in noms if n.endswith(".jpg")][:passage["images"]], 1):
+            (Path(temporaire) / f"{rang:06d}.jpg").write_bytes(archive.read(nom))
+        _encoder(["-framerate", "25", "-i", f"{temporaire}/%06d.jpg", "-vf", "scale=1280:720:flags=area"], destination / "video.mp4")
+
+    images = {i["image_id"]: (int(Path(i["file_name"]).stem), TAILLE[0] / i["width"], TAILLE[1] / i["height"]) for i in annotations["images"]}
+    lignes = []
+    for a in annotations["annotations"]:
+        if a.get("attributes", {}).get("role") in ("player", "goalkeeper") and a.get("bbox_image"):
+            (image, kx, ky), boite = images[a["image_id"]], a["bbox_image"]
+            if image <= passage["images"]:
+                lignes.append((image, a["track_id"], boite["x"] * kx, boite["y"] * ky, boite["w"] * kx, boite["h"] * ky))
+    np.savetxt(destination / "gt.txt", sorted(lignes), fmt="%d,%d,%.1f,%.1f,%.1f,%.1f,1,1,1")
 
 
 def _fichier(passage: dict, dossier: Path, destination: Path) -> None:
