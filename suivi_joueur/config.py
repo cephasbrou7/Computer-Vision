@@ -66,7 +66,7 @@ class Numeros:
 class Rendu:
     largeur: int = 1280
     hauteur: int = 720
-    zoom: float = 4.0
+    zoom: float = 3.0
     lissage_s: float = 0.6
     assombrissement: float = 0.55
     silhouette: bool = True  # False : simple halo autour du joueur, sans calcul de contour
