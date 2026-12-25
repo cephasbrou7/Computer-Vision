@@ -31,6 +31,7 @@ let match = null;          // état reçu du serveur
 let ecran = "accueil";
 let numero = 0;            // image affichée
 let joueurs = [];          // joueurs cliquables sur cette image
+let detection = null;      // joueurs détectés sur l'image à l'étape « Choisir », même mal vus, et confiance demandée par sport
 let cible = null;          // joueur choisi : { image, boite }
 let saisie = { sport: "football", nom: "", numero: "", equipe: "", poste: "", competition: "", coin: "bas_gauche", contour: true };
 let candidat = 0;          // candidat montré en grand pendant une question
@@ -331,6 +332,19 @@ $("vitesse").onclick = () => {
 };
 $("arreter").onclick = () => agir("arreter");
 
+/** Joueur désigné par un point de l'image : quand deux cadres se couvrent, celui dont le centre est le plus proche, comme dans le programme. */
+function sousLePoint(e) {
+  const { largeur, hauteur } = match.extrait, cadre = $("scene").getBoundingClientRect();
+  const x = ((e.clientX - cadre.left) / cadre.width) * largeur, y = ((e.clientY - cadre.top) / cadre.height) * hauteur;
+  const loin = ({ boite: [x1, y1, x2, y2] }) => Math.hypot((x1 + x2) / 2 - x, (y1 + y2) / 2 - y);
+  const dessous = joueurs.filter(({ boite: [x1, y1, x2, y2] }) => x >= x1 && x <= x2 && y >= y1 && y <= y2);
+  return dessous.sort((a, b) => loin(a) - loin(b))[0];
+}
+$("cadres").onpointermove = $("cadres").onpointerleave = (e) => {
+  const vise = e.type === "pointermove" ? joueurs.indexOf(sousLePoint(e)) : -1;
+  [...$("cadres").children].forEach((bouton, rang) => bouton.classList.toggle("vise", rang === vise));
+};
+
 function montrerJoueurs(liste, habiller = () => ({})) {
   joueurs = liste;
   const { largeur, hauteur } = match?.extrait || {};
@@ -341,8 +355,11 @@ function montrerJoueurs(liste, habiller = () => ({})) {
     bouton.className = classe;
     bouton.setAttribute("aria-label", nom);
     if (lettre) bouton.innerHTML = `<b>${lettre}</b>`;
-    bouton.style.cssText = `left:${(100 * x1) / largeur}%;top:${(100 * y1) / hauteur}%;width:${(100 * (x2 - x1)) / largeur}%;height:${(100 * (y2 - y1)) / hauteur}%;z-index:${Math.round(y2) + (classe ? 4000 : 0)}`;
-    bouton.onclick = () => (ecran === "choisir" ? viser(vue) : repondre(vue));
+    bouton.style.cssText = `left:${(100 * x1) / largeur}%;top:${(100 * y1) / hauteur}%;width:${(100 * (x2 - x1)) / largeur}%;height:${(100 * (y2 - y1)) / hauteur}%;z-index:${Math.round(y2) + (["choisi", "candidat"].includes(classe) ? 4000 : 0)}`;
+    bouton.onclick = (e) => {
+      const choisi = (e.detail && sousLePoint(e)) || vue; // au clavier, il n'y a pas de point
+      return ecran === "choisir" ? viser(choisi) : repondre(choisi);
+    };
     return bouton;
   }));
 }
@@ -369,7 +386,9 @@ function dessinerBandes() {
 /* ---------- Étape 1 : choisir ---------- */
 
 function ecranChoisir() {
+  detection = null;
   $("panneau").innerHTML = `<div id="qui"></div>
+    <p class="gris" id="mal-vus" hidden>Cadre en pointillé : joueur à moitié caché ou mal vu. Vous pouvez le choisir, mais le suivi est plus sûr sur un moment où il est dégagé.</p>
     <div><label for="sport">Sport</label><select id="sport">${SPORTS.map(([cle, nom]) => `<option value="${cle}">${nom}</option>`).join("")}</select></div>
     <div class="deux"><div><label for="nom">Nom</label><input type="text" id="nom" maxlength="40" autocomplete="off"></div><div><label for="numero">Numéro</label><input type="text" id="numero" maxlength="3" inputmode="numeric" autocomplete="off"></div></div>
     <div class="moities"><div><label for="equipe">Équipe</label><input type="text" id="equipe" maxlength="40" autocomplete="off"></div><div><label for="poste">Poste</label><input type="text" id="poste" maxlength="40" autocomplete="off"></div></div>
@@ -381,7 +400,7 @@ function ecranChoisir() {
     $(cle).value = saisie[cle] ?? "";
     $(cle).oninput = (e) => {
       saisie[cle] = e.target.value;
-      if (cle === "sport") { saisie.coin = COINS[saisie.sport]; cocherCoin(); colorer(); }
+      if (cle === "sport") { saisie.coin = COINS[saisie.sport]; cocherCoin(); colorer(); if (detection && video.paused) encadrer(); }
       bandeau();
     };
   }
@@ -413,20 +432,32 @@ async function chercher() {
   const n = numero, moi = ++demande;
   $("cherche").hidden = false;
   await tenter(async () => {
-    const [{ joueurs: trouves }] = await Promise.all([appeler(adresse(`/joueurs?n=${n}`)), montrerImage(n)]);
+    const [trouves] = await Promise.all([appeler(adresse(`/joueurs?n=${n}`)), montrerImage(n)]);
     if (moi !== demande || ecran !== "choisir" || !video.paused) return;
-    encadrer(trouves);
-    if (!trouves.length) signaler("Aucun joueur trouvé sur cette image. Avancez un peu la vidéo.");
+    detection = { ...trouves, image: n };
+    encadrer();
+    if (!joueurs.length) signaler("Aucun joueur trouvé sur cette image. Avancez un peu la vidéo.");
   });
   if (moi === demande) $("cherche").hidden = true;
 }
 
 const memeVue = (a, b) => a && b && a.image === b.image && a.boite.every((v, i) => Math.abs(v - b.boite[i]) < 1);
-const encadrer = (liste) => montrerJoueurs(liste, (vue) => (memeVue(vue, cible) ? { classe: "choisi", nom: "Joueur choisi" } : {}));
+
+/** Encadre les joueurs que le programme saura suivre dans ce sport. Ceux qu'il voit mal ont un cadre en pointillé. */
+function encadrer() {
+  const minimum = detection.seuils[saisie.sport] ?? detection.sur, malVu = (vue) => vue.confiance < detection.sur;
+  if (cible?.confiance < minimum) { cible = null; presenter(); } // le sport a changé : ce joueur ne serait plus suivi
+  if (detection.image !== numero) return;
+  montrerJoueurs(detection.joueurs.filter((vue) => vue.confiance >= minimum), (vue, rang) => ({
+    classe: memeVue(vue, cible) ? "choisi" : malVu(vue) ? "mal-vu" : "",
+    nom: memeVue(vue, cible) ? "Joueur choisi" : `Joueur ${rang + 1}${malVu(vue) ? ", mal vu" : ""}`,
+  }));
+  $("mal-vus").hidden = !joueurs.some(malVu);
+}
 
 function viser(vue) {
   cible = vue;
-  encadrer(joueurs);
+  encadrer();
   presenter();
 }
 
