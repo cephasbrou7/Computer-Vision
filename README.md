@@ -5,7 +5,7 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet : étape 3 sur 4.** La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) est à l'état de brouillon.
+**État du projet :** les quatre étapes du schéma fonctionnent. Il reste à traiter les vidéos officielles. La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) explique les choix, les mesures et les limites.
 
 ![Schéma d'architecture](docs/architecture.png)
 

@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Brouillon du 23 décembre 2026. Il manque les résultats sur les vidéos officielles.
+> Version du 25 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception.
 
 ## 1. Le problème
 
@@ -30,7 +30,7 @@ Quatre situations font perdre un joueur. Chacune a sa réponse.
 
 **Une absence de moins d'une seconde.** Si une piste s'arrête et qu'une autre commence au même endroit, elles sont réunies.
 
-**Un retour plus tardif.** OSNet résume l'apparence de chaque piste, puis un arbitre compare toutes les pistes entre elles. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient.
+**Un retour plus tardif.** OSNet résume l'apparence de chaque piste, puis un arbitre compare toutes les pistes entre elles. Au football et au handball, il vérifie aussi que le joueur a eu le temps d'aller d'un endroit à l'autre, une fois le mouvement de la caméra retiré. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient.
 
 **Des coéquipiers qui se ressemblent.** PARSeq lit le numéro des maillots, une image sur trois, quand le joueur est dégagé et assez grand. Une lecture seule est souvent fausse, donc les lectures d'une même piste votent. Le numéro sert à couper une piste qui a changé de joueur, à réunir deux pistes et à en séparer d'autres. Si l'utilisateur connaît le numéro de son joueur, il peut le donner.
 
@@ -207,7 +207,7 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 
 ## 5. Analyse par sport
 
-**Football.** Les joueurs sont espacés, le suivi est donc le plus stable. Le problème est leur taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut à la première image, et certains ne sont pas détectés au moment du clic. Sur nos sept extraits de football, le détecteur trouve 95 % des joueurs de 35 à 45 pixels, mais seulement 60 % en dessous de 35 pixels. Ces derniers ne représentent que 0,4 % des boîtes.
+**Football.** C'est le sport le plus bas du banc : 76,8 % d'images justes sur treize passages. Quand les joueurs sont espacés, le suivi est stable. Il se dégrade dans deux cas. Le premier est le regroupement : le passage le plus faible, `foot_128058` (43,9 %), est un coup de pied arrêté où les joueurs sont serrés. Le second est la taille : dans `v_dw7LOz17Omg_c053`, ils font 32 à 50 pixels de haut à la première image, et certains ne sont pas détectés au moment du clic. Sur nos sept extraits de football, le détecteur trouve 95 % des joueurs de 35 à 45 pixels, mais seulement 60 % en dessous de 35 pixels. Ces derniers ne représentent que 0,4 % des boîtes.
 
 **Basketball.** Sur `v_BgwzTUxJaeU_c008`, 41 % des boîtes chevauchent nettement celle d'un autre joueur, contre 2 % sur un extrait de football. Le détecteur hésite davantage, et nous avons abaissé le seuil de confiance du suivi de 0,5 à 0,3.
 
