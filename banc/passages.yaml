@@ -4,12 +4,25 @@
 #   nouveau   match jamais utilisé avant ce banc
 #   deja_vu   match ou vidéo déjà essayé auparavant, mais jamais utilisé pour régler
 #
-# Réponses attendues : annotations officielles pour les « panorama », banc/annotations/<nom>.txt pour les autres.
+# Réponses attendues : annotations officielles pour les « panorama » et « soccernet », banc/annotations/<nom>.txt pour les autres.
 
 # Football : SoccerTrack v2 (CC BY 4.0), trois matchs filmés en entier ; la caméra qui suit le jeu est simulée.
 - {nom: foot_128057, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "128057", debut: 2305, images: 500, largeur: 960}
 - {nom: foot_132831, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "132831", debut: 1302, images: 500, largeur: 960}
 - {nom: foot_117093, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "117093", debut: 4115, images: 500, largeur: 960}
+
+# Football, ajoutés le 24/12/2026 (graine 20261224) : les sept autres vidéos de SoccerTrack v2, puis trois matchs télévisés
+# de SoccerNet-GSR (images non redistribuées) dont aucune séquence n'a servi à choisir un réglage.
+- {nom: foot_117092, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "117092", debut: 938, images: 500, largeur: 960}
+- {nom: foot_118575, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "118575", debut: 3216, images: 500, largeur: 960}
+- {nom: foot_118576, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "118576", debut: 4044, images: 500, largeur: 960}
+- {nom: foot_118577, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "118577", debut: 4930, images: 500, largeur: 960}
+- {nom: foot_118578, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "118578", debut: 4229, images: 500, largeur: 960}
+- {nom: foot_128058, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "128058", debut: 2258, images: 500, largeur: 960}
+- {nom: foot_132877, sport: football, statut: nouveau, type: panorama, source: trackbench/soccertrack_v2, sequence: "132877", debut: 251, images: 500, largeur: 960}
+- {nom: foot_sn051, sport: football, statut: deja_vu, type: soccernet, source: SoccerNet/SN-GSR-2025, partie: valid, sequence: SNGS-051, images: 500}
+- {nom: foot_sn095, sport: football, statut: deja_vu, type: soccernet, source: SoccerNet/SN-GSR-2025, partie: valid, sequence: SNGS-095, images: 500}
+- {nom: foot_sn190, sport: football, statut: deja_vu, type: soccernet, source: SoccerNet/SN-GSR-2025, partie: test, sequence: SNGS-190, images: 500}
 
 # Handball : scampion/handball_video_sequences (sans licence indiquée, non redistribué) et TeamTrack (MIT).
 - {nom: hand_400ab028, sport: handball, statut: nouveau, type: fichier, fichier: 400ab028.mp4, images: 445, adresse: "https://huggingface.co/datasets/scampion/handball_video_sequences/resolve/main/videos/400ab028-2d57-45a9-8b59-460be5c4e22a.mp4"}
