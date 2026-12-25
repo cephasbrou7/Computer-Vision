@@ -372,16 +372,30 @@ function fiche() {
     bloc.append(creer("dt", texte), creer("dd", secondes(valeur)));
     return bloc;
   }));
-  if (window.RENDU) {
-    $("fichiers").replaceChildren(...[["joueur_isole.mp4", "Vidéo isolée"], ["journal.csv", "Journal de suivi"]].map(([fichier, texte]) => {
-      const lien = creer("a", texte);
-      lien.href = `${match.nom}/${fichier}`;
-      lien.download = `${match.nom}_${fichier}`;
-      lien.target = "_blank"; // page ouverte depuis le disque : le navigateur ouvre le fichier au lieu de le télécharger
-      lien.insertAdjacentHTML("afterbegin", ICONES.prendre);
-      return lien;
-    }));
-  }
+  $("fichiers").replaceChildren(...[["joueur_isole.mp4", "Vidéo isolée"], ["journal.csv", "Journal de suivi"]].map(([fichier, texte]) => {
+    const lien = creer("a", texte), { nom: passage } = match, nom = `${passage}_${fichier}`;
+    lien.href = `${window.RENDU ? "" : MATCHS[0]}${passage}/${fichier}`;
+    lien.download = nom;
+    lien.target = "_blank"; // page ouverte depuis le disque : le navigateur ouvre le fichier au lieu de le télécharger
+    lien.insertAdjacentHTML("afterbegin", ICONES.prendre);
+    if (!window.RENDU) lien.onclick = async (e) => { // fichiers sur un autre site : sans cela, le journal s'ouvrirait comme un texte
+      e.preventDefault();
+      $("avis").textContent = "Téléchargement…";
+      try {
+        enregistrer(await (await recuperer(passage, fichier)).blob(), nom);
+        $("avis").textContent = "Fichier téléchargé.";
+      } catch { $("avis").textContent = "Le fichier n'a pas pu être téléchargé. Vérifiez votre connexion."; }
+    };
+    return lien;
+  }));
+}
+
+function enregistrer(contenu, nom) {
+  const lien = creer("a");
+  lien.href = URL.createObjectURL(contenu);
+  lien.download = nom;
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
 }
 
 function bandes() {
@@ -457,11 +471,8 @@ async function telecharger({ debut, fin, genre }, bouton) {
     bouton.innerHTML = ICONES.prendre;
     $("avis").textContent = garder ? "Extrait téléchargé." : "Extrait annulé.";
     if (!garder) return;
-    const lien = creer("a"), type = format.split(";")[0];
-    lien.href = URL.createObjectURL(new Blob(morceaux, { type }));
-    lien.download = `repere-${match.nom}-${match.joueur.numero}-${genre}-${Math.floor(debut / match.ips)}s.${type.split("/")[1]}`;
-    lien.click();
-    setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+    const type = format.split(";")[0];
+    enregistrer(new Blob(morceaux, { type }), `repere-${match.nom}-${match.joueur.numero}-${genre}-${Math.floor(debut / match.ips)}s.${type.split("/")[1]}`);
   };
   appareil.start();
   lire();

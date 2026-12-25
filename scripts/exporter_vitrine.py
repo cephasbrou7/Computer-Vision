@@ -6,6 +6,7 @@ La vitrine laisse cocher les éléments à afficher sans rien recalculer. Il lui
 - images.webp : les dessins de l'habillage, faits par les mêmes modules que la vidéo finale ;
 - vignette.webp : une petite image pour choisir ce match ;
 - masque.webp : la silhouette du joueur, pour que les cercles passent derrière lui ;
+- joueur_isole.mp4 et journal.csv : les deux résultats du programme, à télécharger ;
 - donnees.json : la place de chaque élément, image par image, avec les bandes et les moments du joueur.
 
 Exemple : python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -76,7 +78,7 @@ class Planche:
         return places
 
 
-def exporter(reglages: config.Config, dossier: Path, temoin: bool) -> None:
+def exporter(reglages: config.Config, dossier: Path, resultats: bool = False) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
     pistes, _, positions = suivre(reglages)
     infos, r, joueur = video.infos(reglages.video), reglages.rendu, reglages.joueur
@@ -100,9 +102,11 @@ def exporter(reglages: config.Config, dossier: Path, temoin: bool) -> None:
             for image in video.lire(reglages.video):
                 ecrivain.ecrire(image)
     _compresser(origine, dossier / "origine.mp4", f"scale=-2:{r.hauteur}", 29)
-    if temoin:  # la vidéo habituelle, avec tous les éléments, pour comparer
-        tout = Affichage(**{cle: True for cle in vars(Affichage())})
-        rendu.rendre(images(), positions, infos, reglages.sortie / "temoin.mp4", r, voisines, joueur, tout, coupures)
+    if resultats:  # ce que donne « lancer », en plus léger
+        habillee = reglages.sortie / "habillee.mp4"
+        rendu.rendre(images(), positions, infos, habillee, r, voisines, joueur, reglages.affichage, coupures)
+        _compresser(habillee, dossier / "joueur_isole.mp4", f"scale={r.largeur}:{r.hauteur}", 25)
+        shutil.copyfile(reglages.sortie / "journal.csv", dossier / "journal.csv")
 
     donnees = _habillage(reglages, positions, voisines, infos, contours, dossier)
     (dossier / "donnees.json").write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -241,9 +245,8 @@ def main() -> None:
     analyseur = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     analyseur.add_argument("configuration", type=Path)
     analyseur.add_argument("--nom", required=True, help="nom du dossier dans vitrine/matchs/")
-    analyseur.add_argument("--temoin", action="store_true", help="écrit aussi la vidéo complète, pour comparer")
     arguments = analyseur.parse_args()
-    exporter(config.charger(arguments.configuration), RACINE / "vitrine/matchs" / arguments.nom, arguments.temoin)
+    exporter(config.charger(arguments.configuration), RACINE / "vitrine/matchs" / arguments.nom, resultats=True)
 
 
 if __name__ == "__main__":

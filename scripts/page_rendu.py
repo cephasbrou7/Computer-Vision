@@ -37,7 +37,7 @@ def preparer(reglages: config.Config) -> None:
         raise ValueError(f"le dossier `sortie` doit porter le nom d'un sport : {', '.join(SPORTS)}")
     livrer(reglages)
     brouillon, dossier = reglages.sortie / "page", LIVRABLES / "page" / sport
-    exporter(reglages, brouillon, temoin=False)
+    exporter(reglages, brouillon)
     dossier.mkdir(parents=True, exist_ok=True)
     for nom in FICHIERS:
         (dossier / f"{nom}.js").write_text(emballer(f"{sport}/{nom}", (brouillon / nom).read_bytes()), encoding="utf-8")
@@ -85,7 +85,6 @@ def ecrire_page(dossier: Path) -> list[str]:
         (r'(?<=<meta name="description" content=").*?(?=">)', "Les vidéos rendues : un joueur suivi et isolé dans chaque sport, avec ses moments et l'habillage au choix."),
         (r'<link rel="stylesheet" href="vitrine.css">', f"<style>\n{style}</style>"),
         (r'<script src="vitrine.js"></script>', f"<script>\n{code}</script>"),
-        (r'(?<=<p id="avis" role="status"></p>)', '<p id="fichiers"></p>'),
         (r'\s*<a id="analyser".*?</a>', ""),  # la page du rendu présente des résultats, sans Internet
         (r"<h2>Tous les passages</h2>", "<h2>Les vidéos rendues</h2>"),
         (r"<p>Ces passages ont été calculés.*?</p>", "<p>L'habillage est posé par la page : cocher ou décocher un élément ne change pas la vidéo rendue. "

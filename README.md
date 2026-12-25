@@ -5,7 +5,24 @@
 - `joueur_isole.mp4` : une vidéo recadrée sur lui, avec le reste de l'image assombri, une présentation au début, quelques stats en direct et un bilan à la fin ;
 - `journal.csv` : son état et sa position à chaque image.
 
-**État du projet :** les quatre étapes du schéma fonctionnent. Il reste à traiter les vidéos officielles. La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) explique les choix, les mesures et les limites.
+## Pour le correcteur
+
+| Vous cherchez | C'est ici |
+| --- | --- |
+| Les 4 vidéos isolées | `livrables/<sport>/joueur_isole.mp4` |
+| Les 4 journaux de suivi | `livrables/<sport>/journal.csv` |
+| Une page pour les regarder, avec les moments du joueur | Téléchargez le dépôt, puis double-cliquez sur `livrables/index.html`. Ni Internet ni installation. |
+| Le code à exécuter en une commande | `docker compose up --build`, voir [Utilisation avec Docker](#utilisation-avec-docker) |
+| Le schéma d'architecture | [PDF](docs/architecture.pdf) ou [image](docs/architecture.png) |
+| Le rapport | [docs/rapport.md](docs/rapport.md) |
+
+**Les vidéos officielles ne sont pas encore arrivées : [`livrables/`](livrables/LISEZMOI.md) ne contient donc pas encore de résultats.** En attendant, le [site public](https://cephasbrou-repere.static.hf.space) montre des matchs d'exemple. La vidéo isolée et le journal de chacun s'y téléchargent.
+
+Google Colab est facultatif : il sert seulement à essayer l'application sur une autre vidéo, avec un compte Google. Rien de ce qui est noté n'en dépend.
+
+## État du projet
+
+Les quatre étapes du schéma fonctionnent. Il reste à traiter les vidéos officielles. La même chaîne traite le football, le basketball, le handball et le rugby. Elle retrouve un joueur qui sort du champ puis revient, et vérifie ses contacts avec les autres grâce à leur contour. Le [rapport](docs/rapport.md) explique les choix, les mesures et les limites.
 
 ![Schéma d'architecture](docs/architecture.png)
 
@@ -129,7 +146,7 @@ python -m http.server 8010 -d vitrine     # puis http://localhost:8010
 python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby     # refaire un match
 ```
 
-Sous la vidéo, trois bandes montrent quand le joueur est à l'écran, quand il est à vérifier et combien de joueurs l'entourent. La liste des moments permet d'y aller directement et de télécharger l'extrait, avec les éléments cochés. Les réglages des autres passages sont dans `configs/vitrine/`.
+Sous la vidéo, trois bandes montrent quand le joueur est à l'écran, quand il est à vérifier et combien de joueurs l'entourent. La liste des moments permet d'y aller directement et de télécharger l'extrait, avec les éléments cochés. En dessous, on télécharge la vidéo isolée entière et le journal. Les réglages des autres passages sont dans `configs/vitrine/`.
 
 Le football, le basketball et le handball ont chacun un passage où le joueur est dégagé et un passage difficile, avec sortie de l'image et joueurs serrés. TeamTrack publie la position de chaque joueur : `scripts/controler_vitrine.py` la compare au suivi et ajoute les erreurs au site, dans une bande et dans la liste des moments.
 
