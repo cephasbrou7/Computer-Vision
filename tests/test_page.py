@@ -289,4 +289,4 @@ def test_page_du_rendu(tmp_path):
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert page.count("</script>") == 1  # un nom d'équipe ne peut pas fermer le script
     assert "Vidéos fournies pour le projet : football." in page and "vidéos d'exemple" in page
-    assert not [lien for lien in ('src="', "url(numero", "url(figtree", 'href="vitrine', 'href="matchs') if lien in page]
+    assert not [lien for lien in ('src="', "url(numero", "url(figtree", 'href="vitrine', 'href="matchs', 'id="analyser"') if lien in page]

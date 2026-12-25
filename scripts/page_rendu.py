@@ -86,6 +86,7 @@ def ecrire_page(dossier: Path) -> list[str]:
         (r'<link rel="stylesheet" href="vitrine.css">', f"<style>\n{style}</style>"),
         (r'<script src="vitrine.js"></script>', f"<script>\n{code}</script>"),
         (r'(?<=<p id="avis" role="status"></p>)', '<p id="fichiers"></p>'),
+        (r'\s*<a id="analyser".*?</a>', ""),  # la page du rendu présente des résultats, sans Internet
         (r"<h2>Tous les passages</h2>", "<h2>Les vidéos rendues</h2>"),
         (r"<p>Ces passages ont été calculés.*?</p>", "<p>L'habillage est posé par la page : cocher ou décocher un élément ne change pas la vidéo rendue. "
          "Celle-ci et son journal sont sous la liste des moments.</p>"),
