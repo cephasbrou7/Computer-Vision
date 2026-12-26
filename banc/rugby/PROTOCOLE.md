@@ -1,6 +1,6 @@
 # Rugby : corriger, puis mesurer une seule fois
 
-Écrit le 26 décembre 2026, avant tout essai et avant d'avoir ouvert les vidéos de mesure.
+Écrit le 26 décembre 2026, avant d'avoir ouvert les vidéos de mesure. Un premier essai avait déjà eu lieu sur un extrait de réglage de Montevideo : tenir compte du trajet (`arbitre.trajet`, valeurs 0,05 et 0,1) et abaisser `ressemblance` (0,75 et 0,70). Il compte comme la première des quatre corrections.
 
 Le [test final](../test_final/RESULTAT.md) donne 47,2 % au rugby, contre 82 % dans les autres sports. Nous rouvrons donc les réglages du rugby, et seulement eux. Le football, le handball et le basketball ne changent pas.
 
@@ -11,7 +11,7 @@ Toutes viennent de Wikimedia Commons, sous licence libre. Les trois matchs de ru
 - **Réglage** : Montevideo 2024 (hommes samedi V2 et V3, hommes dimanche V1, femmes samedi V2), Punta del Este 2019 (n° 20 et 21), Uruguay-Canada 2018 (vidéo 1), Espagne-Chine 2016.
 - **Mesure** : Uruguay-Chili 2023 (vidéo 3), Uruguay-Argentine XV 2016, Punta del Este 2017 (Argentine-Fidji vidéo 1 et Uruguay-Canada vidéo 1).
 
-Les vidéos de mesure ont été choisies sur une seule vignette, pour vérifier qu'elles montrent du jeu. Elles ne sont ouvertes qu'une fois la nouvelle version figée dans Git. Tous les matchs de mesure viennent de tournois absents du réglage.
+Les vidéos de mesure ont été choisies sur une seule vignette, pour vérifier qu'elles montrent du jeu. Elles ne sont ouvertes qu'une fois la nouvelle version figée dans Git. Aucun match de mesure ne vient de la même édition d'un tournoi qu'une vidéo de réglage ; Punta del Este apparaît des deux côtés, en 2017 et en 2019.
 
 ## Les essais
 
