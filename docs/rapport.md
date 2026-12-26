@@ -89,6 +89,8 @@ Le banc a servi plusieurs fois à accepter ou à refuser un changement. Son scor
 
 Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les images ailleurs sont à 4,9 %. Le détail est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
 
+**Un second essai au rugby, sans gain.** Nous avons rouvert les réglages du rugby seulement, avec huit extraits d'autres matchs. Deux corrections sur quatre y semblaient utiles. Mesurées une seule fois sur quatre matchs jamais vus (29 joueurs), elles n'apportent rien : 63,1 % avant comme après. Nous ne les avons donc pas gardées. Cette mesure précise le défaut : le programme suit bien les joueurs filmés de loin (83 et 85 %), mais perd ceux qui sortent de l'image juste après le clic (34 et 51 % sur les matchs filmés de près). Le détail est dans [banc/rugby](../banc/rugby/RESULTAT.md).
+
 ### Ce qui a fait progresser le score
 
 | Changement | Effet mesuré sur le banc |
@@ -134,7 +136,7 @@ Commande : `python scripts/mesurer_isolation.py --nombre 400`.
 
 **Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Le numéro aide nettement, car il est grand et visible devant comme derrière : deux joueurs perdus à leur sortie sont retrouvés et suivis jusqu'à la fin.
 
-**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 %). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
+**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 % au test final, 63 % sur quatre autres matchs). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
 
 ![Le n° 12 du rugby avant, pendant et après le contact où il est perdu](figures/perte_rugby.jpg)
 
@@ -159,6 +161,7 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 - Lire les numéros des joueurs de 45 à 65 pixels : de loin, les rayures d'un maillot étaient lues comme un « 11 » et deux joueurs différents étaient réunis. Un extrait de football perdait 6 points.
 - Lire les maillots avec PARSeq sans l'affiner : 36 séquences lues sur 363 et 39 % de bonnes réponses, contre 221 lues et 88 % après entraînement.
 - Au football, pour les joueurs serrés : couper une piste quand son apparence change, contrôler les échanges entre deux joueurs après un contact, ajouter la couleur du maillot au suivi ou à l'arbitre. Aucune de ces idées ne faisait mieux que les deux corrections gardées sur les matchs de réglage.
+- Au rugby, couper une piste dont le maillot change et couper plus tôt quand deux numéros sont lus : un point gagné au réglage, aucun sur quatre matchs nouveaux.
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
 
 ## 8. Limites et suite
