@@ -20,9 +20,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 #champ :focus-visible{outline-color:#fff}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-block:8px}
 .marque{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
-#onglets{display:flex;gap:4px}
+#onglets{display:flex;gap:4px;margin-left:auto}
 #onglets button{min-height:46px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600}
 #onglets button:hover{border-color:#ffffff80}#onglets button[aria-pressed=true]{border-color:#fff}
+#analyser{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#14181f;font-weight:600;text-decoration:none}
+#analyser:hover{text-decoration:underline}
 #joueur{display:flex;flex-direction:column;padding:22px 0 72px}
 #numero,#equipe{display:block}
 #numero{font:900 clamp(150px,20vw,300px)/.8 var(--numero)}
@@ -75,6 +77,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #avis{margin-top:10px;color:var(--gris);font-size:15px}
 .occupe #lecteur,.occupe #champ button,.occupe #sports,.occupe .aller,.occupe .prendre:not(.arret){opacity:.45}
 
+#fichiers{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:16px}
+#fichiers a{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+
 /* affichage */
 #panneau{border:0;margin:26px 0 0;padding:0}
 #panneau legend{padding:0;margin-bottom:12px;font-size:24px;line-height:1.15;font-weight:700}
@@ -113,7 +118,7 @@ footer{border-top:1px solid var(--trait)}
   #vignettes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:600px){
-  .marque{display:none}#onglets{flex:1;justify-content:space-between;gap:0}#onglets button{padding:0 6px}
+  .marque{display:none}#analyser{flex:1 1 100%;justify-content:center;margin-top:8px}#onglets{flex:1;justify-content:space-between;gap:0}#onglets button{padding:0 6px}
   .choix{margin-left:0;flex:1 1 100%}.choix button{flex:1}
   #cases{display:grid;grid-template-columns:1fr 1fr}#cases label{border-radius:12px;padding:6px 10px;line-height:1.2;font-size:15px;min-height:52px}#cases svg{flex:none}
   #bandes{gap:10px}.noms span{font-size:14px}

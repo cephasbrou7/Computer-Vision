@@ -160,12 +160,8 @@ def apercu(reglages: config.Config) -> None:
     print(f"Aperçu : {chemin}")
 
 
-def lancer(reglages: config.Config) -> None:
-    infos, cadence, coupures = video.infos(reglages.video), video.rythme(reglages.video), plans.coupures(reglages.video)
-    if cadence.change:
-        print(f"Vidéo ramenée à {infos.ips:.4g} images par seconde")
-    if coupures:
-        print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
+def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
+    """Suit le joueur choisi. Renvoie toutes les pistes, celles du joueur, puis sa position à chaque image."""
     points = _points(reglages)
     pistes = _pistes(reglages, points)
     points = _preciser(reglages, pistes, points)
@@ -175,8 +171,17 @@ def lancer(reglages: config.Config) -> None:
     # Une correction a pu changer le numéro sous le clic : le relire.
     designees = [cible.designer(pistes, *point) for point in points]
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
-    positions = cible.trajectoire(
-        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), infos.cadre, coupures)
+    return pistes, du_joueur, cible.trajectoire(
+        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre, plans.coupures(reglages.video))
+
+
+def lancer(reglages: config.Config) -> None:
+    infos, cadence, coupures = video.infos(reglages.video), video.rythme(reglages.video), plans.coupures(reglages.video)
+    if cadence.change:
+        print(f"Vidéo ramenée à {infos.ips:.4g} images par seconde")
+    if coupures:
+        print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
+    pistes, du_joueur, positions = suivre(reglages)
     journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
     debut = time.perf_counter()
     if reglages.rendu.silhouette:

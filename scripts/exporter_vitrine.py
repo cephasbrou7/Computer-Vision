@@ -6,6 +6,7 @@ La vitrine laisse cocher les éléments à afficher sans rien recalculer. Il lui
 - images.webp : les dessins de l'habillage, faits par les mêmes modules que la vidéo finale ;
 - vignette.webp : une petite image pour choisir ce match ;
 - masque.webp : la silhouette du joueur, pour que les cercles passent derrière lui ;
+- joueur_isole.mp4 et journal.csv : les deux résultats du programme, à télécharger ;
 - donnees.json : la place de chaque élément, image par image, avec les bandes et les moments du joueur.
 
 Exemple : python scripts/exporter_vitrine.py configs/rugby.yaml --nom rugby
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -27,8 +29,8 @@ from PIL import Image
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from suivi_joueur import cible, config, contour, journal, rendu, silhouette, video  # noqa: E402
-from suivi_joueur.__main__ import _identites, _nb_images, _pistes, _trou_max, _verifier_contacts  # noqa: E402
+from suivi_joueur import config, contour, journal, plans, rendu, silhouette, video  # noqa: E402
+from suivi_joueur.__main__ import _points, suivre  # noqa: E402
 from suivi_joueur.bandeau import Calque, Presentation, place  # noqa: E402
 from suivi_joueur.cible import Position  # noqa: E402
 from suivi_joueur.config import Affichage  # noqa: E402
@@ -69,43 +71,42 @@ class Planche:
                 x, y, haut = 0, y + haut + 1, 0
             places.append([x, y, l, h])
             x, haut = x + l + 1, max(haut, h)
-        planche = np.zeros((y + haut, LARGEUR_PLANCHE, 4), np.uint8)
+        planche = np.zeros((max(1, y + haut), LARGEUR_PLANCHE, 4), np.uint8)  # au moins une ligne, même sans dessin
         for dessin, (x, y, l, h) in zip(self.dessins, places):
             planche[y:y + h, x:x + l] = dessin
         Image.fromarray(planche).save(chemin, lossless=True, quality=90)
         return places
 
 
-def suivre(reglages: config.Config) -> tuple[np.ndarray, list[Position]]:
-    """Mêmes étapes que « lancer », jusqu'à la position du joueur."""
-    pistes = _pistes(reglages, reglages.cible.points)
-    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
-    pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
-    designees = [cible.designer(pistes, *point) for point in reglages.cible.points]
-    pistes, du_joueur = cible.reprendre(pistes, identites, designees)
-    positions = cible.trajectoire(
-        pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre)
-    journal.ecrire(reglages.sortie / "journal.csv", positions, video.infos(reglages.video).ips)
-    return pistes, positions
-
-
-def exporter(reglages: config.Config, dossier: Path, temoin: bool) -> None:
+def exporter(reglages: config.Config, dossier: Path, resultats: bool = False) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
-    pistes, positions = suivre(reglages)
+    pistes, _, positions = suivre(reglages)
     infos, r, joueur = video.infos(reglages.video), reglages.rendu, reglages.joueur
+    cadence, coupures = video.rythme(reglages.video), plans.coupures(reglages.video)
+    journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
     voisines = boites_voisines(pistes, positions)
-    contours = [s for _, s in silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))]
+    contours = [None] * len(positions)
+    if r.silhouette:
+        contours = [s for _, s in silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))]
 
     def images():
         return zip(video.lire(reglages.video), contours)
 
     brute = reglages.sortie / "isole_brut.mp4"
-    rendu.rendre(images(), positions, infos, brute, r)
+    rendu.rendre(images(), positions, infos, brute, r, coupures=coupures)
     _compresser(brute, dossier / "isole.mp4", f"scale={r.largeur}:{r.hauteur}", 25)
-    _compresser(reglages.video, dossier / "origine.mp4", f"scale=-2:{r.hauteur}", 29)
-    if temoin:  # la vidéo habituelle, avec tous les éléments, pour comparer
-        tout = Affichage(**{cle: True for cle in vars(Affichage())})
-        rendu.rendre(images(), positions, infos, reglages.sortie / "temoin.mp4", r, voisines, joueur, tout)
+    origine = reglages.video
+    if cadence.change:  # les deux vidéos doivent avoir les mêmes images
+        origine = reglages.sortie / "origine_ramenee.mp4"
+        with video.Ecrivain(origine, infos.largeur, infos.hauteur, infos.ips) as ecrivain:
+            for image in video.lire(reglages.video):
+                ecrivain.ecrire(image)
+    _compresser(origine, dossier / "origine.mp4", f"scale=-2:{r.hauteur}", 29)
+    if resultats:  # ce que donne « lancer », en plus léger
+        habillee = reglages.sortie / "habillee.mp4"
+        rendu.rendre(images(), positions, infos, habillee, r, voisines, joueur, reglages.affichage, coupures)
+        _compresser(habillee, dossier / "joueur_isole.mp4", f"scale={r.largeur}:{r.hauteur}", 25)
+        shutil.copyfile(reglages.sortie / "journal.csv", dossier / "journal.csv")
 
     donnees = _habillage(reglages, positions, voisines, infos, contours, dossier)
     (dossier / "donnees.json").write_text(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -117,7 +118,8 @@ def _vignette(dossier: Path, donnees: dict) -> None:
     doute = {rang for debut, fin, _ in donnees["bandes"]["douteuse"] for rang in range(debut, fin)}
     nettes = [rang for rang, pieds in enumerate(donnees["sol"]) if pieds and rang not in doute]
     entieres = [rang for rang in nettes if BORD < donnees["sol"][rang][0] < donnees["largeur"] - BORD]  # pas à moitié sorti
-    choisie = min(entieres or nettes, key=lambda rang: abs(rang - donnees["images"] / 2))
+    connues = [rang for rang, pieds in enumerate(donnees["sol"]) if pieds]
+    choisie = min(entieres or nettes or connues, key=lambda rang: abs(rang - donnees["images"] / 2))
     x, y, taille = donnees["sol"][choisie]
     largeur, hauteur = 800, 400
     gauche = int(np.clip(x - largeur / 2, 0, donnees["largeur"] - largeur))
@@ -141,12 +143,13 @@ def _habillage(reglages: config.Config, positions: list[Position], voisines: lis
     r, joueur = reglages.rendu, reglages.joueur
     dimensions, nb = (r.largeur, r.hauteur), len(positions)
     vide = np.zeros((r.hauteur, r.largeur, 1), np.uint8)
-    cadrage = rendu.cadres(positions, infos, r)
+    coupures = plans.coupures(reglages.video)
+    cadrage = rendu.cadres(positions, infos, r, coupures)
     stats = calculer(positions, voisines, infos.ips)
-    etiquette = Etiquette(joueur.etiquette, r.hauteur)
-    boites = boites_lissees(positions, r.lissage_s * infos.ips / 6)
+    etiquette = Etiquette(joueur.etiquette, r.hauteur) if joueur.etiquette else None  # ni nom ni numéro : rien à écrire
+    boites = boites_lissees(positions, r.lissage_s * infos.ips / 6, coupures)
     entieres = boites_entieres(boites, stats.douteuse | pieds_caches(boites, voisines), infos.ips, GLISSEMENT_S)
-    levees = rendu._levees(etiquette, boites, voisines, cadrage, r, infos.ips)
+    levees = rendu._levees(etiquette, boites, voisines, cadrage, r, infos.ips, coupures) if etiquette else None
     echelles = r.largeur / cadrage[:, 2]
 
     def dans_la_vue(boite, rang):
@@ -160,26 +163,29 @@ def _habillage(reglages: config.Config, positions: list[Position], voisines: lis
         if vues[rang] is None:
             noms.append(None), sol.append(None), zone.append([]), masque.append(None)
             continue
-        noms.append(_place_etiquette(etiquette, planche, vues[rang], levees[rang], stats.douteuse[rang], dimensions))
+        noms.append(etiquette and _place_etiquette(etiquette, planche, vues[rang], levees[rang], stats.douteuse[rang], dimensions))
         sol.append(_pieds(dans_la_vue(entieres[rang], rang)))
         zone.append([_pieds(dans_la_vue(autre, rang)) for autre in stats.proches[rang]])
         masque.append(_masque(contours[rang], cadrage[rang], echelles[rang], dimensions, masques))
 
-    presentation = Presentation(joueur, nb, infos.ips, *dimensions)
+    bandeau = None
+    if etiquette:
+        presentation = Presentation(joueur, nb, infos.ips, *dimensions)
+        bandeau = {"dessin": planche.calque(presentation._calque), "duree": presentation.duree, "mouvement": presentation._mouvement,
+                   "place": place(vide, presentation._calque, joueur.coin, presentation._marge)}
     bilan, frise = Bilan(joueur, stats, vues, *dimensions), Frise(stats, *dimensions)
     return {
         "ips": infos.ips, "images": nb, "largeur": r.largeur, "hauteur": r.hauteur, "reduction": REDUCTION,
-        "elements": [{"cle": cle, "texte": f.metadata["texte"], "aide": f.metadata["aide"], "actif": f.default}
-                     for cle, f in Affichage.__dataclass_fields__.items()],
-        "etiquette": noms, "filet": [etiquette._simple.largeur, max(2, round(r.hauteur / 180))], "sol": sol, "zone": zone, "masque": masque,
+        "elements": [{"cle": cle, "texte": f.metadata["texte"], "aide": f.metadata["aide"], "actif": getattr(reglages.affichage, cle)}
+                     for cle, f in Affichage.__dataclass_fields__.items() if etiquette or cle not in ("bandeau", "etiquette")],
+        "etiquette": noms, "filet": [etiquette._simple.largeur if etiquette else 0, max(2, round(r.hauteur / 180))], "sol": sol, "zone": zone, "masque": masque,
         "frise": {"barre": planche.calque(frise._barre), "repere": planche.calque(frise._repere)},
-        "bandeau": {"dessin": planche.calque(presentation._calque), "duree": presentation.duree, "mouvement": presentation._mouvement,
-                    "place": place(vide, presentation._calque, joueur.coin, presentation._marge)},
+        "bandeau": bandeau,
         "bilan": {"dessin": planche.calque(bilan._calque), "debut": bilan.debut, "mouvement": bilan._mouvement,
                   "place": bilan._position},
         "direct": _panneaux(joueur, stats, vues, dimensions, planche, vide),
         "joueur": {"numero": str(joueur.numero), "equipe": joueur.equipe, "competition": joueur.competition},
-        "bandes": bandes(stats), "moments": moments(stats, reglages.cible.rappels),
+        "bandes": bandes(stats), "moments": moments(stats, [(image, *point) for image, point in _points(reglages)[1:]]),
         "stats": {"visible": stats.visible_s, "total": stats.total_s, "a_verifier": stats.douteuse_s, "passages": len(stats.passages)},
         "dessins": planche.ecrire(dossier / "images.webp"), "masques": masques.ecrire(dossier / "masque.webp"),
     }
@@ -239,9 +245,8 @@ def main() -> None:
     analyseur = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     analyseur.add_argument("configuration", type=Path)
     analyseur.add_argument("--nom", required=True, help="nom du dossier dans vitrine/matchs/")
-    analyseur.add_argument("--temoin", action="store_true", help="écrit aussi la vidéo complète, pour comparer")
     arguments = analyseur.parse_args()
-    exporter(config.charger(arguments.configuration), RACINE / "vitrine/matchs" / arguments.nom, arguments.temoin)
+    exporter(config.charger(arguments.configuration), RACINE / "vitrine/matchs" / arguments.nom, resultats=True)
 
 
 if __name__ == "__main__":

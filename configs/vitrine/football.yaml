@@ -45,3 +45,5 @@ affichage:
   reapparitions: true
   frise: true
   bilan: true
+numeros:
+  actif: false

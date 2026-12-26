@@ -15,3 +15,5 @@ joueur:
   equipe: Équipe jaune
   competition: Match universitaire
   coin: bas_gauche
+numeros:
+  actif: false
