@@ -12,12 +12,6 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
-contour:
-  maillot_change: 0.5    # couper la piste qui passe sur un adversaire, par exemple quand le joueur sort de l'image
-
-numeros:
-  votes_coupe: 2.4       # couper plus tôt une piste où l'on lit deux numéros différents : les contacts sont fréquents
-
 joueur:
   numero: 12
   equipe: Équipe blanche

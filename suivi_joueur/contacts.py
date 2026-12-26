@@ -28,9 +28,6 @@ VOISINS = 3          # voisins les plus proches suivis en plus : le temps de cal
 MAILLOT_CHANGE = 0.6  # ressemblance des maillots sous laquelle une piste a changé de joueur
 MAILLOT_VOISIN = 0.3   # avance du maillot d'un voisin à partir de laquelle la piste est coupée
 GAIN_MAILLOT = 0.15  # gain de ressemblance des maillots qui suffit à confirmer une correction
-PAS_MAILLOT = 3      # une image regardée sur trois pour surveiller le maillot
-VUES_MAILLOT = 8     # vues comparées avant et après un changement de maillot
-CACHE_MAXIMUM = 0.2  # au-delà, le maillot vu peut être celui d'un voisin
 TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
 
 
@@ -179,46 +176,6 @@ def couper(chemin_video: Path, pistes: np.ndarray, seuil_contact: float, cibles:
         coupees[(coupees[:, 6] == piste) & (coupees[:, 0] > max(fideles, default=debut)), 6] = nouvelle
         separees.add((piste, nouvelle))
     return coupees, separees
-
-
-def couper_changements(chemin_video: Path, pistes: np.ndarray, seuil: float) -> tuple[np.ndarray, int]:
-    """Coupe toute piste dont le maillot change durablement, même loin d'un contact vérifié.
-
-    Quand un joueur sort de l'image, sa piste peut glisser sur un adversaire resté au bord. Le maillot
-    est comparé avant et après chaque image ; la piste est coupée là où il change le plus.
-    Renvoie les pistes et le nombre de coupes.
-    """
-    demandes: dict[int, set[int]] = {}
-    for image, piste in pistes[pistes[:, 0] % PAS_MAILLOT == 0][:, [0, 6]].astype(int):
-        demandes.setdefault(int(image), set()).add(int(piste))
-    vues: dict[int, list[tuple[int, np.ndarray]]] = {}
-    for (image, piste), (cache, couleurs) in sorted(maillots.relever(chemin_video, pistes, demandes).items(), key=lambda vue: vue[0]):
-        if cache < CACHE_MAXIMUM:
-            vues.setdefault(piste, []).append((image, couleurs))
-
-    coupees, coupes, a_voir = pistes.copy(), 0, list(vues.items())
-    while a_voir:
-        piste, suite = a_voir.pop()
-        fidelites = {
-            rang: maillots.ressemblance(*(np.mean([c for _, c in cote], axis=0) for cote in (
-                suite[max(0, rang - VUES_MAILLOT):rang], suite[rang:rang + VUES_MAILLOT])))
-            for rang in range(VUES_MAILLOT // 2, len(suite) - VUES_MAILLOT // 2 + 1)}
-        if not fidelites or min(fidelites.values()) >= seuil:
-            continue
-        rang = min(fidelites, key=fidelites.get)
-        nouvelle = int(coupees[:, 6].max()) + 1
-        image = _plus_cachee(coupees, piste, suite[rang - 1][0], suite[rang][0])
-        coupees[(coupees[:, 6] == piste) & (coupees[:, 0] >= image), 6] = nouvelle
-        coupes += 1
-        a_voir += [(piste, suite[:rang]), (nouvelle, suite[rang:])]
-    return coupees, coupes
-
-
-def _plus_cachee(pistes: np.ndarray, piste: int, apres: int, jusqua: int) -> int:
-    """Image de ]apres, jusqua] où un autre joueur chevauche le plus cette piste : c'est là qu'elle a changé de joueur."""
-    lignes = pistes[(pistes[:, 6] == piste) & (pistes[:, 0] > apres) & (pistes[:, 0] <= jusqua)]
-    caches = [iou(l[1:5], pistes[(pistes[:, 0] == l[0]) & (pistes[:, 6] != piste), 1:5]).max(initial=0) for l in lignes]
-    return int(lignes[int(np.argmax(caches)), 0])
 
 
 def _voisins(pistes: np.ndarray, debut: int, fin: int, piste: int) -> set[int]:

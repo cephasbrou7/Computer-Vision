@@ -27,7 +27,6 @@ contour:
   actif: true         # false : ne pas vérifier les contacts entre joueurs avec SAM 2.1
   modele: tiny        # tiny, small ou base
   contact: 0.2        # chevauchement de deux joueurs à partir duquel on vérifie
-  maillot_change: 0   # couper une piste dont le maillot change (ressemblance minimale, 0.5 au rugby) ; 0 = jamais
 
 arbitre:
   actif: true         # false : ne pas chercher le joueur quand il revient dans le champ
@@ -37,7 +36,6 @@ arbitre:
 
 numeros:
   actif: true         # false : ne pas lire les numéros de maillot
-  votes_coupe: 3.2    # total des lectures exigé, de chaque côté, pour couper une piste qui change de numéro ; plus bas = coupe plus tôt
 
 rendu:
   largeur: 1280

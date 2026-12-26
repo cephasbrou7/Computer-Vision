@@ -108,7 +108,7 @@ def test_arbitre_suit_les_numeros():
 
 def test_numero_donne_par_l_utilisateur():
     lues = numeros.ajouter_choix(lectures(1, [0], "1"), 1, 0, "7")
-    assert numeros.voter(lues, config.Numeros().votes_coupe) == "7"
+    assert numeros.voter(lues, numeros.VOTES_COUPE) == "7"
 
 
 def test_lecture_coupee_dans_la_configuration():

@@ -2,6 +2,8 @@
 
 Écrit le 26 décembre 2026, avant d'avoir ouvert les vidéos de mesure. Les règles sont dans [PROTOCOLE.md](PROTOCOLE.md).
 
+**Depuis, la mesure sur quatre matchs jamais vus n'a montré aucun gain : les corrections 3 et 4 ne sont pas adoptées.** Voir [RESULTAT.md](RESULTAT.md). Les réglages cités ici n'existent plus dans le programme ; ils sont dans l'historique Git (commit `64066c4`).
+
 ## Les extraits de réglage
 
 Huit extraits, 61 joueurs suivis après un clic sur la première image. Les annotations sont faites à la main à partir des boîtes du détecteur. L'extrait d'Uruguay-Canada 2018 prévu au protocole a été écarté : les joueurs y sont trop flous pour savoir qui est qui.

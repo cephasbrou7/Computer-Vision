@@ -46,7 +46,6 @@ class Contour:
     actif: bool = True
     modele: str = "tiny"
     contact: float = 0.2  # IoU entre deux joueurs à partir duquel le contour vérifie le suivi
-    maillot_change: float = 0.0  # ressemblance du maillot avant et après, sous laquelle une piste est coupée (0 = jamais)
 
 
 @dataclass
@@ -62,7 +61,6 @@ class Arbitre:
 @dataclass
 class Numeros:
     actif: bool = True
-    votes_coupe: float = 3.2  # total des confiances exigé, de chaque côté, pour couper une piste qui change de numéro
 
 
 @dataclass

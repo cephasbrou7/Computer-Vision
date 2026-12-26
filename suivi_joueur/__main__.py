@@ -87,11 +87,7 @@ def _verifier_contacts(
     corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), coupures=coupures)
     corrigees, separees = contacts.couper(reglages.video, corrigees, reglages.contour.contact, cibles)
     corrigees = suivi.raccorder(corrigees, _raccord_max(reglages), separees, coupures)
-    coupees = len(separees)
-    if reglages.contour.maillot_change:
-        corrigees, changees = contacts.couper_changements(reglages.video, corrigees, reglages.contour.maillot_change)
-        coupees += changees
-    print(f"Contour : {time.perf_counter() - debut:.1f} s, {coupees} pistes coupées par la couleur du maillot")
+    print(f"Contour : {time.perf_counter() - debut:.1f} s, {len(separees)} pistes coupées par la couleur du maillot")
     if np.array_equal(corrigees, pistes):
         return pistes, identites
     return corrigees, _identites(reglages, corrigees)
@@ -117,7 +113,7 @@ def _utiliser_numeros(
     modele = reglages.arbitre.apparence
     empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
     couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes, couleurs, reglages.arbitre.meme_equipe, reglages.numeros.votes_coupe)
+    pistes, lectures, coupes = numeros.separer(pistes, lectures, empreintes, couleurs, reglages.arbitre.meme_equipe)
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
