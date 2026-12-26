@@ -141,6 +141,8 @@ La colonne « Sans numéros » a été mesurée avec les anciens réglages (`eca
 - Le rugby repose sur deux vidéos du même tournoi, déjà regardées. Il manque un match vraiment nouveau.
 - La plupart des erreurs sont des pertes. Le programme montre un autre endroit dans environ 3 % des images, et 4,4 % au football.
 
+Un test final sur douze matchs jamais ouverts complète ce banc : [protocole](../banc/test_final/PROTOCOLE.md) et [résultat](../banc/test_final/RESULTAT.md).
+
 ## Ce que le banc nous a appris, réglage par réglage
 
 - **Croire l'utilisateur quand il clique.** Nous avons cherché pourquoi les joueurs serrés sont perdus, sur 24 extraits de six matchs. Une part importante vient du clic : le joueur désigné est à moitié caché, le détecteur en doute, et le programme partait sur son voisin. Nous avons essayé huit idées et gardé deux corrections : le clic suffit à commencer le suivi, et une apparence trop différente (cosinus sous 0,68) interdit une association. Les matchs de réglage passent de 81,6 % à 84,5 %. Douze séquences de ces mêmes matchs, jamais ouvertes avant, passent de 82,0 % à 83,7 %, et les images ailleurs de 5,6 % à 4,5 %. Sur le banc, mesuré une fois, **le football passe de 81,4 % à 82,8 %** (intervalle à 95 % du gain : de +0,4 à +2,5 points), et les images ailleurs de 6,0 % à 4,4 %. Le gain vient de cinq joueurs sur 213 : pour quatre d'entre eux, le programme montrait quelqu'un d'autre pendant presque tout l'extrait. Aucun joueur ne recule de plus de 0,4 point. L'interdiction d'associer aidait au réglage mais ne change presque rien ici. Le problème des joueurs serrés en cours de jeu n'est donc pas réglé.
