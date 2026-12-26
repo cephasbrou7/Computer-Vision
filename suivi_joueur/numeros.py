@@ -26,7 +26,6 @@ CONFIANCE_COUPE = 0.8
 MAJORITE = 0.7          # part des votes que doit réunir le numéro retenu
 RATTACHEMENT = 0.5      # « 1 » compte pour « 11 » si « 11 » est lu au moins moitié aussi souvent
 VOTES_ARBITRE = 2.4     # total des confiances exigé pour que l'arbitre tienne compte du numéro
-VOTES_COUPE = 3.2       # ... et, de chaque côté, pour couper une piste
 PURETE = 0.8            # part moyenne des lectures d'accord avec leur côté de la coupe
 POIDS_UTILISATEUR = 4   # le numéro donné par l'utilisateur vaut quatre lectures parfaites
 
@@ -106,10 +105,10 @@ def ajouter_choix(lectures: list[Lecture], piste: int, image: int, numero: str) 
 
 def separer(
     pistes: np.ndarray, lectures: list[Lecture], empreintes: dict[int, np.ndarray],
-    couleurs: dict[int, np.ndarray] | None = None, meme_equipe: float = 0.65,
+    couleurs: dict[int, np.ndarray] | None = None, meme_equipe: float = 0.65, votes_coupe: float = 3.2,
 ) -> tuple[np.ndarray, list[Lecture], int]:
     """Coupe les pistes qui passent d'un joueur à un autre. Renvoie aussi le nombre de coupes."""
-    decoupe = _Decoupe(pistes.copy(), list(lectures))
+    decoupe = _Decoupe(pistes.copy(), list(lectures), votes_coupe)
     for piste in sorted({lecture.piste for lecture in lectures}):
         decoupe.changement_de_numero(piste)
     while decoupe.doublon(empreintes, couleurs or {}, meme_equipe):
@@ -118,9 +117,10 @@ def separer(
 
 
 class _Decoupe:
-    def __init__(self, pistes: np.ndarray, lectures: list[Lecture]) -> None:
+    def __init__(self, pistes: np.ndarray, lectures: list[Lecture], votes: float) -> None:
         self.pistes = pistes
         self.lectures = lectures
+        self.votes = votes
         self.coupes = 0
 
     def changement_de_numero(self, piste: int) -> None:
@@ -129,7 +129,7 @@ class _Decoupe:
                        key=lambda lecture: lecture.image)
         meilleure = None
         for rang in range(2, len(sures) - 1):
-            avant, apres = voter(sures[:rang], VOTES_COUPE), voter(sures[rang:], VOTES_COUPE)
+            avant, apres = voter(sures[:rang], self.votes), voter(sures[rang:], self.votes)
             if avant is None or apres is None or compatibles(avant, apres):
                 continue
             purete = (np.mean([l.numero == avant for l in sures[:rang]])
@@ -148,7 +148,7 @@ class _Decoupe:
         lues = defaultdict(list)
         for lecture in self.lectures:
             lues[lecture.piste].append(lecture)
-        numeros = {piste: voter(l, VOTES_COUPE) for piste, l in lues.items()}
+        numeros = {piste: voter(l, self.votes) for piste, l in lues.items()}
         periodes = {}
         for piste in lues:
             images = self.pistes[self.pistes[:, 6] == piste, 0]

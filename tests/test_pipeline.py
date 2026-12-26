@@ -109,6 +109,28 @@ def test_arbitre_ne_reunit_jamais_deux_pistes_simultanees():
     assert identites == {1: 1, 2: 2}
 
 
+def test_arbitre_tolere_deux_boites_confondues_dans_un_contact():
+    # La piste 2 commence avant la fin de la piste 1, au même endroit : le suivi encadre deux fois le même joueur.
+    pistes = np.array(piste(1, range(20)) + piste(2, range(10, 40)), dtype=float)
+    empreintes = {1: np.array([[1.0, 0.0]]), 2: np.array([[1.0, 0.0]])}
+    assert arbitre.regrouper(pistes, empreintes, config.Arbitre()) == {1: 1, 2: 2}
+    assert arbitre.regrouper(pistes, empreintes, config.Arbitre(recouvrement=15)) == {1: 1, 2: 1}
+    ailleurs = np.array(piste(1, range(20)) + piste(2, range(10, 40), x=300.0), dtype=float)
+    assert arbitre.regrouper(ailleurs, empreintes, config.Arbitre(recouvrement=15)) == {1: 1, 2: 2}
+
+
+def test_une_piste_qui_change_de_maillot_est_coupee(monkeypatch):
+    rouge, bleu = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+    pistes = np.array(piste(1, range(60)) + piste(2, range(60), x=300.0), dtype=float)
+    monkeypatch.setattr(contacts.maillots, "relever", lambda chemin, p, demandes: {
+        (image, numero): (0.0, bleu if numero == 1 and image >= 30 else rouge)
+        for image, numeros in demandes.items() for numero in numeros})
+    coupees, coupes = contacts.couper_changements(None, pistes, 0.5)
+    assert coupes == 1
+    assert set(coupees[coupees[:, 6] == 3, 0]) == set(range(28, 60))  # la dernière vue rouge est à l'image 27
+    assert (coupees[pistes[:, 6] == 2, 6] == 2).all()
+
+
 def test_arbitre_s_abstient_si_deux_candidats_se_valent():
     # Les pistes 2 et 3 reviennent ensemble et ressemblent autant à la piste 1.
     pistes = piste(1, range(10)) + piste(2, range(20, 30)) + piste(3, range(20, 30), x=300.0)
