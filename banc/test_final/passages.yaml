@@ -1,0 +1,14 @@
+# Test final : matchs jamais ouverts avant le 25/12/2026, tirés au sort (graine 20261225). Une seule mesure, aucun réglage ensuite.
+- {nom: foot_iF9b, sport: football, source: "SportsMOT test, v_iF9bKPWdZlc_c001"}
+- {nom: foot_1UDU, sport: football, source: "SportsMOT test, v_1UDUODIBSsc_c056"}
+- {nom: foot_foGD, sport: football, source: "SportsMOT test, v_foGDoBblREI_c008"}
+- {nom: basket_2BhB, sport: basketball, source: "SportsMOT test, v_2BhBRkkAqbQ_c002"}
+- {nom: basket_A4OJ, sport: basketball, source: "SportsMOT test, v_A4OJhlI6hgc_c601"}
+- {nom: basket_9kab, sport: basketball, source: "SportsMOT test, v_-9kabh1K8UA_c009"}
+- {nom: hand_3f07, sport: handball, source: "scampion/handball_video_sequences, v3f07d9aa…"}
+- {nom: hand_34c3, sport: handball, source: "scampion/handball_video_sequences, v34c3792b…"}
+- {nom: hand_3943, sport: handball, source: "scampion/handball_video_sequences, v39433705…"}
+# Rugby : la vidéo tirée en premier (Sudamericano masculin 2023) montre la fête après le match, pas du jeu ; elle est écartée.
+- {nom: rug_uru, sport: rugby, source: "Wikimedia Commons, 2015 Rugby World Cup - Repechage qualifier - Uruguay vs Russia - Try"}
+- {nom: rug_sudf, sport: rugby, source: "Wikimedia Commons, 2023 South American Women's Rugby Sevens - Video 1"}
+- {nom: rug_lyon, sport: rugby, source: "Wikimedia Commons, 2017-18 Top 14 Lyon vs Toulouse - rugby à 15 - video 1"}

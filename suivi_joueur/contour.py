@@ -24,6 +24,7 @@ MODELES = {  # nom : (configuration, poids)
     "small": ("configs/sam2.1/sam2.1_hiera_s.yaml", "sam2.1_hiera_small.pt"),
     "base": ("configs/sam2.1/sam2.1_hiera_b+.yaml", "sam2.1_hiera_base_plus.pt"),
 }
+TRANCHE = 25       # images entre deux recentrages, quand on suit un joueur depuis un point
 RESOLUTION = 512  # côté de l'image vue par SAM ; la zone recadrée est plus petite
 
 
@@ -66,6 +67,42 @@ class Contoureur:
                 {joueur: (scores[0] > 0).cpu().numpy() for joueur, scores in zip(joueurs, masques)}
                 for _, joueurs, masques in self._modele.propagate_in_video(etat)
             ]
+
+
+    def suivre_point(
+        self, images: list[np.ndarray], point: tuple[float, float], rayon: int,
+    ) -> list[tuple[np.ndarray, np.ndarray]]:
+        """Suit le joueur qui se trouve sous un point de la première image, sans connaître sa boîte.
+
+        Renvoie, par image, un masque de la zone recadrée et le coin (x, y) de cette zone. La zone est recentrée sur
+        le joueur toutes les TRANCHE images. La liste s'arrête si le joueur disparaît.
+        """
+        sorties: list[tuple[np.ndarray, np.ndarray]] = []
+        centre, depart = np.array(point, float), None
+        silence = contextlib.redirect_stderr(io.StringIO())
+        with self._torch.inference_mode(), precision_native(), silence:
+            for debut in range(0, len(images), TRANCHE):
+                coin = np.round(centre).astype(int) - rayon
+                # Une image de plus : son masque sert de départ à la tranche suivante.
+                with tempfile.TemporaryDirectory() as dossier:
+                    for rang, image in enumerate(images[debut:debut + TRANCHE + 1]):
+                        cv2.imwrite(f"{dossier}/{rang:05d}.jpg", _decouper(image, coin, rayon))
+                    etat = self._modele.init_state(dossier, offload_video_to_cpu=True)
+                if depart is None:
+                    self._modele.add_new_points_or_box(
+                        etat, 0, 0, points=np.array([centre - coin], np.float32), labels=np.array([1], np.int32))
+                else:
+                    masque, ancien = depart
+                    decale = _decouper(masque.astype(np.uint8), coin - ancien, rayon)
+                    self._modele.add_new_mask(etat, 0, 0, mask=self._torch.from_numpy(decale > 0))
+                masques = [(scores[0, 0] > 0).cpu().numpy() for _, _, scores in self._modele.propagate_in_video(etat)]
+                sorties += [(masque, coin) for masque in masques[:TRANCHE]]
+                if len(masques) <= TRANCHE or not masques[-1].any():
+                    break
+                depart = masques[-1], coin
+                lignes, colonnes = np.nonzero(masques[-1])
+                centre = np.array([colonnes.mean(), lignes.mean()]) + coin
+        return sorties
 
 
 def coins_zone(centres: np.ndarray, rayon: int) -> np.ndarray:

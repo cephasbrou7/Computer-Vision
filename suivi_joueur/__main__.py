@@ -13,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, camera, cible, config, contacts, contour, detection, evaluation, journal, maillots, numeros
+from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, numeros
 from . import plans, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
@@ -39,6 +39,18 @@ def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]
             pistes = suivre(confirmees)
     print(f"Suivi : {time.perf_counter() - debut:.1f} s, {len(np.unique(pistes[:, 6]))} pistes")
     return pistes
+
+
+def _preciser(reglages: config.Config, pistes: np.ndarray, points: list[clic.Clic]) -> list[clic.Clic]:
+    """Vérifie avec le contour que chaque clic désigne le bon joueur, et corrige ceux qui tombent sur un voisin."""
+    if not reglages.suivi.clic_contour:
+        return points
+    contoureur = contour.Contoureur(reglages.contour.modele)
+    precis = [clic.preciser(reglages.video, pistes, point, contoureur) for point in points]
+    for ancien, nouveau in zip(points, precis):
+        if ancien != nouveau:
+            print(f"Clic de l'image {ancien[0]} : le contour désigne le joueur voisin, repris à l'image {nouveau[0]}")
+    return precis
 
 
 def _identites(reglages: config.Config, pistes: np.ndarray) -> dict[int, int]:
@@ -152,6 +164,7 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
     """Suit le joueur choisi. Renvoie toutes les pistes, celles du joueur, puis sa position à chaque image."""
     points = _points(reglages)
     pistes = _pistes(reglages, points)
+    points = _preciser(reglages, pistes, points)
     designees = [cible.designer(pistes, *point) for point in points]
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     pistes, identites = _utiliser_numeros(reglages, pistes, identites, points)
@@ -200,7 +213,7 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
     """Mesure le suivi de chaque joueur annoté. Renvoie aussi le nombre d'images de la vidéo."""
     duree = _nb_images(reglages)
 
-    def mesurer(pistes: np.ndarray, clics: dict[int, tuple[float, float]]) -> list[evaluation.Resultat]:
+    def mesurer(pistes: np.ndarray, clics: dict[int, clic.Clic]) -> list[evaluation.Resultat]:
         designees = evaluation.pistes_designees(pistes, clics)
         pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
         pistes, identites = _utiliser_numeros(reglages, pistes, identites)
@@ -210,14 +223,18 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
 
     pistes, clics = _pistes(reglages), evaluation.clics(attendus)
     mesures = mesurer(pistes, clics)
-    if not reglages.suivi.clic_confirme:
+    if not (reglages.suivi.clic_confirme or reglages.suivi.clic_contour):
         return mesures, duree
     # Un clic peut changer le suivi de tous les joueurs : le refaire pour ce joueur seul, comme dans « lancer ».
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
     for rang, mesure in enumerate(mesures):
         point = clics[mesure.joueur]
-        if cible.a_confirmer(detections, pistes, 0, point, reglages.suivi.confiance_nouvelle) is not None:
-            mesures[rang] = mesurer(_pistes(reglages, [(0, point)]), {mesure.joueur: point})[0]
+        a_refaire = reglages.suivi.clic_confirme and cible.a_confirmer(
+            detections, pistes, *point, reglages.suivi.confiance_nouvelle) is not None
+        propres = _pistes(reglages, [point]) if a_refaire else pistes
+        precis = _preciser(reglages, propres, [point])[0]
+        if a_refaire or precis != point:
+            mesures[rang] = mesurer(propres, {mesure.joueur: precis})[0]
     return mesures, duree
 
 

@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Version du 25 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
+> Version du 26 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
 
 ## 1. Le problème
 
@@ -63,12 +63,31 @@ Trois limites sont à connaître :
 | Sport | Passages | Joueurs | Juste | Ailleurs |
 | --- | --- | --- | --- | --- |
 | Football | 13 | 213 | 82,8 % | 4,4 % |
-| Handball | 5 | 53 | 78,5 % | 3,7 % |
+| Handball | 5 | 53 | 79,6 % | 3,0 % |
 | Basketball | 3 | 22 | 81,5 % | 2,8 % |
 | Rugby | 2 | 12 | 83,7 % | 1,3 % |
-| **Moyenne des sports** | **23** | **300** | **81,6 %** | **3,1 %** |
+| **Moyenne des sports** | **23** | **300** | **81,9 %** | **2,9 %** |
 
-La moyenne cache un résultat très partagé. Sur 300 joueurs, 172 sont suivis correctement dans au moins 95 % des images, et 47 dans moins de la moitié. Quand le programme échoue, il perd le plus souvent le joueur ; il montre un autre endroit dans environ 3 % des images.
+La moyenne cache un résultat très partagé. Sur 300 joueurs, 171 sont suivis correctement dans au moins 95 % des images, et 46 dans moins de la moitié. Quand le programme échoue, il perd le plus souvent le joueur ; il montre un autre endroit dans environ 3 % des images.
+
+### Le test final : douze matchs jamais ouverts
+
+Le banc a servi plusieurs fois à accepter ou à refuser un changement. Son score peut donc être trop favorable. Pour le vérifier, nous avons figé le programme, écrit [les règles](../banc/test_final/PROTOCOLE.md), puis mesuré une seule fois douze matchs nouveaux, trois par sport, soit 95 joueurs. Rien n'a été réglé ensuite.
+
+| Sport | Banc | Test final | Mêmes réglages pour tous | Suivi seul |
+| --- | --- | --- | --- | --- |
+| Football | 82,8 % | 86,5 % | 84,3 % | 71,5 % |
+| Handball | 79,6 % | 86,5 % | 81,2 % | 68,9 % |
+| Basketball | 81,5 % | 74,4 % | 74,4 % | 37,4 % |
+| Rugby | 83,7 % | 47,2 % | 47,2 % | 43,2 % |
+| **Moyenne** | **81,9 %** | **73,6 %** | **71,7 %** | **55,2 %** |
+
+- **Le programme tient sur des matchs nouveaux au football, au handball et au basketball** : 82 % en moyenne sur ces trois sports, contre 81 % sur le banc.
+- **Il ne tient pas au rugby.** Les deux vidéos du banc venaient du même tournoi et donnaient une image trop favorable. Sur une vidéo, les joueuses sortent du champ dès les premières images et ne sont pas reconnues à leur retour (3 %).
+- **Nos réglages par sport comptent peu** : 1,9 point, dû surtout à trois joueurs. Avec le même réglage partout, le programme resterait proche de son score. C'est plutôt rassurant : il ne dépend pas d'ajustements fins.
+- **L'architecture compte beaucoup** : 18 points de plus que le suivi seul.
+
+Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les images ailleurs sont à 4,9 %. Le détail est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
 
 ### Ce qui a fait progresser le score
 
@@ -79,6 +98,7 @@ La moyenne cache un résultat très partagé. Sur 300 joueurs, 172 sont suivis c
 | Accepter des détections moins sûres au football | Football de 73,7 à 80,1 % sur 3 passages |
 | Comparer l'apparence dès le suivi, au football | Football de 76,8 à 81,4 % sur 13 passages |
 | Croire l'utilisateur quand il clique sur un joueur à moitié caché | Football de 81,4 à 82,8 % sur 13 passages |
+| Vérifier avec le contour quel joueur est sous le clic | Handball de 78,5 à 79,6 % sur 5 passages (deux joueurs gagnés, un perdu) |
 
 Plusieurs idées ont été refusées parce que le banc ou les extraits de réglage baissaient. Comparer l'apparence dès le suivi aide le football, mais fait baisser le handball et montre plus souvent un mauvais joueur au basketball et au rugby. L'[annexe](essais.md) raconte chaque essai.
 
@@ -114,7 +134,7 @@ Commande : `python scripts/mesurer_isolation.py --nombre 400`.
 
 **Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Le numéro aide nettement, car il est grand et visible devant comme derrière : deux joueurs perdus à leur sortie sont retrouvés et suivis jusqu'à la fin.
 
-**Rugby.** Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
+**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 %). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
 
 ![Le n° 12 du rugby avant, pendant et après le contact où il est perdu](figures/perte_rugby.jpg)
 
@@ -142,6 +162,8 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
 
 ## 8. Limites et suite
+
+Au rugby, le programme n'est pas fiable sans aide : il faut souvent redonner le joueur par un second clic.
 
 La faiblesse principale reste l'identité. La lecture des numéros l'améliore, mais elle ne peut rien quand le joueur est de face au football, trop loin ou de profil. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 

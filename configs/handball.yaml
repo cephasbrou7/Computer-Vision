@@ -9,6 +9,7 @@ cible:
 
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
+  clic_contour: true     # vérifier avec le contour que le clic ne désigne pas un voisin
 
 arbitre:
   trajet: 0.05           # tenir compte de l'endroit où le joueur revient, mouvement de la caméra retiré

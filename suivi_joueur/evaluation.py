@@ -9,6 +9,7 @@ import numpy as np
 
 from .arbitre import memes_pistes
 from .cible import Position, designer, trajectoire
+from .clic import Clic
 from .geometrie import iou
 
 IOU_MINIMUM = 0.5
@@ -104,18 +105,18 @@ def _premiere_sortie(annotations: np.ndarray, joueur: int) -> tuple[int, int]:
     return int(images[nombre - 1]), nombre
 
 
-def clics(annotations: np.ndarray) -> dict[int, tuple[float, float]]:
+def clics(annotations: np.ndarray) -> dict[int, Clic]:
     """Clic simulé au centre de chaque joueur visible sur la première image."""
     connues = _connues(annotations)
-    return {int(ligne[5]): _centre(ligne) for ligne in connues[connues[:, 0] == 0]}
+    return {int(ligne[5]): (0, _centre(ligne)) for ligne in connues[connues[:, 0] == 0]}
 
 
-def pistes_designees(pistes: np.ndarray, clics: dict[int, tuple[float, float]]) -> list[int]:
-    """Pistes obtenues par ces clics sur la première image."""
+def pistes_designees(pistes: np.ndarray, clics: dict[int, Clic]) -> list[int]:
+    """Pistes obtenues par ces clics."""
     trouvees = []
     for point in clics.values():
         try:
-            trouvees.append(designer(pistes, 0, point))
+            trouvees.append(designer(pistes, *point))
         except ValueError:  # joueur non détecté : evaluer_tous le signale
             continue
     return trouvees
@@ -127,13 +128,13 @@ def _centre(ligne: np.ndarray) -> tuple[float, float]:
 
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
                  nb_images: int, trou_max: int, cadre: tuple[int, int],
-                 points: dict[int, tuple[float, float]] | None = None,
+                 points: dict[int, Clic] | None = None,
                  coupures: tuple[int, ...] = ()) -> list[Resultat]:
     """Mesure le suivi obtenu par chaque clic. Par défaut, un clic sur chaque joueur visible sur la première image."""
     resultats, connues = [], _connues(annotations)
     for joueur, point in (clics(annotations) if points is None else points).items():
         try:
-            du_joueur = memes_pistes(identites, designer(pistes, 0, point))
+            du_joueur = memes_pistes(identites, designer(pistes, *point))
             positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre, coupures)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:

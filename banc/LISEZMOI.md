@@ -48,8 +48,8 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 | `hand_400ab028` | handball | 9 | 78,3 % (0,0 %) | 89,0 % (0,0 %) |
 | `hand_5b140508` | handball | 6 | 98,9 % (3,1 %) | 98,9 % (0,0 %) |
 | `hand_v337355822` | handball | 9 | 66,4 % (1,2 %) | 75,6 % (1,2 %) |
-| `hand_tt_660-690` * | handball | 15 | 72,2 % (0,5 %) | 72,2 % (0,5 %) |
-| `hand_tt_570-600` * | handball | 14 | 56,9 % (16,8 %) | 56,9 % (16,8 %) |
+| `hand_tt_660-690` * | handball | 15 | 72,2 % (0,5 %) | 65,5 % (7,2 %) |
+| `hand_tt_570-600` * | handball | 14 | 56,9 % (16,8 %) | 68,9 % (6,7 %) |
 | `v_bQNDRprvpus_c008` | basketball | 9 | 77,6 % (0,8 %) | 88,2 % (0,8 %) |
 | `v_BdD9xu0E2H4_c013` | basketball | 10 | 54,7 % (9,7 %) | 75,6 % (7,7 %) |
 | `v_aVfJwdQxCsU_c001` | basketball | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
@@ -57,11 +57,11 @@ Format : `image,joueur,x,y,largeur,hauteur,1,1,1`, en pixels sur 1280 × 720. Un
 | `rugby_f2` * | rugby | 5 | 98,3 % (0,0 %) | 98,3 % (0,0 %) |
 | **Football, 3 premiers passages** | | 56 | 71,6 % (2,6 %) | 86,7 % (3,0 %) |
 | **Football, 13 passages** | | 213 | non mesuré | 82,8 % (4,4 %) |
-| **Handball** | | 53 | 74,5 % (4,3 %) | 78,5 % (3,7 %) |
+| **Handball** | | 53 | 74,5 % (4,3 %) | 79,6 % (3,0 %) |
 | **Basketball** | | 22 | 70,9 % (3,5 %) | 81,5 % (2,8 %) |
 | **Rugby** | | 12 | 80,2 % (1,3 %) | 83,7 % (1,3 %) |
-| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,6 % (2,7 %) |
-| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,6 % (3,1 %)** |
+| **Moyenne des sports, 13 premiers passages** | | 143 | 74,3 % (2,9 %) | 82,9 % (2,5 %) |
+| **Moyenne des sports, 23 passages** | | 300 | non mesuré | **81,9 % (2,9 %)** |
 
 \* Match ou vidéo déjà essayé auparavant, sans servir aux réglages.
 
