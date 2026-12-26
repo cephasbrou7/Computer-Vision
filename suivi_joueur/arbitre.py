@@ -16,7 +16,6 @@ le même numéro dans la même équipe réunit deux pistes, deux numéros diffé
 
 from __future__ import annotations
 
-import itertools
 from collections import defaultdict
 from dataclasses import dataclass
 
@@ -24,10 +23,8 @@ import numpy as np
 
 from . import maillots, numeros, plans
 from .config import Arbitre
-from .geometrie import part_commune
 
 CHEVAUCHEMENT_TOLERE = 3  # images ; deux pistes d'un joueur peuvent se croiser brièvement
-CONFONDUES = 0.6          # part commune de deux boîtes qui peuvent encadrer le même joueur
 
 
 @dataclass
@@ -68,9 +65,7 @@ def regrouper(
             groupes.append(_Groupe([piste], [(int(images.min()), int(images.max()))], empreintes[piste], lues[piste],
                                    [couleurs[piste]] if couleurs and piste in couleurs else []))
 
-    distinctes = _distinctes(pistes, groupes, reglages.recouvrement)
-
-    while (paire := _meilleure_paire(groupes, reglages, trajets, coupures, distinctes)) is not None:
+    while (paire := _meilleure_paire(groupes, reglages, trajets, coupures)) is not None:
         i, j = paire
         a, b = groupes[i], groupes.pop(j)  # i < j, donc l'indice i reste valable
         a.pistes += b.pistes
@@ -93,13 +88,12 @@ def memes_pistes(identites: dict[int, int], piste: int) -> list[int]:
 
 def _meilleure_paire(
     groupes: list[_Groupe], reglages: Arbitre, trajets: dict[tuple[int, int], float] | None, coupures: tuple[int, ...],
-    distinctes: set[tuple[int, int]],
 ) -> tuple[int, int] | None:
     if len(groupes) < 2:
         return None
     centres = np.stack([g.centre for g in groupes])
     ressemblance = centres @ centres.T
-    simultanes = np.array([[_simultanes(a, b, distinctes) for b in groupes] for a in groupes])
+    simultanes = np.array([[_simultanes(a, b) for b in groupes] for a in groupes])
     np.fill_diagonal(simultanes, False)
     possible = ressemblance.copy()
     if trajets and reglages.trajet:
@@ -147,32 +141,12 @@ def _tenir_compte_des_numeros(
     return interdites
 
 
-def _distinctes(pistes: np.ndarray, groupes: list[_Groupe], recouvrement: int) -> set[tuple[int, int]]:
-    """Paires de pistes visibles en même temps, donc forcément deux joueurs.
-
-    Dans un contact, le suivi pose parfois deux boîtes sur le même joueur : la nouvelle piste commence avant la
-    fin de l'ancienne. `recouvrement` tolère ces quelques images, si les deux boîtes restent confondues.
-    """
-    paires = set()
-    for a, b in itertools.combinations(groupes, 2):  # à ce stade, une piste par groupe
-        (debut_a, fin_a), (debut_b, fin_b) = a.periodes[0], b.periodes[0]
-        duree = min(fin_a, fin_b) - max(debut_a, debut_b) + 1
-        if duree <= CHEVAUCHEMENT_TOLERE:
-            continue
-        i, j = a.pistes[0], b.pistes[0]
-        if duree > recouvrement or not _confondues(pistes[pistes[:, 6] == i], pistes[pistes[:, 6] == j]):
-            paires |= {(i, j), (j, i)}
-    return paires
-
-
-def _confondues(a: np.ndarray, b: np.ndarray) -> bool:
-    _, dans_a, dans_b = np.intersect1d(a[:, 0], b[:, 0], return_indices=True)
-    separees = sum(part_commune(a[i, 1:5], b[j:j + 1, 1:5])[0] < CONFONDUES for i, j in zip(dans_a, dans_b))
-    return separees <= CHEVAUCHEMENT_TOLERE
-
-
-def _simultanes(a: _Groupe, b: _Groupe, distinctes: set[tuple[int, int]]) -> bool:
-    return any((i, j) in distinctes for i in a.pistes for j in b.pistes)
+def _simultanes(a: _Groupe, b: _Groupe) -> bool:
+    return any(
+        min(fin_a, fin_b) - max(debut_a, debut_b) + 1 > CHEVAUCHEMENT_TOLERE
+        for debut_a, fin_a in a.periodes
+        for debut_b, fin_b in b.periodes
+    )
 
 
 def _trajet(a: _Groupe, b: _Groupe, trajets: dict[tuple[int, int], float]) -> float:

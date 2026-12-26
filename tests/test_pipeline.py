@@ -109,16 +109,6 @@ def test_arbitre_ne_reunit_jamais_deux_pistes_simultanees():
     assert identites == {1: 1, 2: 2}
 
 
-def test_arbitre_tolere_deux_boites_confondues_dans_un_contact():
-    # La piste 2 commence avant la fin de la piste 1, au même endroit : le suivi encadre deux fois le même joueur.
-    pistes = np.array(piste(1, range(20)) + piste(2, range(10, 40)), dtype=float)
-    empreintes = {1: np.array([[1.0, 0.0]]), 2: np.array([[1.0, 0.0]])}
-    assert arbitre.regrouper(pistes, empreintes, config.Arbitre()) == {1: 1, 2: 2}
-    assert arbitre.regrouper(pistes, empreintes, config.Arbitre(recouvrement=15)) == {1: 1, 2: 1}
-    ailleurs = np.array(piste(1, range(20)) + piste(2, range(10, 40), x=300.0), dtype=float)
-    assert arbitre.regrouper(ailleurs, empreintes, config.Arbitre(recouvrement=15)) == {1: 1, 2: 2}
-
-
 def test_une_piste_qui_change_de_maillot_est_coupee(monkeypatch):
     rouge, bleu = np.array([1.0, 0.0]), np.array([0.0, 1.0])
     pistes = np.array(piste(1, range(60)) + piste(2, range(60), x=300.0), dtype=float)
