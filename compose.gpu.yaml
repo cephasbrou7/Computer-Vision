@@ -1,6 +1,6 @@
 # Avec une carte NVIDIA : docker compose -f compose.yaml -f compose.gpu.yaml up --build
 services:
-  suivi:
+  suivi: &gpu
     build:
       args:
         TORCH_INDEX: https://pypi.org/simple  # PyTorch avec CUDA
@@ -11,3 +11,4 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
+  rendu: *gpu
