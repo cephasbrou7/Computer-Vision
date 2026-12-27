@@ -24,7 +24,7 @@ def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]
     """Pistes de tous les joueurs. `points` : les clics, pour suivre aussi un joueur que le détecteur voit mal."""
     debut = time.perf_counter()
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
-    print(f"Détection : {time.perf_counter() - debut:.1f} s")
+    print(f"Détection : {time.perf_counter() - debut:.1f} s. Suivi en cours…")
     debut = time.perf_counter()
 
     def suivre(confirmees: list[int] = ()) -> np.ndarray:
@@ -186,6 +186,7 @@ def lancer(reglages: config.Config) -> None:
         print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
     pistes, du_joueur, positions = suivre(reglages)
     journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
+    print("Rendu en cours…")
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))

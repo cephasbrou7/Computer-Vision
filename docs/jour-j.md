@@ -28,7 +28,7 @@ Les vidéos arrivent 48 heures avant la date limite (18 janvier 2027, minuit). O
 
 ## 3. Lancer le calcul
 
-Compter environ une heure sans carte graphique pour quatre extraits de 20 secondes, aperçus compris. Au football, l'aperçu reste plusieurs minutes sans rien écrire après « Détection » : c'est normal.
+Compter environ une heure sans carte graphique pour quatre extraits de 20 secondes, aperçus compris. Le programme peut rester plusieurs minutes sans rien écrire après « Suivi en cours… » ou « Rendu en cours… » : c'est normal.
 
 - [ ] Lancer, puis laisser l'ordinateur tranquille :
 
@@ -49,7 +49,7 @@ Compter environ une heure sans carte graphique pour quatre extraits de 20 second
   ```bash
   docker compose run --rm rendu lancer configs/rendu/rugby.yaml
   ```
-- [ ] Vérifier surtout les retours et les contacts. Pendant la répétition, le programme est passé au handball sur un adversaire qui portait le même numéro, sans afficher de doute. Un second clic a tout réglé.
+- [ ] Vérifier surtout les retours et les contacts. Pendant la répétition, le programme est passé au handball sur un adversaire qui portait le même numéro : « à vérifier » ne s'est affiché que quelques instants. Un second clic a tout réglé.
 - [ ] Après trois essais sans succès, prendre un autre joueur.
 
 ## 5. Préparer le dossier à rendre
