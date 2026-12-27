@@ -28,7 +28,7 @@ Les vidéos arrivent 48 heures avant la date limite (18 janvier 2027, minuit). O
 
 ## 3. Lancer le calcul
 
-Compter environ une heure sans carte graphique pour quatre extraits de 20 secondes, aperçus compris. Le programme peut rester plusieurs minutes sans rien écrire après « Suivi en cours… » ou « Rendu en cours… » : c'est normal.
+Compter environ une heure sans carte graphique pour quatre extraits de 20 secondes, aperçus compris, puis une demi-heure pour l'étape 5. Ne pas lancer deux calculs à la fois. Le programme peut rester plusieurs minutes sans rien écrire après « Suivi en cours… » ou « Rendu en cours… » : c'est normal.
 
 - [ ] Lancer, puis laisser l'ordinateur tranquille :
 
@@ -80,6 +80,7 @@ Le dépôt GitHub est public. Les vidéos rendues montrent les vidéos du profes
   git commit -m "Rendu : quatre vidéos officielles"
   git archive --format=zip -o ../rendu.zip HEAD
   ```
+- [ ] Regarder la taille de l'archive : 146 Mo pendant la répétition, trop pour un mail. Si le site de dépôt la refuse, la mettre sur un espace de partage privé (Google Drive, par exemple) et déposer le lien.
 - [ ] Décompresser `rendu.zip` dans un dossier vide et vérifier qu'il contient :
   - [ ] les 4 vidéos `livrables/<sport>/joueur_isole.mp4`, qui se lisent ;
   - [ ] les 4 journaux `livrables/<sport>/journal.csv` ;
