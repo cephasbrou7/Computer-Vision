@@ -164,6 +164,16 @@ def test_configuration_refuse_une_cle_inconnue(tmp_path):
         config.charger(fichier)
 
 
+@pytest.mark.parametrize("sport", ["football", "basketball", "handball", "rugby"])
+def test_les_videos_officielles_gardent_les_reglages_figes(sport):
+    racine = Path(__file__).resolve().parent.parent
+    exemple, officielle = (config.charger(racine / dossier / f"{sport}.yaml") for dossier in ("configs", "configs/rendu"))
+    for section in ("detection", "suivi", "contour", "arbitre", "numeros", "rendu", "affichage"):
+        assert getattr(officielle, section) == getattr(exemple, section), section
+    assert officielle.sortie.name == sport  # livrables/ et la page prennent ce nom
+    assert (racine / exemple.video).is_file()  # « docker compose up » doit marcher sur une copie neuve
+
+
 def test_rendu_complet_sur_video_fabriquee(tmp_path, pistes):
     source, sortie = tmp_path / "source.mp4", tmp_path / "isole.mp4"
     with video.Ecrivain(source, 640, 360, 25) as ecrivain:

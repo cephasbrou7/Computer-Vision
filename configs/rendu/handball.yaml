@@ -1,0 +1,23 @@
+# Vidéo officielle de handball. Étapes à suivre : docs/jour-j.md. Tous les réglages sont expliqués dans configs/football.yaml.
+video: "donnees/handball.mp4"   # nom exact du fichier, entre guillemets
+sortie: sorties/rendu/handball
+
+cible:
+  image: 0        # image où l'on clique, dans la vidéo d'origine
+  point: [0, 0]   # à recopier depuis l'aperçu
+  rappels: []     # seconds clics si le joueur est perdu : [[image, x, y], ...]
+
+# Réglages figés, les mêmes que dans configs/handball.yaml.
+suivi:
+  confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
+  clic_contour: true     # vérifier avec le contour que le clic ne désigne pas un voisin
+
+arbitre:
+  trajet: 0.05           # tenir compte de l'endroit où le joueur revient, mouvement de la caméra retiré
+
+joueur:           # une information inconnue reste vide : ""
+  nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette
+  numero: ""      # seulement s'il est certain, car il aide aussi à reconnaître le joueur
+  equipe: ""
+  competition: ""
+  coin: bas_gauche

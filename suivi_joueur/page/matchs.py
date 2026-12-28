@@ -274,8 +274,8 @@ class Match:
             chemin = Path(dossier) / "moment.mp4"
             sortie = subprocess.run(
                 ["ffmpeg", "-v", "error", "-i", str(self.dossier / "joueur_isole.mp4"),
-                 "-vf", f"trim=start_frame={debut}:end_frame={fin},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", "-crf", "20",
-                 "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(chemin)], capture_output=True)
+                 "-vf", f"trim=start_frame={debut}:end_frame={fin},setpts=PTS-STARTPTS", "-r", f"{ips}", "-an", "-c:v", "libx264",
+                 "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(chemin)], capture_output=True)
             if sortie.returncode:
                 raise ValueError("L'extrait n'a pas pu être préparé.")
             return chemin.read_bytes()

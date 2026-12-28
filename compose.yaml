@@ -8,6 +8,12 @@ services:
       - ./livrables:/app/livrables
       - ./configs:/app/configs:ro
 
+  # Vidéos officielles, à déposer dans donnees/ sous leur nom d'origine : docker compose up --build rendu
+  rendu:
+    extends: suivi
+    profiles: [rendu]
+    command: ["lancer", "configs/rendu/football.yaml", "configs/rendu/basketball.yaml", "configs/rendu/handball.yaml", "configs/rendu/rugby.yaml"]
+
   # Page web, seulement sur demande : docker compose up --build page
   page:
     build: .

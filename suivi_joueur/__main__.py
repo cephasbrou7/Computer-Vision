@@ -24,7 +24,7 @@ def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]
     """Pistes de tous les joueurs. `points` : les clics, pour suivre aussi un joueur que le détecteur voit mal."""
     debut = time.perf_counter()
     detections = detection.detecter(reglages.video, reglages.detection, reglages.sortie / "detections.npz")
-    print(f"Détection : {time.perf_counter() - debut:.1f} s")
+    print(f"Détection : {time.perf_counter() - debut:.1f} s. Suivi en cours…")
     debut = time.perf_counter()
 
     def suivre(confirmees: list[int] = ()) -> np.ndarray:
@@ -142,19 +142,22 @@ def _nb_images(reglages: config.Config) -> int:
     return sum(1 for _ in video.lire(reglages.video))
 
 
-def apercu(reglages: config.Config) -> None:
-    """Dessine les joueurs suivis sur une image, pour choisir la cible."""
+def apercu(reglages: config.Config, seconde: float | None = None) -> None:
+    """Dessine les joueurs suivis sur une image, pour choisir la cible ou un rappel. Sans `seconde` : l'image de `cible`."""
     pistes = _pistes(reglages)
     cadence = video.rythme(reglages.video)
-    numero = cadence.lue(reglages.cible.image)
+    ips = video.infos(reglages.video).ips
+    numero = cadence.lue(reglages.cible.image) if seconde is None else round(seconde * ips)
     image = next((im for i, im in enumerate(video.lire(reglages.video)) if i == numero), None)
     if image is None:
-        raise ValueError(f"La vidéo n'a pas d'image {reglages.cible.image}")
-    print("piste  point à recopier dans la configuration")
+        raise ValueError(f"La vidéo n'a pas d'image {reglages.cible.image}" if seconde is None else f"La vidéo s'arrête avant {seconde:g} s")
+    print(f"Image {cadence.source(numero)} de la vidéo ({numero / ips:.1f} s)")
+    print("piste  suivie sans coupure  point à recopier dans la configuration")
     for _, x1, y1, x2, y2, _, piste in pistes[pistes[:, 0] == numero]:
+        duree = np.sum(pistes[:, 6] == piste) / ips  # un joueur suivi longtemps est un choix plus sûr
         cv2.rectangle(image, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 255), 1)
         cv2.putText(image, str(int(piste)), (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
-        print(f"{int(piste):5d}  [{(x1 + x2) / 2:.0f}, {(y1 + y2) / 2:.0f}]")
+        print(f"{int(piste):5d}  {duree:18.1f} s  [{(x1 + x2) / 2:.0f}, {(y1 + y2) / 2:.0f}]")
     chemin = reglages.sortie / "apercu.jpg"
     cv2.imwrite(str(chemin), image)
     print(f"Aperçu : {chemin}")
@@ -183,6 +186,7 @@ def lancer(reglages: config.Config) -> None:
         print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
     pistes, du_joueur, positions = suivre(reglages)
     journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
+    print("Rendu en cours…")
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
@@ -255,11 +259,12 @@ def main() -> None:
     analyseur = argparse.ArgumentParser(prog="suivi_joueur", description=__doc__)
     analyseur.add_argument("commande", choices=["apercu", "lancer", "livrer", "evaluer"])
     analyseur.add_argument("configurations", type=Path, nargs="+")
+    analyseur.add_argument("--seconde", type=float, help="moment à montrer, pour « apercu » ; sinon, l'image de la configuration")
     analyseur.add_argument("--annotations", type=Path, help="fichier gt.txt, pour « evaluer »")
     arguments = analyseur.parse_args()
     if arguments.commande == "evaluer" and (arguments.annotations is None or len(arguments.configurations) > 1):
         analyseur.error("« evaluer » demande --annotations et une seule configuration")
-    actions = {"apercu": apercu, "lancer": lancer, "livrer": livrer,
+    actions = {"apercu": lambda reglages: apercu(reglages, arguments.seconde), "lancer": lancer, "livrer": livrer,
                "evaluer": lambda reglages: evaluer(reglages, arguments.annotations)}
     echecs = executer(actions[arguments.commande], arguments.configurations)
     if echecs:

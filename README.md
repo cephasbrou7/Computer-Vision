@@ -12,7 +12,8 @@
 | Les 4 vidéos isolées | `livrables/<sport>/joueur_isole.mp4` |
 | Les 4 journaux de suivi | `livrables/<sport>/journal.csv` |
 | Une page pour les regarder, avec les moments du joueur | Téléchargez le dépôt, puis double-cliquez sur `livrables/index.html`. Ni Internet ni installation. |
-| Le code à exécuter en une commande | `docker compose up --build`, voir [Utilisation avec Docker](#utilisation-avec-docker) |
+| Le code à exécuter en une commande | `docker compose up --build`, voir [Utilisation avec Docker](#utilisation-avec-docker). Marche aussitôt, sur les extraits fournis. |
+| Refaire les 4 vidéos rendues | Déposez les vidéos officielles dans `donnees/`, sous leur nom d'origine, puis `docker compose up --build rendu`. Nos choix de joueurs sont dans `configs/rendu/`. |
 | Le schéma d'architecture | [PDF](docs/architecture.pdf) ou [image](docs/architecture.png) |
 | Le rapport | [docs/rapport.md](docs/rapport.md) |
 
@@ -42,27 +43,28 @@ Les poids des modèles sont dans l'image. Une fois construite, elle fonctionne s
 docker compose -f compose.yaml -f compose.gpu.yaml up --build
 ```
 
-Pour traiter vos propres vidéos :
+Pour traiter d'autres vidéos, comme les vidéos officielles :
 
-1. Déposez-les dans `donnees/`, puis changez `video` dans `configs/<sport>.yaml`.
-2. Choisissez le joueur : l'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`.
-
-   ```bash
-   docker compose run --rm suivi apercu configs/rugby.yaml
-   ```
-3. Relancez `docker compose up --build` et regardez les vidéos dans `sorties/`.
-4. Copiez les vidéos et les journaux à rendre dans `livrables/`, le seul dossier de résultats gardé par Git :
+1. Déposez-les dans `donnees/`, puis écrivez leur nom dans `configs/rendu/<sport>.yaml`. Les configurations de `configs/` restent celles des exemples : la commande ci-dessus doit toujours marcher sur une copie neuve.
+2. Choisissez le joueur. L'aperçu numérote les joueurs, dit combien de temps chacun est suivi sans coupure, et affiche le point à recopier dans `cible.point`. Un joueur suivi longtemps est un choix plus sûr.
 
    ```bash
-   docker compose run --rm suivi livrer configs/football.yaml configs/basketball.yaml configs/handball.yaml configs/rugby.yaml
+   docker compose run --rm rendu apercu configs/rendu/rugby.yaml
    ```
-5. Pour présenter ces vidéos dans une page, avec l'interface de la [vitrine](#vitrine-en-ligne), lancez ceci à la place de l'étape 4 (environ 2 minutes de plus par sport sans GPU) :
+3. Lancez le calcul, puis regardez les vidéos dans `sorties/rendu/` :
 
    ```bash
-   docker compose run --rm --entrypoint python suivi scripts/page_rendu.py configs/football.yaml configs/basketball.yaml configs/handball.yaml configs/rugby.yaml
+   docker compose up rendu
+   ```
+4. Remplissez `livrables/`, le seul dossier de résultats gardé par Git, avec les vidéos, les journaux et une page qui les présente (environ 2 minutes par sport sans GPU) :
+
+   ```bash
+   docker compose run --rm --entrypoint python rendu scripts/page_rendu.py configs/rendu/football.yaml configs/rendu/basketball.yaml configs/rendu/handball.yaml configs/rendu/rugby.yaml
    ```
 
-   Un double-clic sur `livrables/index.html` ouvre la page, sans Internet ni serveur. On y voit les moments de chaque joueur, et on coche ce que la vidéo affiche. Pour refaire un seul sport, ne donnez que sa configuration.
+   Un double-clic sur `livrables/index.html` ouvre la page, avec l'interface de la [vitrine](#vitrine-en-ligne), sans Internet ni serveur. On y voit les moments de chaque joueur, et on coche ce que la vidéo affiche. Pour refaire un seul sport, ne donnez que sa configuration. Sans la page, `docker compose run --rm rendu livrer` suivi des mêmes configurations copie seulement les vidéos et les journaux.
+
+La liste complète des étapes du rendu est dans [docs/jour-j.md](docs/jour-j.md).
 
 ## Utilisation sans Docker
 
