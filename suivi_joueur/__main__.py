@@ -13,11 +13,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, numeros
+from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, moment, numeros
 from . import plans, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
+PHOTOS = 36  # nombre maximal de photos sur la planche
 
 
 def _pistes(reglages: config.Config, points: list[tuple[int, tuple[float, float]]] = ()) -> np.ndarray:
@@ -143,24 +144,45 @@ def _nb_images(reglages: config.Config) -> int:
 
 
 def apercu(reglages: config.Config, seconde: float | None = None) -> None:
-    """Dessine les joueurs suivis sur une image, pour choisir la cible ou un rappel. Sans `seconde` : l'image de `cible`."""
+    """Aide à choisir le joueur. Avec `seconde` : tous les joueurs suivis à ce moment, par exemple pour un rappel."""
     pistes = _pistes(reglages)
     cadence = video.rythme(reglages.video)
-    ips = video.infos(reglages.video).ips
+    ips, cadre = video.infos(reglages.video).ips, video.infos(reglages.video).cadre
+    if seconde is None:
+        _planche(reglages, pistes)
     numero = cadence.lue(reglages.cible.image) if seconde is None else round(seconde * ips)
     image = next((im for i, im in enumerate(video.lire(reglages.video)) if i == numero), None)
     if image is None:
         raise ValueError(f"La vidéo n'a pas d'image {reglages.cible.image}" if seconde is None else f"La vidéo s'arrête avant {seconde:g} s")
     print(f"Image {cadence.source(numero)} de la vidéo ({numero / ips:.1f} s)")
-    print("piste  suivie sans coupure  point à recopier dans la configuration")
-    for _, x1, y1, x2, y2, _, piste in pistes[pistes[:, 0] == numero]:
+    print("piste  suivie sans coupure  dégagé  point à recopier dans la configuration")
+    presentes = pistes[pistes[:, 0] == numero]
+    for (_, x1, y1, x2, y2, _, piste), degage in zip(presentes, moment.degages(presentes[:, 1:5], cadre)):
         duree = np.sum(pistes[:, 6] == piste) / ips  # un joueur suivi longtemps est un choix plus sûr
-        cv2.rectangle(image, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 255), 1)
-        cv2.putText(image, str(int(piste)), (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
-        print(f"{int(piste):5d}  {duree:18.1f} s  [{(x1 + x2) / 2:.0f}, {(y1 + y2) / 2:.0f}]")
+        couleur = (0, 255, 0) if degage else (0, 165, 255)  # vert : bon moment pour cliquer sur lui ; orange : moment risqué
+        cv2.rectangle(image, (int(x1), int(y1)), (int(x2), int(y2)), couleur, 1)
+        cv2.putText(image, str(int(piste)), (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, couleur, 2)
+        print(f"{int(piste):5d}  {duree:18.1f} s  {'oui' if degage else 'non':6s}  [{(x1 + x2) / 2:.0f}, {(y1 + y2) / 2:.0f}]")
     chemin = reglages.sortie / "apercu.jpg"
     cv2.imwrite(str(chemin), image)
     print(f"Aperçu : {chemin}")
+
+
+def _planche(reglages: config.Config, pistes: np.ndarray) -> None:
+    """Enregistre une photo de chaque joueur au meilleur moment pour le choisir, avec ce qu'il faut recopier."""
+    ips, cadre = video.infos(reglages.video).ips, video.infos(reglages.video).cadre
+    vues = moment.meilleures_vues(pistes, _identites(reglages, pistes), cadre)[:PHOTOS]
+    if not vues:
+        print("Aucun joueur n'est jamais dégagé dans cette vidéo.")
+        return
+    chemin = reglages.sortie / "planche.jpg"
+    cv2.imwrite(str(chemin), moment.planche(video.lire(reglages.video), vues, ips))
+    print("photo  seul pendant  suivi en tout  à recopier dans la configuration")
+    for rang, vue in enumerate(vues, 1):
+        x1, y1, x2, y2 = vue.boite
+        print(f"{rang:5d}  {vue.degage / ips:10.1f} s  {vue.suivi / ips:11.1f} s  "
+              f"image: {video.rythme(reglages.video).source(vue.image)}, point: [{(x1 + x2) / 2:.0f}, {(y1 + y2) / 2:.0f}]")
+    print(f"Planche : {chemin}\nUn joueur peut avoir plusieurs photos : prendre la première, où il est seul le plus longtemps.")
 
 
 def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:

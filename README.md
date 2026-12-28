@@ -46,7 +46,7 @@ docker compose -f compose.yaml -f compose.gpu.yaml up --build
 Pour traiter d'autres vidéos, comme les vidéos officielles :
 
 1. Déposez-les dans `donnees/`, puis écrivez leur nom dans `configs/rendu/<sport>.yaml`. Les configurations de `configs/` restent celles des exemples : la commande ci-dessus doit toujours marcher sur une copie neuve.
-2. Choisissez le joueur. L'aperçu numérote les joueurs, dit combien de temps chacun est suivi sans coupure, et affiche le point à recopier dans `cible.point`. Un joueur suivi longtemps est un choix plus sûr.
+2. Choisissez le joueur. L'aperçu crée `planche.jpg` : une photo de chaque joueur, au moment où il est seul le plus longtemps. Retrouvez-y le vôtre, puis recopiez l'image et le point affichés dans `cible`. Un seul clic suffit, à n'importe quel moment : le joueur est suivi avant et après.
 
    ```bash
    docker compose run --rm rendu apercu configs/rendu/rugby.yaml
@@ -82,7 +82,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu affiche l'image et le point à recopier dans `cible`, avec une photo de chaque joueur dans `planche.jpg`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Page web
 

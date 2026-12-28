@@ -171,6 +171,8 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 
 Au rugby, le programme n'est pas fiable sans aide : il faut redonner environ un joueur sur quatre par un second clic. Avec cette aide, il suit le bon joueur dans 92 % des images, selon notre estimation.
 
+Le moment du premier clic compte aussi. Sur 22 extraits de rugby déjà utilisés (150 joueurs), un seul clic sur la première image donne 77 % d'images justes. Le même clic, placé au milieu du plus long passage où le joueur est seul, donne 88 %, et moins d'images sur un autre joueur (1,9 % au lieu de 4,0 %). Trois extraits baissent. La commande `apercu` propose donc une photo de chaque joueur à ce moment-là. C'est une estimation, faite sur des matchs déjà vus et en supposant que l'utilisateur reconnaît son joueur : elle ne remplace pas les 47 % du test final.
+
 La faiblesse principale reste l'identité. La lecture des numéros l'améliore, mais elle ne peut rien quand le joueur est de face au football, trop loin ou de profil. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 
 La page web ne propose au clic que les joueurs détectés avec une confiance d'au moins 0,4. Pour désigner un joueur à moitié caché, il faut donc choisir une autre image, ou écrire son point dans la configuration.
