@@ -95,6 +95,8 @@ Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les 
 
 **Un quatrième essai au rugby, refusé avant la mesure finale.** Nous avons d'abord cherché où se perdent les joueurs, sur 22 extraits déjà utilisés (150 joueurs). Sur 23 points perdus, 14 le sont dès le clic ou dans les 2 premières secondes, 7 plus tard, et 1,5 parce que le joueur n'est pas détecté. Si le programme réunissait toujours les bonnes pistes, il passerait de 77 à 93 % : il voit les joueurs, mais les confond après un contact. Nous avons donc comparé l'aspect des deux joueurs avant et après chaque croisement, pour corriger les échanges. Sur 12 extraits de réglage, le score montait de 78,4 à 82,5 %. Sur les 10 autres, vérifiés une seule fois, il reste à 75,2 %, avec plus d'images ailleurs (3,4 puis 4,6 %). L'idée n'est pas gardée.
 
+**Un cinquième essai au rugby : entraîner le détecteur.** Nous avons affiné RF-DETR sur 1 354 images de rugby annotées et 2 000 images de foule. Sur des vidéos mises de côté, il trouve 77 % des joueurs collés, contre 64 % avant. Le suivi du joueur cliqué gagne 4 points sur les 12 extraits de réglage (78,4 à 82,4 %), mais seulement 0,5 sur les 10 autres (75,2 à 75,7 %), alors que la règle écrite avant en demandait 2. Nous avons donc gardé le détecteur actuel. Mieux voir les joueurs ne suffit pas : il faut encore les reconnaître après un contact. Détail : `banc/rugby3.md`.
+
 ### Ce qui a fait progresser le score
 
 | Changement | Effet mesuré sur le banc |
