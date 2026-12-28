@@ -1,0 +1,27 @@
+# Vidéo officielle de football. Étapes à suivre : docs/jour-j.md. Tous les réglages sont expliqués dans configs/football.yaml.
+video: "donnees/football.mp4"   # nom exact du fichier, entre guillemets
+sortie: sorties/rendu/football
+
+cible:
+  image: 0        # image où l'on clique, dans la vidéo d'origine
+  point: [0, 0]   # à recopier depuis l'aperçu
+  rappels: []     # seconds clics si le joueur est perdu : [[image, x, y], ...]
+
+# Réglages figés, les mêmes que dans configs/football.yaml.
+suivi:
+  methode: botsort    # botsort (compense la caméra) ou bytetrack (référence)
+  memoire_s: 2.0      # durée pendant laquelle une piste perdue peut être reprise
+  confiance_forte: 0.2     # sous detection.seuil : toutes les détections comptent, même celles des petits joueurs
+  confiance_nouvelle: 0.4  # minimum pour commencer à suivre quelqu'un ; plus bas = plus de fausses pistes
+  apparence: true          # comparer aussi l'aspect des joueurs proches, pour ne pas échanger deux joueurs serrés
+  clic_confirme: true      # suivre le joueur cliqué même si le détecteur en doute, par exemple à moitié caché
+
+arbitre:
+  trajet: 0.05           # tenir compte de l'endroit où le joueur revient, mouvement de la caméra retiré
+
+joueur:           # une information inconnue reste vide : ""
+  nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette
+  numero: ""      # seulement s'il est certain, car il aide aussi à reconnaître le joueur
+  equipe: ""
+  competition: ""
+  coin: bas_gauche

@@ -1,0 +1,19 @@
+# Vidéo officielle de rugby. Étapes à suivre : docs/jour-j.md. Tous les réglages sont expliqués dans configs/football.yaml.
+video: "donnees/rugby.mp4"   # nom exact du fichier, entre guillemets
+sortie: sorties/rendu/rugby
+
+cible:
+  image: 0        # image où l'on clique, dans la vidéo d'origine
+  point: [0, 0]   # à recopier depuis l'aperçu
+  rappels: []     # seconds clics si le joueur est perdu : [[image, x, y], ...]
+
+# Réglages figés, les mêmes que dans configs/rugby.yaml.
+suivi:
+  confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
+
+joueur:           # une information inconnue reste vide : ""
+  nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette
+  numero: ""      # seulement s'il est certain, car il aide aussi à reconnaître le joueur
+  equipe: ""
+  competition: ""
+  coin: bas_gauche

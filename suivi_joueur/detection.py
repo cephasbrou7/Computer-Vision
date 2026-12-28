@@ -39,7 +39,8 @@ def detecter(chemin_video: Path, reglages: Detection, cache: Path) -> np.ndarray
             for boite, confiance in zip(personnes.xyxy, personnes.confidence):
                 lignes.append((numero, *boite, confiance))
             numero += 1
-        print(f"\rDétection : {numero} images", end="", flush=True)
+        # Une ligne entière de temps en temps : « docker compose up » n'affiche rien d'autre.
+        print(f"\rDétection : {numero} images", end="\n" if numero % (25 * reglages.lot) == 0 else "", flush=True)
     print()
 
     detections = np.array(lignes, dtype=np.float32).reshape(-1, 6)
