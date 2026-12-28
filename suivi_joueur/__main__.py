@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, numeros
-from . import plans, rendu, silhouette, suivi, video
+from . import plans, relais, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
@@ -123,6 +123,20 @@ def _utiliser_numeros(
     return pistes, identites
 
 
+def _prolonger(
+    reglages: config.Config, pistes: np.ndarray, identites: dict[int, int], designees: list[int],
+) -> tuple[dict[int, int], list[int]]:
+    """Fait chercher par le contour un joueur perdu peu après le clic. Renvoie les identités et les pistes désignées."""
+    if not (reglages.contour.actif and reglages.contour.relais):
+        return identites, designees
+    debut = time.perf_counter()
+    contoureur = contour.Contoureur(reglages.contour.modele)
+    identites, toutes = relais.prolonger(reglages.video, pistes, identites, designees, _nb_images(reglages),
+                                         _trou_max(reglages), relais.suiveur(reglages.video, contoureur))
+    print(f"Relais : {time.perf_counter() - debut:.1f} s, {len(toutes) - len(designees)} pistes retrouvées par le contour")
+    return identites, toutes
+
+
 def _raccord_max(reglages: config.Config) -> int:
     return round(reglages.suivi.raccord_s * video.infos(reglages.video).ips)
 
@@ -169,7 +183,7 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
     pistes, identites = _verifier_contacts(reglages, pistes, _identites(reglages, pistes), designees)
     pistes, identites = _utiliser_numeros(reglages, pistes, identites, points)
     # Une correction a pu changer le numéro sous le clic : le relire.
-    designees = [cible.designer(pistes, *point) for point in points]
+    identites, designees = _prolonger(reglages, pistes, identites, [cible.designer(pistes, *point) for point in points])
     pistes, du_joueur = cible.reprendre(pistes, identites, designees)
     return pistes, du_joueur, cible.trajectoire(
         pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre, plans.coupures(reglages.video))
@@ -219,7 +233,7 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
         pistes, identites = _utiliser_numeros(reglages, pistes, identites)
         return evaluation.evaluer_tous(
             pistes, identites, attendus, duree, _trou_max(reglages), video.infos(reglages.video).cadre, clics,
-            plans.coupures(reglages.video))
+            plans.coupures(reglages.video), lambda groupes, designees: _prolonger(reglages, pistes, groupes, designees))
 
     pistes, clics = _pistes(reglages), evaluation.clics(attendus)
     mesures = mesurer(pistes, clics)

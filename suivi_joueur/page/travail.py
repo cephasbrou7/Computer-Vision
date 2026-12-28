@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import apparence, cible, config, contour, journal, plans, rendu, silhouette, stats, video
-from ..__main__ import _identites, _nb_images, _pistes, _preciser, _trou_max, _utiliser_numeros, _verifier_contacts
+from .. import apparence, cible, config, contour, journal, plans, relais, rendu, silhouette, stats, video
+from ..__main__ import _identites, _nb_images, _pistes, _preciser, _prolonger, _trou_max, _utiliser_numeros, _verifier_contacts
 from ..etiquette import boites_voisines
 from .matchs import Match
 from .questions import Suivi, appliquer
@@ -28,6 +28,8 @@ def suivre(reglages: config.Config) -> Suivi:
     print("Étape : numéros", flush=True)
     pistes, identites = _utiliser_numeros(reglages, pistes, identites, points)
     piste = cible.designer(pistes, *points[0])
+    identites, designees = _prolonger(reglages, pistes, identites, [piste])
+    pistes, identites = relais.reunir(pistes, identites, designees)
     vues, vecteurs = empreintes_rangees(reglages, pistes)
     return Suivi(pistes, identites, piste, vues, vecteurs, video.infos(reglages.video).ips, _nb_images(reglages))
 

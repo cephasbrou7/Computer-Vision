@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from .arbitre import memes_pistes
-from .cible import Position, designer, trajectoire
+from .cible import Position, designer, reprendre, trajectoire
 from .clic import Clic
 from .geometrie import iou
 
 IOU_MINIMUM = 0.5
 IOU_AILLEURS = 0.1  # en dessous, la boîte suivie n'est pas sur le joueur
 MARGE = 10          # images ; juste avant ou après une absence annotée, on ne compte pas d'erreur
+
+Prolonger = Callable[[dict[int, int], list[int]], tuple[dict[int, int], list[int]]]
 
 
 @dataclass
@@ -129,13 +131,19 @@ def _centre(ligne: np.ndarray) -> tuple[float, float]:
 def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.ndarray,
                  nb_images: int, trou_max: int, cadre: tuple[int, int],
                  points: dict[int, Clic] | None = None,
-                 coupures: tuple[int, ...] = ()) -> list[Resultat]:
-    """Mesure le suivi obtenu par chaque clic. Par défaut, un clic sur chaque joueur visible sur la première image."""
+                 coupures: tuple[int, ...] = (), prolonger: Prolonger | None = None) -> list[Resultat]:
+    """Mesure le suivi obtenu par chaque clic. Par défaut, un clic sur chaque joueur visible sur la première image.
+
+    `prolonger` peut ajouter des pistes à celle que le clic désigne (voir relais.py).
+    """
     resultats, connues = [], _connues(annotations)
     for joueur, point in (clics(annotations) if points is None else points).items():
         try:
-            du_joueur = memes_pistes(identites, designer(pistes, *point))
-            positions = trajectoire(pistes, du_joueur, nb_images, trou_max, cadre, coupures)
+            groupes, designees = identites, [designer(pistes, *point)]
+            if prolonger is not None:
+                groupes, designees = prolonger(groupes, designees)
+            suivies, du_joueur = reprendre(pistes, groupes, designees)
+            positions = trajectoire(suivies, du_joueur, nb_images, trou_max, cadre, coupures)
             resultats.append(mesurer(positions, annotations, joueur))
         except ValueError as erreur:
             total = int((connues[:, 5] == joueur).sum())

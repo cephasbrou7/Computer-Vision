@@ -46,6 +46,7 @@ class Contour:
     actif: bool = True
     modele: str = "tiny"
     contact: float = 0.2  # IoU entre deux joueurs à partir duquel le contour vérifie le suivi
+    relais: bool = False  # le contour retrouve le joueur perdu dans les premières secondes (voir relais.py)
 
 
 @dataclass
