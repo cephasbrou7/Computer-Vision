@@ -93,6 +93,8 @@ Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les 
 
 **Un troisième essai au rugby, gain trop faible.** Le contour vérifiait le clic, puis cherchait le joueur perdu dans les deux premières secondes. Sur dix matchs jamais vus (60 joueurs, passages de 5 à 10 secondes), le score passe de 75,2 à 76,5 %. Nous avions exigé 2 points avant de mesurer : la version n'est pas gardée. En revanche, **un second clic change tout**. Donné une seule fois, quand le joueur visible n'est plus suivi, il fait passer les quatorze matchs de ces deux essais de 72 à 92 % d'images justes. Environ un joueur sur quatre en a besoin. C'est une estimation, avec un clic parfaitement placé. Le détail est dans [banc/rugby2](../banc/rugby2/RESULTAT.md).
 
+**Un quatrième essai au rugby, refusé avant la mesure finale.** Nous avons d'abord cherché où se perdent les joueurs, sur 22 extraits déjà utilisés (150 joueurs). Sur 23 points perdus, 14 le sont dès le clic ou dans les 2 premières secondes, 7 plus tard, et 1,5 parce que le joueur n'est pas détecté. Si le programme réunissait toujours les bonnes pistes, il passerait de 77 à 93 % : il voit les joueurs, mais les confond après un contact. Nous avons donc comparé l'aspect des deux joueurs avant et après chaque croisement, pour corriger les échanges. Sur 12 extraits de réglage, le score montait de 78,4 à 82,5 %. Sur les 10 autres, vérifiés une seule fois, il reste à 75,2 %, avec plus d'images ailleurs (3,4 puis 4,6 %). L'idée n'est pas gardée.
+
 ### Ce qui a fait progresser le score
 
 | Changement | Effet mesuré sur le banc |
