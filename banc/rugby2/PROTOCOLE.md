@@ -25,6 +25,7 @@ Quand la piste du joueur s'arrête dans l'image, le contour continue de suivre l
 
 - **Dix matchs jamais vus**, un passage chacun, tirés de la catégorie « tackling » de Kinetics-700 : des vidéos YouTube de 10 secondes au plus. Les 750 vidéos de cette catégorie ont été mélangées au hasard (graine 2026). Nous gardons les dix premières qui montrent un vrai match de rugby, filmé directement (pas un écran refilmé), avec au moins cinq joueurs reconnaissables et au moins 150 images sans changement de plan.
 - Ce tri s'est fait sur deux images par vidéo, sans lancer le programme. Rangs retenus : 35, 60, 82, 195, 317, 327, 478, 537, 543 et 596.
+- Changement noté avant toute mesure : à l'annotation, le rang 537 s'est révélé être un écran refilmé (bords noirs, image penchée). La règle ci-dessus l'exclut, il est remplacé par le suivant valable, le rang 725.
 - Les annotations sont faites avant de lancer le suivi, avec les règles du test final : un clic au centre de chaque joueur visible à la première image, sans numéro ni rappel. Un joueur connu sur moins de 50 images est retiré. Une vidéo où l'on ne peut suivre personne à l'œil est écartée et signalée.
 - La version actuelle et la nouvelle, figée dans Git, sont mesurées une fois chacune.
 
