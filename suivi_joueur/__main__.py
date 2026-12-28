@@ -8,13 +8,14 @@ import time
 import traceback
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, moment, numeros
-from . import plans, rendu, silhouette, suivi, video
+from . import plans, relais, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
@@ -185,8 +186,40 @@ def _planche(reglages: config.Config, pistes: np.ndarray) -> None:
     print(f"Planche : {chemin}\nUn joueur peut avoir plusieurs photos : prendre la première, où il est seul le plus longtemps.")
 
 
+def _entraine(reglages: config.Config) -> config.Config:
+    """Mêmes réglages, avec le détecteur du relais et un dossier à part pour ses résultats."""
+    return replace(
+        reglages, sortie=reglages.sortie / "relais", relais=config.Relais(),
+        detection=replace(reglages.detection, poids=reglages.relais.poids),
+        suivi=replace(reglages.suivi, confiance_nouvelle=reglages.relais.confiance_nouvelle))
+
+
 def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
     """Suit le joueur choisi. Renvoie toutes les pistes, celles du joueur, puis sa position à chaque image."""
+    if not reglages.relais.poids:
+        return _suivre_seul(reglages)
+    suivis = []
+    for version in (_entraine(reglages), replace(reglages, relais=config.Relais())):
+        try:
+            suivis.append(_suivre_seul(version))
+        except ValueError as erreur:  # aucun joueur sous le clic pour ce détecteur : l'autre peut suffire
+            panne = erreur
+    if len(suivis) < 2:
+        if not suivis:
+            raise panne
+        return suivis[0]
+    (pistes, du_joueur, principal), (autres, siennes, secours) = suivis
+    ecart = int(pistes[:, 6].max()) + 1  # les numéros des deux suivis ne doivent pas se mélanger
+    autres[:, 6] += ecart
+    secours = [replace(p, piste=None if p.piste is None else p.piste + ecart) for p in secours]
+    positions, choix = relais.relayer(principal, secours, _points(reglages)[0][0])
+    # À chaque image, garder seulement les joueurs vus par le suivi utilisé.
+    pistes = np.concatenate([p[choix[p[:, 0].astype(int)] == rang] for rang, p in enumerate((pistes, autres))])
+    utilisees = {p.piste for p in positions}
+    return pistes, [p for p in [*du_joueur, *(n + ecart for n in siennes)] if p in utilisees], positions
+
+
+def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
     points = _points(reglages)
     pistes = _pistes(reglages, points)
     points = _preciser(reglages, pistes, points)
@@ -238,6 +271,8 @@ def livrer(reglages: config.Config) -> None:
 def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evaluation.Resultat], int]:
     """Mesure le suivi de chaque joueur annoté. Renvoie aussi le nombre d'images de la vidéo."""
     duree = _nb_images(reglages)
+    if reglages.relais.poids:
+        return _resultats_relais(reglages, attendus, duree), duree
 
     def mesurer(pistes: np.ndarray, clics: dict[int, clic.Clic]) -> list[evaluation.Resultat]:
         designees = evaluation.pistes_designees(pistes, clics)
@@ -262,6 +297,21 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
         if a_refaire or precis != point:
             mesures[rang] = mesurer(propres, {mesure.joueur: precis})[0]
     return mesures, duree
+
+
+def _resultats_relais(reglages: config.Config, attendus: np.ndarray, duree: int) -> list[evaluation.Resultat]:
+    if reglages.suivi.clic_confirme or reglages.suivi.clic_contour:
+        raise ValueError("Le relais ne se mesure pas encore avec suivi.clic_confirme ou suivi.clic_contour")
+    clics, suivis = evaluation.clics(attendus), []
+    for version in (_entraine(reglages), replace(reglages, relais=config.Relais())):
+        pistes = _pistes(version)
+        pistes, identites = _verifier_contacts(
+            version, pistes, _identites(version, pistes), evaluation.pistes_designees(pistes, clics))
+        pistes, identites = _utiliser_numeros(version, pistes, identites)
+        suivis.append(evaluation.positions(pistes, identites, clics, duree, _trou_max(version),
+                                           video.infos(version.video).cadre, plans.coupures(version.video)))
+    return [evaluation.mesurer(relais.relayer(suivis[0][joueur], suivis[1][joueur], image)[0], attendus, joueur)
+            for joueur, (image, _) in clics.items()]
 
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:
