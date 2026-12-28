@@ -18,7 +18,9 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import cv2
@@ -53,11 +55,22 @@ def lire_rugby(archive: Path) -> list[tuple[str, bytes, list[list[float]]]]:
                     boites[a["image_id"]].append(a["bbox"])
             for image in annotations["images"]:
                 if boites[image["id"]]:
-                    # Roboflow ajoute « .rf.<code> » : les copies modifiées d'une même image gardent le même début.
-                    exemples.append((image["file_name"].split(".rf.")[0], contenu.read(dossier + image["file_name"]), boites[image["id"]]))
+                    exemples.append((famille(image["file_name"]), contenu.read(dossier + image["file_name"]), boites[image["id"]]))
     if not exemples:
         raise SystemExit(f"{archive} : aucune image annotée. Exporter le jeu au format COCO.")
     return exemples
+
+
+def famille(nom: str) -> str:
+    """Début commun aux images tirées d'une même vidéo : « youtube-607_jpg.rf.22b6.jpg » donne « youtube ».
+
+    Deux images voisines d'une vidéo se ressemblent trop pour que l'une serve à noter ce que l'autre a appris.
+    Une capture d'écran porte une date : celles du même jour restent ensemble.
+    """
+    debut = nom.split(".rf.")[0]
+    if date := re.match(r"(.*?\d{4}-\d{2}-\d{2})", debut):
+        return date[1]
+    return re.sub(r"[-_]?\d+(_(jpg|png|jpeg))*$", "", debut)
 
 
 def lire_foules(archive: Path, annotations: Path, nombre: int) -> list[tuple[str, bytes, list[list[float]]]]:
@@ -86,10 +99,13 @@ def lire_foules(archive: Path, annotations: Path, nombre: int) -> list[tuple[str
 
 
 def separer(exemples: list, part: float) -> tuple[list, list]:
-    """Sépare les sources, et non les images : deux copies d'une même image restent du même côté."""
-    sources = sorted({source for source, *_ in exemples})
-    random.Random(0).shuffle(sources)
-    validation = set(sources[:max(1, round(part * len(sources)))])
+    """Met de côté des familles entières, de la plus petite à la plus grande, jusqu'à la part demandée."""
+    tailles = Counter(source for source, *_ in exemples)
+    validation: set[str] = set()
+    for source, _ in sorted(tailles.items(), key=lambda t: (t[1], t[0])):
+        if sum(tailles[s] for s in validation) >= part * len(exemples) or len(validation) == len(tailles) - 1:
+            break
+        validation.add(source)
     return [e for e in exemples if e[0] not in validation], [e for e in exemples if e[0] in validation]
 
 
