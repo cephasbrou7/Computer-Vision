@@ -91,6 +91,8 @@ Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les 
 
 **Un second essai au rugby, sans gain.** Nous avons rouvert les réglages du rugby seulement, avec huit extraits d'autres matchs. Deux corrections sur quatre y semblaient utiles. Mesurées une seule fois sur quatre matchs jamais vus (29 joueurs), elles n'apportent rien : 63,1 % avant comme après. Nous ne les avons donc pas gardées. Cette mesure précise le défaut : le programme suit bien les joueurs filmés de loin (83 et 85 %), mais perd ceux qui sortent de l'image juste après le clic (34 et 51 % sur les matchs filmés de près). Le détail est dans [banc/rugby](../banc/rugby/RESULTAT.md).
 
+**Un troisième essai au rugby, gain trop faible.** Le contour vérifiait le clic, puis cherchait le joueur perdu dans les deux premières secondes. Sur dix matchs jamais vus (60 joueurs, passages de 5 à 10 secondes), le score passe de 75,2 à 76,6 %. Nous avions exigé 2 points avant de mesurer : la version n'est pas gardée. En revanche, **un second clic change tout**. Donné une seule fois, quand le joueur visible n'est plus suivi, il fait passer les quatorze matchs de ces deux essais de 72 à 92 % d'images justes. Environ un joueur sur quatre en a besoin. C'est une estimation, avec un clic parfaitement placé. Le détail est dans [banc/rugby2](../banc/rugby2/RESULTAT.md).
+
 ### Ce qui a fait progresser le score
 
 | Changement | Effet mesuré sur le banc |
@@ -136,7 +138,7 @@ Commande : `python scripts/mesurer_isolation.py --nombre 400`.
 
 **Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Le numéro aide nettement, car il est grand et visible devant comme derrière : deux joueurs perdus à leur sortie sont retrouvés et suivis jusqu'à la fin.
 
-**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 % au test final, 63 % sur quatre autres matchs). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
+**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 % au test final, 63 % sur quatre autres matchs, 75 % sur dix passages plus courts). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
 
 ![Le n° 12 du rugby avant, pendant et après le contact où il est perdu](figures/perte_rugby.jpg)
 
@@ -162,11 +164,12 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 - Lire les maillots avec PARSeq sans l'affiner : 36 séquences lues sur 363 et 39 % de bonnes réponses, contre 221 lues et 88 % après entraînement.
 - Au football, pour les joueurs serrés : couper une piste quand son apparence change, contrôler les échanges entre deux joueurs après un contact, ajouter la couleur du maillot au suivi ou à l'arbitre. Aucune de ces idées ne faisait mieux que les deux corrections gardées sur les matchs de réglage.
 - Au rugby, couper une piste dont le maillot change et couper plus tôt quand deux numéros sont lus : un point gagné au réglage, aucun sur quatre matchs nouveaux.
+- Au rugby, vérifier le clic avec le contour et s'en servir pour retrouver le joueur perdu dans les deux premières secondes : 3,5 points gagnés au réglage, 1,4 sur dix matchs nouveaux.
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
 
 ## 8. Limites et suite
 
-Au rugby, le programme n'est pas fiable sans aide : il faut souvent redonner le joueur par un second clic.
+Au rugby, le programme n'est pas fiable sans aide : il faut redonner environ un joueur sur quatre par un second clic. Avec cette aide, il suit le bon joueur dans 92 % des images, selon notre estimation.
 
 La faiblesse principale reste l'identité. La lecture des numéros l'améliore, mais elle ne peut rien quand le joueur est de face au football, trop loin ou de profil. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 

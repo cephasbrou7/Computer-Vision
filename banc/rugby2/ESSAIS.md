@@ -1,5 +1,7 @@
 # Rugby, deuxième tentative : les versions essayées
 
+**Depuis, la mesure sur dix matchs jamais vus n'a donné que 1,4 point de gain, pour 2 exigés : la version retenue ici n'est pas adoptée.** Voir [RESULTAT.md](RESULTAT.md). Le relais n'existe plus dans le programme ; il est dans l'historique Git (commit `611c12e`).
+
 Règles : [PROTOCOLE.md](PROTOCOLE.md). Les 12 extraits sont ceux de la première tentative : les 8 de réglage et les 4 de l'ancienne mesure, 90 joueurs en tout. Ils ont tous déjà servi : ces scores choisissent une version, ils ne prouvent rien.
 
 ## Ce qui a été construit
@@ -35,7 +37,7 @@ La troisième version permise n'a pas été utilisée : la deuxième respecte la
 | Uruguay-Argentine XV 2016 | 85,1 % | 0,5 % | 96,1 % | 0,5 % |
 | Argentine-Fidji 2017 | 33,6 % | 3,5 % | 33,6 % | 3,5 % |
 | Uruguay-Canada 2017 | 50,9 % | 1,3 % | 50,9 % | 1,3 % |
-| **Moyenne** | **78,3 %** | **4,5 %** | **81,9 %** | **4,8 %** |
+| **Moyenne** | **78,4 %** | **4,5 %** | **81,9 %** | **4,8 %** |
 
 Tout le gain vient de cinq joueurs sur 90, retrouvés dès le départ : trois grâce au clic vérifié (0 → 80 %, 0 → 84 % et 0 → 70 % d'images justes), deux grâce au relais (4 → 98 % et 11 → 97 %). Un joueur est aggravé : sur « hommes dimanche V1 », le clic vérifié choisit un voisin, suivi à tort 65 % du temps au lieu de 10 %.
 

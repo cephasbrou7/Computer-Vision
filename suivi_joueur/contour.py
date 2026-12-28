@@ -70,9 +70,9 @@ class Contoureur:
 
 
     def suivre_point(
-        self, images: list[np.ndarray], point: tuple[float, float], rayon: int, boite: np.ndarray | None = None,
+        self, images: list[np.ndarray], point: tuple[float, float], rayon: int,
     ) -> list[tuple[np.ndarray, np.ndarray]]:
-        """Suit le joueur qui se trouve sous un point de la première image. `boite` est sa boîte, si on la connaît.
+        """Suit le joueur qui se trouve sous un point de la première image, sans connaître sa boîte.
 
         Renvoie, par image, un masque de la zone recadrée et le coin (x, y) de cette zone. La zone est recentrée sur
         le joueur toutes les TRANCHE images. La liste s'arrête si le joueur disparaît.
@@ -88,9 +88,7 @@ class Contoureur:
                     for rang, image in enumerate(images[debut:debut + TRANCHE + 1]):
                         cv2.imwrite(f"{dossier}/{rang:05d}.jpg", _decouper(image, coin, rayon))
                     etat = self._modele.init_state(dossier, offload_video_to_cpu=True)
-                if depart is None and boite is not None:
-                    self._modele.add_new_points_or_box(etat, 0, 0, box=np.asarray(boite) - np.tile(coin, 2))
-                elif depart is None:
+                if depart is None:
                     self._modele.add_new_points_or_box(
                         etat, 0, 0, points=np.array([centre - coin], np.float32), labels=np.array([1], np.int32))
                 else:
