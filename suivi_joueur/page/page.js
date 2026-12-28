@@ -388,7 +388,7 @@ function dessinerBandes() {
 function ecranChoisir() {
   detection = null;
   $("panneau").innerHTML = `<div id="qui"></div>
-    <p class="gris" id="mal-vus" hidden>Cadre en pointillé : joueur à moitié caché ou mal vu. Vous pouvez le choisir, mais le suivi est plus sûr sur un moment où il est dégagé.</p>
+    <p class="gris" id="mal-vus" hidden>Cadre en pointillé : joueur collé à un autre, au bord de l'image ou mal vu. Le suivi est plus sûr si vous le choisissez à un moment où il est seul et entier.</p>
     <div><label for="sport">Sport</label><select id="sport">${SPORTS.map(([cle, nom]) => `<option value="${cle}">${nom}</option>`).join("")}</select></div>
     <div class="deux"><div><label for="nom">Nom</label><input type="text" id="nom" maxlength="40" autocomplete="off"></div><div><label for="numero">Numéro</label><input type="text" id="numero" maxlength="3" inputmode="numeric" autocomplete="off"></div></div>
     <div class="moities"><div><label for="equipe">Équipe</label><input type="text" id="equipe" maxlength="40" autocomplete="off"></div><div><label for="poste">Poste</label><input type="text" id="poste" maxlength="40" autocomplete="off"></div></div>
@@ -424,7 +424,7 @@ function presenter() {
   $("lancer").disabled = !cible;
   $("qui").className = "qui";
   $("qui").innerHTML = cible
-    ? `<img src="${portrait(cible)}" alt="Joueur choisi"><div><h2>${echapper(saisie.nom || (saisie.numero ? `N° ${saisie.numero}` : "Joueur choisi"))}</h2><p class="gris">Choisi à ${minute(cible.image / ips())}. Cliquez sur un autre joueur pour changer.</p></div>`
+    ? `<img src="${portrait(cible)}" alt="Joueur choisi"><div><h2>${echapper(saisie.nom || (saisie.numero ? `N° ${saisie.numero}` : "Joueur choisi"))}</h2><p class="gris">Choisi à ${minute(cible.image / ips())}. Cliquez sur un autre joueur pour changer.</p>${cible.degage === false ? `<p class="conseil">Ce moment est risqué : il est collé à un autre joueur ou au bord de l'image. Allez à un moment où il reste seul quelques secondes, puis cliquez sur lui. Il sera suivi aussi avant ce moment.</p>` : ""}</div>`
     : `<div><h2>Aucun joueur choisi</h2><p class="gris">Cliquez sur un cadre blanc dans l'image.</p></div>`;
 }
 
@@ -445,12 +445,12 @@ const memeVue = (a, b) => a && b && a.image === b.image && a.boite.every((v, i) 
 
 /** Encadre les joueurs que le programme saura suivre dans ce sport. Ceux qu'il voit mal ont un cadre en pointillé. */
 function encadrer() {
-  const minimum = detection.seuils[saisie.sport] ?? detection.sur, malVu = (vue) => vue.confiance < detection.sur;
+  const minimum = detection.seuils[saisie.sport] ?? detection.sur, malVu = (vue) => vue.confiance < detection.sur || !vue.degage;
   if (cible?.confiance < minimum) { cible = null; presenter(); } // le sport a changé : ce joueur ne serait plus suivi
   if (detection.image !== numero) return;
   montrerJoueurs(detection.joueurs.filter((vue) => vue.confiance >= minimum), (vue, rang) => ({
     classe: memeVue(vue, cible) ? "choisi" : malVu(vue) ? "mal-vu" : "",
-    nom: memeVue(vue, cible) ? "Joueur choisi" : `Joueur ${rang + 1}${malVu(vue) ? ", mal vu" : ""}`,
+    nom: memeVue(vue, cible) ? "Joueur choisi" : `Joueur ${rang + 1}${malVu(vue) ? ", à choisir plutôt à un autre moment" : ""}`,
   }));
   $("mal-vus").hidden = !joueurs.some(malVu);
 }

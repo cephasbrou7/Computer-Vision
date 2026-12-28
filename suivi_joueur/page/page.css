@@ -17,6 +17,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .large{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
 .gris{color:var(--gris);font-size:15px}
+.conseil{margin-top:6px;padding:8px 12px;border-left:4px solid var(--doute);background:var(--doux);font-size:15px}
 .jauge{height:8px;width:min(420px,70vw);border-radius:4px;background:#ffffff40;overflow:hidden}
 .jauge i{display:block;height:100%;width:0;background:#fff}
 

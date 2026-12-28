@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 import cv2
 import numpy as np
 
-from .. import config, detection
+from .. import config, detection, moment
 from . import exemples
 from .matchs import IDENTIFIANT, Match
 from .questions import Vue, en_dictionnaire
@@ -113,8 +113,12 @@ class Atelier:
                 image = match.image(numero)
                 resultat = self._detecteur.predict(image[:, :, ::-1].copy(), threshold=min(AFFICHAGE_MINIMUM, *self.seuils().values()))
                 personnes = resultat[resultat.data["class_name"] == "person"]
+                # Une détection incertaine est souvent un double du même joueur : elle ne doit pas passer pour un voisin.
+                surs = personnes.xyxy[personnes.confidence >= AFFICHAGE_MINIMUM]
+                cadre = image.shape[1], image.shape[0]
                 self._joueurs[cle] = [
-                    {"image": numero, "boite": [float(v) for v in boite], "confiance": float(confiance)}
+                    {"image": numero, "boite": [float(v) for v in boite], "confiance": float(confiance),
+                     "degage": bool(confiance >= AFFICHAGE_MINIMUM and moment.degages(surs, cadre)[(surs == boite).all(axis=1)].all())}
                     for boite, confiance in zip(personnes.xyxy, personnes.confidence)]
             return self._joueurs[cle]
 

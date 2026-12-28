@@ -46,7 +46,7 @@ docker compose -f compose.yaml -f compose.gpu.yaml up --build
 Pour traiter d'autres vidéos, comme les vidéos officielles :
 
 1. Déposez-les dans `donnees/`, puis écrivez leur nom dans `configs/rendu/<sport>.yaml`. Les configurations de `configs/` restent celles des exemples : la commande ci-dessus doit toujours marcher sur une copie neuve.
-2. Choisissez le joueur. L'aperçu numérote les joueurs, dit combien de temps chacun est suivi sans coupure, et affiche le point à recopier dans `cible.point`. Un joueur suivi longtemps est un choix plus sûr.
+2. Choisissez le joueur. L'aperçu crée `planche.jpg` : une photo de chaque joueur, au moment où il est seul le plus longtemps. Retrouvez-y le vôtre, puis recopiez l'image et le point affichés dans `cible`. Un seul clic suffit, à n'importe quel moment : le joueur est suivi avant et après.
 
    ```bash
    docker compose run --rm rendu apercu configs/rendu/rugby.yaml
@@ -82,7 +82,7 @@ Pour choisir un autre joueur, réglez `cible.image` dans la configuration, puis 
 python -m suivi_joueur apercu configs/football.yaml
 ```
 
-L'aperçu numérote les joueurs et affiche le point à recopier dans `cible.point`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
+L'aperçu affiche l'image et le point à recopier dans `cible`, avec une photo de chaque joueur dans `planche.jpg`. Le nom, le numéro, l'équipe, le poste et la compétition affichés dans la vidéo se règlent dans la section `joueur`. Les détections et les empreintes d'apparence sont gardées sur disque, donc changer de joueur ne les recalcule pas.
 
 ## Page web
 
@@ -368,7 +368,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 80 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Sur douze matchs jamais ouverts, mesurés une seule fois avec le programme figé, il obtient 74 % en moyenne : environ 86 % au football et au handball, 74 % au basketball, mais 47 % au rugby ([résultat](banc/test_final/RESULTAT.md)). Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 80 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Sur douze matchs jamais ouverts, mesurés une seule fois avec le programme figé, il obtient 74 % en moyenne : environ 86 % au football et au handball, 74 % au basketball, mais 47 % au rugby ([résultat](banc/test_final/RESULTAT.md)). Au rugby, un second clic sur le joueur perdu, nécessaire pour un joueur sur quatre, porte le score de 72 à 92 % sur quatorze autres matchs ([estimation](banc/rugby2/RESULTAT.md)). Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

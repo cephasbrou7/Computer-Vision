@@ -21,9 +21,11 @@ Les vidéos arrivent 48 heures avant la date limite (18 janvier 2027, minuit). O
   ```bash
   docker compose run --rm rendu apercu configs/rendu/football.yaml configs/rendu/basketball.yaml configs/rendu/handball.yaml configs/rendu/rugby.yaml
   ```
-- [ ] Ouvrir `sorties/rendu/<sport>/apercu.jpg` et choisir un joueur dégagé, qui reste à l'image. La colonne « suivie sans coupure » aide : plus c'est long, plus le choix est sûr. Attention, les arbitres et les entraîneurs ont aussi un numéro de piste.
-- [ ] Si personne ne convient sur la première image, ajouter `--seconde 3` à la commande, puis recopier le numéro de l'image affiché dans `cible.image`. C'est rapide la deuxième fois.
-- [ ] Recopier le point dans `cible.point`. Remplir `equipe`, `competition`, et `numero` seulement si le numéro se lit sans aucun doute : un numéro faux trompe le programme. Sans numéro, remplir `nom`, par exemple « Ailier bleu » : sans nom ni numéro, la vidéo n'a ni présentation ni étiquette.
+- [ ] Ouvrir `sorties/rendu/<sport>/planche.jpg` : une photo de chaque joueur, numérotée, prise au moment où il reste seul le plus longtemps. Un seul clic suffit, à n'importe quel moment de la vidéo : le joueur est ensuite suivi avant et après.
+  - **Si le professeur désigne le joueur** : le retrouver sur la planche. S'il y est plusieurs fois, prendre la première photo.
+  - **Si nous le choisissons** : prendre une des premières photos, avec un « suivi en tout » élevé. Écarter les arbitres, les entraîneurs et les soigneurs, qui sont aussi sur la planche.
+- [ ] Vérifier sur la vidéo, à la seconde indiquée, que la photo montre bien le joueur voulu. S'il n'est sur aucune photo, `--seconde 3` montre tous les joueurs de ce moment, en vert ceux qui sont dégagés.
+- [ ] Recopier **l'image et le point** de la photo dans `cible.image` et `cible.point`. Remplir `equipe`, `competition`, et `numero` seulement si le numéro se lit sans aucun doute : un numéro faux trompe le programme. Sans numéro, remplir `nom`, par exemple « Ailier bleu » : sans nom ni numéro, la vidéo n'a ni présentation ni étiquette.
 - [ ] Choisir `coin` (`bas_gauche` ou `bas_droite`) : le côté où le joueur passe le moins à la fin.
 
 ## 3. Lancer le calcul
