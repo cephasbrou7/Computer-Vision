@@ -99,6 +99,8 @@ L'intervalle à 95 % va de 62 à 84 % : il est large, parce que le test ne compt
 
 **Un sixième essai : le relais entre les deux suivis.** Les deux détecteurs ne perdent pas les mêmes joueurs. Nous avons donc laissé l'un continuer quand l'autre perd le joueur. Nous l'avons mesuré une seule fois, sur dix matchs jamais utilisés et 59 joueurs annotés à la main avant le calcul. Les images justes passent de 89,2 à 92,2 %, mais celles où le programme montre un autre endroit passent de 3,9 à 4,9 %. Notre règle, écrite avant, refusait toute hausse de ces erreurs : le relais n'est pas le comportement par défaut. Comme les deux suivis se trompent rarement sur les mêmes joueurs, la configuration de la vidéo officielle de rugby crée une vidéo avec chacun, et nous gardons la meilleure à l'œil. C'est une aide humaine : nos scores ne la comptent pas. Ces passages courts sont plus faciles que ceux du test final. Le détail est dans [banc/rugby4.md](../banc/rugby4.md).
 
+**Un septième essai : couper les pistes aux contacts.** Deux IA externes ont relu le projet, et nous avons essayé leurs idées. La version retenue coupe chaque piste quand deux joueurs se touchent, réunit ensuite les morceaux qui se ressemblent, et écrit `PERDU` quand le suivi du détecteur entraîné montre un autre endroit. Sur les 22 extraits déjà utilisés, le score montait de 76,9 à 81,0 %. Mesurée une seule fois sur dix matchs neufs (56 joueurs annotés avant le calcul), elle passe de 91,8 à 91,5 % : elle n'est pas adoptée. En revanche, elle montre un autre endroit dans 0,9 % des images, contre 3,9 % avant. Elle se trompe moins, mais ne suit pas mieux. Le détail est dans [banc/rugby5.md](../banc/rugby5.md).
+
 ### Ce qui a fait progresser le score
 
 | Changement | Effet mesuré sur le banc |

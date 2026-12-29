@@ -38,3 +38,34 @@ Ces chiffres ne prouvent rien, pour trois raisons :
 **Liste, dans l'ordre.** Oyonnax – Bourg-en-Bresse 2018-2019 ; Maroochydore try at Uni ; Uni – Caloundra, 26 avril 2014 ; Uruguay – Chili 2016 (vidéo 1) ; puis Challenger de Montevideo 2024 : hommes samedi V1, V4, V5, V6, hommes dimanche V3, V5, V7, femmes samedi V1, V3 ; puis Punta del Este 2019 : n° 19, 22, 23, 24.
 
 **Liste corrigée le 29 décembre 2026**, avant d'avoir reçu les vidéos demandées. Les trois premières de la liste, déjà en réserve, avaient seulement été regardées sur quelques images, sans lancer le suivi. Deux vidéos de la première version avaient déjà servi : Uruguay – Russie 2015 (test final) et Montevideo 2024, femmes dimanche V1 (banc). Elles sont retirées. Les quatre de Punta del Este 2019 les remplacent. Montevideo 2024 et Punta del Este 2019 ont déjà fourni des extraits de réglage : ces matchs seraient nouveaux, mais pas les tournois. Chaque vidéo sera comparée aux matchs déjà utilisés avant d'être retenue.
+
+## Le résultat
+
+Mesuré une seule fois, le 29 décembre 2026 : dix passages de 250 images, 56 joueurs. Les [annotations](rugby5/annotations/LISEZMOI.md) ont été publiées avant le calcul, dans le commit f1b2e0b. Les vingt calculs sont allés au bout du premier coup.
+
+| Passage | Joueurs | Actuel : juste / ailleurs | Version mesurée : juste / ailleurs |
+|---|---|---|---|
+| Oyonnax – Bourg-en-Bresse | 5 | 99,0 / 0,0 | 97,3 / 0,0 |
+| Uni – Caloundra | 5 | 79,2 / 10,4 | 77,1 / 2,9 |
+| Uruguay – Chili 2016 | 7 | 94,5 / 1,5 | 93,6 / 1,5 |
+| Montevideo, hommes samedi V1 | 6 | 90,6 / 5,4 | 80,1 / 0,6 |
+| Montevideo, hommes samedi V4 | 6 | 75,5 / 8,7 | 88,7 / 0,0 |
+| Montevideo, hommes dimanche V7 | 6 | 79,6 / 13,5 | 83,9 / 4,0 |
+| Montevideo, femmes samedi V1 | 5 | 99,8 / 0,0 | 99,8 / 0,0 |
+| Montevideo, femmes samedi V3 | 6 | 100,0 / 0,0 | 100,0 / 0,0 |
+| Punta del Este n° 19 | 5 | 99,7 / 0,0 | 94,3 / 0,0 |
+| Punta del Este n° 23 | 5 | 100,0 / 0,0 | 100,0 / 0,0 |
+| **Moyenne des dix** | **56** | **91,8 / 3,9** | **91,5 / 0,9** |
+
+Chiffres en %. « Ailleurs » : images où le programme montre un autre endroit que le joueur, sur les 250 images du passage.
+
+**La nouvelle version n'est pas adoptée.** Les images justes baissent de 0,3 point, alors que la règle demandait 2 points de plus. Le programme garde son comportement. `arbitre.coupe_contact` et `relais.garder: controle` restent des options, éteintes par défaut.
+
+**Ce que la mesure apprend.**
+
+- Le gain de 4 points vu sur les 22 extraits déjà utilisés ne se retrouve pas sur des matchs neufs. Il venait surtout de deux extraits.
+- Trois joueurs gagnent plus de 10 points, quatre en perdent plus de 10.
+- Les images ailleurs passent de 3,9 à 0,9 %. Quand cette version ne sait plus, elle écrit plus souvent `PERDU` au lieu de montrer quelqu'un d'autre. La règle ne prévoyait pas d'adopter une version pour cette seule raison : elle n'est donc pas changée après coup.
+- La mesure ne dit pas si cette baisse vient de la découpe ou du témoin, car les deux étaient allumés ensemble.
+
+Ces passages sont courts et plus faciles que ceux du test final : 92 % n'est pas un progrès sur les 47 %, qui restent le score officiel du rugby.
