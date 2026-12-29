@@ -12,6 +12,7 @@ import numpy as np
 
 from .cible import Etat, Position
 from .geometrie import iou
+from .stats import reunir
 
 MEMOIRE = 15    # dernières images où les deux suivis donnent une position
 ACCORD = 0.5    # part de ces images où ils doivent montrer le même joueur
@@ -19,6 +20,8 @@ MEME_BOITE = 0.5  # IoU à partir duquel ils montrent le même joueur
 
 CONTRAIRE = 0.1   # IoU sous lequel les deux suivis montrent deux endroits différents
 DUREE_CONTRAIRE = 5  # images de suite avant de ne plus croire le suivi habituel
+REUNION_S = 0.5
+COUPE_ALARME = 0.4  # `arbitre.coupe_contact` du troisième suivi, qui sert seulement à l'alarme (banc/rugby5.md)
 
 
 def controler(suivi: list[Position], temoin: list[Position]) -> list[Position]:
@@ -35,6 +38,17 @@ def controler(suivi: list[Position], temoin: list[Position]) -> list[Position]:
             for perdue in range(debut, image + 1):
                 resultat[perdue] = Position(perdue, Etat.PERDU)
     return resultat
+
+
+def desaccords(suivi: list[Position], temoins: list[list[Position]], ips: float) -> list[tuple[int, int]]:
+    """Moments à vérifier à l'œil dans `suivi`, car un témoin montre un autre endroit : [début, fin exclue].
+
+    Ceux séparés par moins d'une demi-seconde sont réunis.
+    """
+    ecartees = np.zeros(len(suivi), dtype=bool)
+    for temoin in temoins:
+        ecartees |= [avant.boite is not None and apres.boite is None for avant, apres in zip(suivi, controler(suivi, temoin))]
+    return reunir(ecartees, round(REUNION_S * ips))
 
 
 def relayer(principal: list[Position], secours: list[Position], clic: int) -> tuple[list[Position], np.ndarray]:

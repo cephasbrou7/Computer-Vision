@@ -20,6 +20,7 @@ from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
 FICHIERS = ("joueur_isole.mp4", "journal.csv")  # ce que « lancer » crée et que « livrer » copie
+ALARME = "a_verifier.txt"  # au rugby, moments où les suivis se contredisent
 PHOTOS = 36  # nombre maximal de photos sur la planche
 
 
@@ -229,6 +230,13 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
         positions = relais.controler(secours, principal)
         utilisees = {p.piste for p in positions}
         return autres, [p for p in siennes if p in utilisees], positions
+    if reglages.relais.alarme:
+        temoins, coupe = [principal], replace(reglages.arbitre, coupe_contact=relais.COUPE_ALARME)
+        try:
+            temoins.append(_suivre_seul(replace(reglages, relais=config.Relais(), arbitre=coupe))[2])
+        except ValueError:  # le découpage a perdu le joueur cliqué : l'alarme garde un seul témoin
+            print("Alarme : le suivi découpé aux contacts n'a pas trouvé le joueur")
+        _signaler(reglages, relais.desaccords(secours, temoins, video.infos(reglages.video).ips))
     ecart = int(pistes[:, 6].max()) + 1  # les numéros des deux suivis ne doivent pas se mélanger
     autres[:, 6] += ecart
     secours = [replace(p, piste=None if p.piste is None else p.piste + ecart) for p in secours]
@@ -237,6 +245,16 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
     pistes = np.concatenate([p[choix[p[:, 0].astype(int)] == rang] for rang, p in enumerate((pistes, autres))])
     utilisees = {p.piste for p in positions}
     return pistes, [p for p in [*du_joueur, *(n + ecart for n in siennes)] if p in utilisees], positions
+
+
+def _signaler(reglages: config.Config, moments: list[tuple[int, int]]) -> None:
+    """Écrit les moments où les suivis se contredisent. Ils ne changent rien au suivi."""
+    ips = video.infos(reglages.video).ips
+    lignes = [f"de {debut / ips:.1f} à {fin / ips:.1f} s" for debut, fin in moments]
+    texte = "\n".join(["Moments à vérifier dans la vidéo « actuel » : un autre suivi montre un autre endroit.", *lignes]
+                      if lignes else ["Aucun désaccord entre les suivis. Regarder quand même la vidéo en entier."])
+    reglages.sortie.mkdir(parents=True, exist_ok=True)
+    (reglages.sortie / ALARME).write_text(texte + "\n", encoding="utf-8")
 
 
 def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
@@ -260,6 +278,7 @@ def lancer(reglages: config.Config) -> None:
         if reglages.relais.poids and garder in ("relais", "controle") and not poids.is_file():
             raise FileNotFoundError(f"{poids} manque : le relais a besoin de ce fichier")
         return _isoler(reglages, reglages.sortie)
+    (reglages.sortie / ALARME).unlink(missing_ok=True)
     # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
     for dossier in (reglages.sortie, reglages.sortie / "actuel", reglages.sortie / "relais"):
         for nom in FICHIERS:
@@ -278,6 +297,10 @@ def lancer(reglages: config.Config) -> None:
             echecs[nom] = erreur
     if len(echecs) == len(versions):
         raise next(iter(echecs.values()))
+    if (reglages.sortie / ALARME).is_file():
+        print((reglages.sortie / ALARME).read_text(encoding="utf-8").strip())
+    elif reglages.relais.alarme:
+        print("Alarme impossible : il faut que les deux versions trouvent le joueur")
     print("Regardez les vidéos, écrivez la meilleure dans relais.garder (actuel ou relais), puis relancez")
 
 

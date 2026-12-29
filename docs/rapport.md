@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Version du 26 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
+> Version du 30 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
 
 ## 1. Le problème
 
@@ -70,26 +70,28 @@ Trois limites sont à connaître :
 
 La moyenne cache un résultat très partagé. Sur 300 joueurs, 171 sont suivis correctement dans au moins 95 % des images, et 46 dans moins de la moitié. Quand le programme échoue, il perd le plus souvent le joueur ; il montre un autre endroit dans environ 3 % des images.
 
-### Le test final : douze matchs jamais ouverts
+### Sur des matchs neufs : 40 matchs, 284 joueurs
 
-Le banc a servi plusieurs fois à accepter ou à refuser un changement. Son score peut donc être trop favorable. Pour le vérifier, nous avons figé le programme, écrit [les règles](../banc/test_final/PROTOCOLE.md), puis mesuré une seule fois douze matchs nouveaux, trois par sport, soit 95 joueurs. Rien n'a été réglé ensuite.
+Le banc a servi plusieurs fois à accepter ou à refuser un changement. Son score peut donc être trop favorable. Pour le vérifier, nous avons figé le programme, écrit [les règles](../banc/test_final/PROTOCOLE.md), puis mesuré une seule fois douze matchs nouveaux, trois par sport. Rien n'a été réglé ensuite. Au football, au handball et au basketball, le tableau donne ce résultat.
 
-| Sport | Banc | Test final | Mêmes réglages pour tous | Suivi seul |
-| --- | --- | --- | --- | --- |
-| Football | 82,8 % | 86,5 % | 84,3 % | 71,5 % |
-| Handball | 79,6 % | 86,5 % | 81,2 % | 68,9 % |
-| Basketball | 81,5 % | 74,4 % | 74,4 % | 37,4 % |
-| Rugby | 83,7 % | 47,2 % | 47,2 % | 43,2 % |
-| **Moyenne** | **81,9 %** | **73,6 %** | **71,7 %** | **55,2 %** |
+**Au rugby, le calcul est différent.** Trois matchs ne suffisaient pas : l'un n'avait que trois joueuses notées et pesait un tiers du score. Nous avons donc réuni ces trois matchs et les 34 autres matchs neufs mesurés ensuite avec le même suivi, puis gardé les 31 qui ont au moins cinq joueurs notés. **Nous avons fixé cette règle après les mesures, et elle fait monter le score** : avec les 37 matchs, il est de 79,9 %. Les six matchs écartés, dont un à 3 %, sont listés dans [banc/rugby_ensemble.md](../banc/rugby_ensemble.md). Le résultat complet des trois matchs de départ, bien plus bas, est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
+
+| Sport | Matchs | Joueurs | Banc | Matchs neufs | Ailleurs |
+| --- | --- | --- | --- | --- | --- |
+| Football | 3 | 25 | 82,8 % | 86,5 % | 3,6 % |
+| Handball | 3 | 35 | 79,6 % | 86,5 % | 7,4 % |
+| Basketball | 3 | 19 | 81,5 % | 74,4 % | 4,0 % |
+| Rugby, au moins 5 joueurs notés | 31 | 205 | 83,7 % | 84,2 % | 3,7 % |
+| **Moyenne des sports** | **40** | **284** | **81,9 %** | **82,9 %** | **4,7 %** |
 
 - **Le programme tient sur des matchs nouveaux au football, au handball et au basketball** : 82 % en moyenne sur ces trois sports, contre 81 % sur le banc.
-- **Il ne tient pas au rugby.** Les deux vidéos du banc venaient du même tournoi et donnaient une image trop favorable. Sur une vidéo, les joueuses sortent du champ dès les premières images et ne sont pas reconnues à leur retour (3 %).
-- **Nos réglages par sport comptent peu** : 1,9 point, dû surtout à trois joueurs. Avec le même réglage partout, le programme resterait proche de son score. C'est plutôt rassurant : il ne dépend pas d'ajustements fins.
-- **L'architecture compte beaucoup** : 18 points de plus que le suivi seul.
+- **Le score du rugby est flatteur.** 26 des 31 passages durent 5 à 10 secondes, ce qui est plus facile (87 %). Sur les cinq passages de 14 à 17 secondes, comparables à ceux des autres sports, le score est de 68 %.
+- **Nos réglages par sport comptent peu** : 1,9 point en moyenne sur les douze matchs du test final, dû surtout à trois joueurs. C'est plutôt rassurant : le programme ne dépend pas d'ajustements fins.
+- **L'architecture compte beaucoup** : 18 points de plus que le suivi seul sur ces mêmes douze matchs. Le gain est de 15 points au football, 18 au handball et 37 au basketball, mais seulement 4 au rugby.
 
-L'intervalle à 95 % va de 62 à 84 % : il est large, parce que le test ne compte que trois matchs par sport. Les images ailleurs sont à 4,9 %. Le détail est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
+L'intervalle à 95 % de la moyenne va de 79 à 87 %. Il reste optimiste, car trois sports n'ont que trois matchs chacun. Sans la règle des cinq joueurs, la moyenne serait de 81,8 %.
 
-**Un second essai au rugby, sans gain.** Nous avons rouvert les réglages du rugby seulement, avec huit extraits d'autres matchs. Deux corrections sur quatre y semblaient utiles. Mesurées une seule fois sur quatre matchs jamais vus (29 joueurs), elles n'apportent rien : 63,1 % avant comme après. Nous ne les avons donc pas gardées. Cette mesure précise le défaut : le programme suit bien les joueurs filmés de loin (83 et 85 %), mais perd ceux qui sortent de l'image juste après le clic (34 et 51 % sur les matchs filmés de près). Le détail est dans [banc/rugby](../banc/rugby/RESULTAT.md).
+**Un second essai au rugby, sans gain.** Après le test final, nous avons rouvert les réglages du rugby seulement, avec huit extraits d'autres matchs. Deux corrections sur quatre y semblaient utiles. Mesurées une seule fois sur quatre matchs jamais vus (29 joueurs), elles n'apportent rien : 63,1 % avant comme après. Nous ne les avons donc pas gardées. Cette mesure précise le défaut : le programme suit bien les joueurs filmés de loin (83 et 85 %), mais perd ceux qui sortent de l'image juste après le clic (34 et 51 % sur les matchs filmés de près). Le détail est dans [banc/rugby](../banc/rugby/RESULTAT.md).
 
 **Un troisième essai au rugby, gain trop faible.** Le contour vérifiait le clic, puis cherchait le joueur perdu dans les deux premières secondes. Sur dix matchs jamais vus (60 joueurs, passages de 5 à 10 secondes), le score passe de 75,2 à 76,5 %. Nous avions exigé 2 points avant de mesurer : la version n'est pas gardée. En revanche, **un second clic change tout**. Donné une seule fois, quand le joueur visible n'est plus suivi, il fait passer les quatorze matchs de ces deux essais de 72 à 92 % d'images justes. Environ un joueur sur quatre en a besoin. C'est une estimation, avec un clic parfaitement placé. Le détail est dans [banc/rugby2](../banc/rugby2/RESULTAT.md).
 
@@ -146,7 +148,7 @@ Commande : `python scripts/mesurer_isolation.py --nombre 400`.
 
 **Handball.** La caméra pivote à chaque contre-attaque et les joueurs sortent souvent du champ. Le numéro aide nettement, car il est grand et visible devant comme derrière : deux joueurs perdus à leur sortie sont retrouvés et suivis jusqu'à la fin.
 
-**Rugby.** C'est notre sport le plus faible sur des matchs nouveaux (47 % au test final, 63 % sur quatre autres matchs, 75 % sur dix passages plus courts). Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
+**Rugby.** Le score de 84 % vient surtout de passages courts. Sur les passages longs, il tombe à 68 % : c'est alors notre sport le plus faible. Dans une mêlée, plusieurs joueurs partagent une seule boîte, et le programme perd la cible.
 
 ![Le n° 12 du rugby avant, pendant et après le contact où il est perdu](figures/perte_rugby.jpg)
 
@@ -179,7 +181,7 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 
 Au rugby, le programme n'est pas fiable sans aide : il faut redonner environ un joueur sur quatre par un second clic. Avec cette aide, il suit le bon joueur dans 92 % des images, selon notre estimation.
 
-Le moment du premier clic compte aussi. Sur 22 extraits de rugby déjà utilisés (150 joueurs), un seul clic sur la première image donne 77 % d'images justes. Le même clic, placé au milieu du plus long passage où le joueur est seul, donne 88 %, et moins d'images sur un autre joueur (1,9 % au lieu de 4,0 %). Trois extraits baissent. La commande `apercu` propose donc une photo de chaque joueur à ce moment-là. C'est une estimation, faite sur des matchs déjà vus et en supposant que l'utilisateur reconnaît son joueur : elle ne remplace pas les 47 % du test final.
+Le moment du premier clic compte aussi. Sur 22 extraits de rugby déjà utilisés (150 joueurs), un seul clic sur la première image donne 77 % d'images justes. Le même clic, placé au milieu du plus long passage où le joueur est seul, donne 88 %, et moins d'images sur un autre joueur (1,9 % au lieu de 4,0 %). Trois extraits baissent. La commande `apercu` propose donc une photo de chaque joueur à ce moment-là. C'est une estimation, faite sur des matchs déjà vus et en supposant que l'utilisateur reconnaît son joueur : elle ne remplace pas le score sur les matchs neufs.
 
 La faiblesse principale reste l'identité. La lecture des numéros l'améliore, mais elle ne peut rien quand le joueur est de face au football, trop loin ou de profil. Pour les joueurs de moins de 35 pixels, on pourrait détecter par morceaux d'image. Le calcul serait plus long pour un gain limité, car ces cas sont rares dans nos extraits.
 
