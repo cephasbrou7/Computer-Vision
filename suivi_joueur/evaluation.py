@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from .arbitre import memes_pistes
-from .cible import Position, designer, trajectoire
+from .cible import Etat, Position, designer, trajectoire
 from .clic import Clic
 from .geometrie import iou
 
@@ -142,3 +142,16 @@ def evaluer_tous(pistes: np.ndarray, identites: dict[int, int], annotations: np.
             avant_sortie = _premiere_sortie(connues, joueur)[1]
             resultats.append(Resultat(joueur, total, 0, 0, avant_sortie, 0, erreur=str(erreur)))
     return resultats
+
+
+def positions(pistes: np.ndarray, identites: dict[int, int], points: dict[int, Clic], nb_images: int, trou_max: int,
+              cadre: tuple[int, int], coupures: tuple[int, ...] = ()) -> dict[int, list[Position]]:
+    """Position à chaque image du joueur désigné par chaque clic. Il est perdu partout si le clic ne donne rien."""
+    trouvees = {}
+    for joueur, point in points.items():
+        try:
+            trouvees[joueur] = trajectoire(
+                pistes, memes_pistes(identites, designer(pistes, *point)), nb_images, trou_max, cadre, coupures)
+        except ValueError:
+            trouvees[joueur] = [Position(image, Etat.PERDU) for image in range(nb_images)]
+    return trouvees

@@ -7,6 +7,7 @@ services:
       - ./sorties:/app/sorties
       - ./livrables:/app/livrables
       - ./configs:/app/configs:ro
+      - ./poids:/app/poids:ro  # détecteur de rugby (relais), facultatif
 
   # Vidéos officielles, à déposer dans donnees/ sous leur nom d'origine : docker compose up --build rendu
   rendu:

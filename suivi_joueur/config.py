@@ -64,6 +64,15 @@ class Numeros:
 
 
 @dataclass
+class Relais:
+    """Second suivi, fait avec un autre détecteur. Il part du clic, et le suivi habituel prend la suite quand il perd le joueur."""
+
+    poids: str | None = None         # poids RF-DETR du second détecteur ; vide : pas de relais
+    confiance_nouvelle: float = 0.6  # remplace suivi.confiance_nouvelle pour ce suivi
+    garder: str = "relais"           # relais, actuel (sans relais), ou deux : une vidéo de chaque, pour choisir à l'œil
+
+
+@dataclass
 class Rendu:
     largeur: int = 1280
     hauteur: int = 720
@@ -122,6 +131,7 @@ class Config:
     contour: Contour = field(default_factory=Contour)
     arbitre: Arbitre = field(default_factory=Arbitre)
     numeros: Numeros = field(default_factory=Numeros)
+    relais: Relais = field(default_factory=Relais)
     rendu: Rendu = field(default_factory=Rendu)
     joueur: Joueur = field(default_factory=Joueur)
     affichage: Affichage = field(default_factory=Affichage)
@@ -138,7 +148,7 @@ def _section(classe, valeurs: dict | None, nom: str):
 def charger(chemin: str | Path) -> Config:
     brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
     sections = {"cible": Cible, "detection": Detection, "suivi": Suivi, "contour": Contour, "arbitre": Arbitre,
-                "numeros": Numeros, "rendu": Rendu,
+                "numeros": Numeros, "relais": Relais, "rendu": Rendu,
                 "joueur": Joueur, "affichage": Affichage}
     for nom, classe in sections.items():
         brut[nom] = _section(classe, brut.get(nom), nom)
@@ -153,6 +163,8 @@ def charger(chemin: str | Path) -> Config:
         raise ValueError("Chaque élément de « cible.rappels » doit être [image, x, y]")
     if config.joueur.coin not in ("bas_gauche", "bas_droite"):
         raise ValueError(f"Coin inconnu : {config.joueur.coin} (choix : bas_gauche, bas_droite)")
+    if config.relais.garder not in ("relais", "actuel", "deux"):
+        raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux)")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:
         raise ValueError("La largeur et la hauteur du rendu doivent être paires (codec H.264)")
     return config

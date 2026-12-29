@@ -8,16 +8,18 @@ import time
 import traceback
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from . import apparence, arbitre, camera, cible, clic, config, contacts, contour, detection, evaluation, journal, maillots, moment, numeros
-from . import plans, rendu, silhouette, suivi, video
+from . import plans, relais, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
+FICHIERS = ("joueur_isole.mp4", "journal.csv")  # ce que « lancer » crée et que « livrer » copie
 PHOTOS = 36  # nombre maximal de photos sur la planche
 
 
@@ -185,8 +187,40 @@ def _planche(reglages: config.Config, pistes: np.ndarray) -> None:
     print(f"Planche : {chemin}\nUn joueur peut avoir plusieurs photos : prendre la première, où il est seul le plus longtemps.")
 
 
+def _entraine(reglages: config.Config) -> config.Config:
+    """Mêmes réglages, avec le détecteur du relais et un dossier à part pour ses résultats."""
+    return replace(
+        reglages, sortie=reglages.sortie / "relais", relais=config.Relais(),
+        detection=replace(reglages.detection, poids=reglages.relais.poids),
+        suivi=replace(reglages.suivi, confiance_nouvelle=reglages.relais.confiance_nouvelle))
+
+
 def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
     """Suit le joueur choisi. Renvoie toutes les pistes, celles du joueur, puis sa position à chaque image."""
+    if not reglages.relais.poids or reglages.relais.garder == "actuel":
+        return _suivre_seul(reglages)
+    suivis = []
+    for version in (_entraine(reglages), replace(reglages, relais=config.Relais())):
+        try:
+            suivis.append(_suivre_seul(version))
+        except ValueError as erreur:  # aucun joueur sous le clic pour ce détecteur : l'autre peut suffire
+            panne = erreur
+    if len(suivis) < 2:
+        if not suivis:
+            raise panne
+        return suivis[0]
+    (pistes, du_joueur, principal), (autres, siennes, secours) = suivis
+    ecart = int(pistes[:, 6].max()) + 1  # les numéros des deux suivis ne doivent pas se mélanger
+    autres[:, 6] += ecart
+    secours = [replace(p, piste=None if p.piste is None else p.piste + ecart) for p in secours]
+    positions, choix = relais.relayer(principal, secours, _points(reglages)[0][0])
+    # À chaque image, garder seulement les joueurs vus par le suivi utilisé.
+    pistes = np.concatenate([p[choix[p[:, 0].astype(int)] == rang] for rang, p in enumerate((pistes, autres))])
+    utilisees = {p.piste for p in positions}
+    return pistes, [p for p in [*du_joueur, *(n + ecart for n in siennes)] if p in utilisees], positions
+
+
+def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
     points = _points(reglages)
     pistes = _pistes(reglages, points)
     points = _preciser(reglages, pistes, points)
@@ -201,31 +235,60 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
 
 
 def lancer(reglages: config.Config) -> None:
+    """Crée la vidéo isolée et le journal, ou une version de chaque suivi si `relais.garder` vaut « deux »."""
+    poids, garder = Path(reglages.relais.poids or ""), reglages.relais.garder
+    if not reglages.relais.poids or garder != "deux":
+        if reglages.relais.poids and garder == "relais" and not poids.is_file():
+            raise FileNotFoundError(f"{poids} manque : le relais a besoin de ce fichier")
+        return _isoler(reglages, reglages.sortie)
+    # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
+    for dossier in (reglages.sortie, reglages.sortie / "actuel", reglages.sortie / "relais"):
+        for nom in FICHIERS:
+            (dossier / nom).unlink(missing_ok=True)
+    versions = {"actuel": replace(reglages, relais=config.Relais()), "relais": reglages}
+    if not poids.is_file():
+        print(f"{poids} manque : seule la version « actuel » est calculée")
+        del versions["relais"]
+    echecs = {}
+    for nom, version in versions.items():
+        print(f"Version « {nom} »")
+        try:
+            _isoler(version, reglages.sortie / nom)
+        except ValueError as erreur:  # aucun joueur sous le clic : l'autre version peut suffire
+            print(f"Version « {nom} » impossible : {erreur}")
+            echecs[nom] = erreur
+    if len(echecs) == len(versions):
+        raise next(iter(echecs.values()))
+    print("Regardez les vidéos, écrivez la meilleure dans relais.garder (actuel ou relais), puis relancez")
+
+
+def _isoler(reglages: config.Config, dossier: Path) -> None:
+    dossier.mkdir(parents=True, exist_ok=True)
     infos, cadence, coupures = video.infos(reglages.video), video.rythme(reglages.video), plans.coupures(reglages.video)
     if cadence.change:
         print(f"Vidéo ramenée à {infos.ips:.4g} images par seconde")
     if coupures:
         print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
     pistes, du_joueur, positions = suivre(reglages)
-    journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
+    journal.ecrire(dossier / "journal.csv", positions, infos.ips, cadence)
     print("Rendu en cours…")
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
-    rendu.rendre(images, positions, infos, reglages.sortie / "joueur_isole.mp4",
+    rendu.rendre(images, positions, infos, dossier / "joueur_isole.mp4",
                  reglages.rendu, boites_voisines(pistes, positions), reglages.joueur, reglages.affichage, coupures)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
-    print(f"Résultats dans {reglages.sortie}")
+    print(f"Résultats dans {dossier}")
 
 
 def livrer(reglages: config.Config) -> None:
     """Copie la vidéo isolée et le journal dans livrables/, seul dossier de résultats gardé par Git."""
     dossier = LIVRABLES / reglages.sortie.name
-    fichiers = [reglages.sortie / nom for nom in ("joueur_isole.mp4", "journal.csv")]
+    fichiers = [reglages.sortie / nom for nom in FICHIERS]
     for fichier in fichiers:
         if not fichier.is_file():
             raise FileNotFoundError(f"{fichier} manque : lancez d'abord « lancer »")
@@ -238,6 +301,8 @@ def livrer(reglages: config.Config) -> None:
 def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evaluation.Resultat], int]:
     """Mesure le suivi de chaque joueur annoté. Renvoie aussi le nombre d'images de la vidéo."""
     duree = _nb_images(reglages)
+    if reglages.relais.poids:
+        return _resultats_relais(reglages, attendus, duree), duree
 
     def mesurer(pistes: np.ndarray, clics: dict[int, clic.Clic]) -> list[evaluation.Resultat]:
         designees = evaluation.pistes_designees(pistes, clics)
@@ -262,6 +327,21 @@ def resultats(reglages: config.Config, attendus: np.ndarray) -> tuple[list[evalu
         if a_refaire or precis != point:
             mesures[rang] = mesurer(propres, {mesure.joueur: precis})[0]
     return mesures, duree
+
+
+def _resultats_relais(reglages: config.Config, attendus: np.ndarray, duree: int) -> list[evaluation.Resultat]:
+    if reglages.suivi.clic_confirme or reglages.suivi.clic_contour:
+        raise ValueError("Le relais ne se mesure pas encore avec suivi.clic_confirme ou suivi.clic_contour")
+    clics, suivis = evaluation.clics(attendus), []
+    for version in (_entraine(reglages), replace(reglages, relais=config.Relais())):
+        pistes = _pistes(version)
+        pistes, identites = _verifier_contacts(
+            version, pistes, _identites(version, pistes), evaluation.pistes_designees(pistes, clics))
+        pistes, identites = _utiliser_numeros(version, pistes, identites)
+        suivis.append(evaluation.positions(pistes, identites, clics, duree, _trou_max(version),
+                                           video.infos(version.video).cadre, plans.coupures(version.video)))
+    return [evaluation.mesurer(relais.relayer(suivis[0][joueur], suivis[1][joueur], image)[0], attendus, joueur)
+            for joueur, (image, _) in clics.items()]
 
 
 def evaluer(reglages: config.Config, annotations: Path) -> None:

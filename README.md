@@ -56,6 +56,8 @@ Pour traiter d'autres vidéos, comme les vidéos officielles :
    ```bash
    docker compose up rendu
    ```
+
+   Au rugby, le programme crée deux vidéos, `actuel` et `relais`. Écrivez la meilleure dans `configs/rendu/rugby.yaml` (`relais.garder`), puis relancez ce sport. `relais` demande le fichier `poids/rugby.pth`, absent du dépôt.
 4. Remplissez `livrables/`, le seul dossier de résultats gardé par Git, avec les vidéos, les journaux et une page qui les présente (environ 2 minutes par sport sans GPU) :
 
    ```bash
