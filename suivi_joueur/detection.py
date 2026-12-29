@@ -6,6 +6,7 @@ donc changer de cible ou de réglage de rendu ne les refait pas.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -61,6 +62,9 @@ def _charger_modele(reglages: Detection):
 def _cle(chemin_video: Path, reglages: Detection) -> str:
     etat = Path(chemin_video).stat()
     cle = [str(chemin_video), etat.st_size, etat.st_mtime_ns, reglages.modele, reglages.seuil, reglages.poids]
+    if reglages.poids and Path(reglages.poids).is_file():  # d'autres poids sous le même nom changent les détections
+        with open(reglages.poids, "rb") as fichier:
+            cle.append(hashlib.file_digest(fichier, "sha256").hexdigest())
     if (cadence := video.rythme(chemin_video)).change:  # les numéros d'image dépendent alors de ce choix
         cle += [cadence.ips, cadence.pas]
     return json.dumps(cle)

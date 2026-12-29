@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from . import maillots, plans, video
+from .apparence import LONGUEUR_MINIMALE, chevauchement
 from .config import Contour
 from .contour import Contoureur, boite_du_masque, coins_zone
 from .geometrie import iou
@@ -28,6 +29,7 @@ VOISINS = 3          # voisins les plus proches suivis en plus : le temps de cal
 MAILLOT_CHANGE = 0.6  # ressemblance des maillots sous laquelle une piste a changé de joueur
 MAILLOT_VOISIN = 0.3   # avance du maillot d'un voisin à partir de laquelle la piste est coupée
 GAIN_MAILLOT = 0.15  # gain de ressemblance des maillots qui suffit à confirmer une correction
+RESSEMBLANCE_MORCEAUX = 0.7  # minimum pour réunir deux morceaux après `separer_aux_contacts`
 TROU = 3             # images d'interruption à partir desquelles une piste est vérifiée
 
 
@@ -176,6 +178,30 @@ def couper(chemin_video: Path, pistes: np.ndarray, seuil_contact: float, cibles:
         coupees[(coupees[:, 6] == piste) & (coupees[:, 0] > max(fideles, default=debut)), 6] = nouvelle
         separees.add((piste, nouvelle))
     return coupees, separees
+
+
+def separer_aux_contacts(pistes: np.ndarray, seuil: float) -> tuple[np.ndarray, dict[int, int]]:
+    """Coupe chaque piste à l'image où elle touche le plus un autre joueur, à chaque contact.
+
+    C'est là que le suivi peut passer d'un joueur à l'autre. L'arbitre réunit ensuite les morceaux qui
+    se ressemblent. Renvoie les pistes, et pour chacune le numéro qu'elle portait avant la coupe.
+    """
+    coupees, origines = pistes.copy(), {int(piste): int(piste) for piste in np.unique(pistes[:, 6])}
+    contact = chevauchement(pistes)
+    for piste in list(origines):
+        lignes = np.flatnonzero(pistes[:, 6] == piste)
+        lignes = lignes[np.argsort(pistes[lignes, 0], kind="stable")]
+        touches = np.flatnonzero(contact[lignes] >= seuil)
+        if not len(touches):
+            continue
+        for groupe in np.split(touches, np.flatnonzero(np.diff(touches) > FUSION) + 1):
+            etendue = np.arange(groupe[0], groupe[-1] + 1)
+            coupe = etendue[contact[lignes[etendue]].argmax()]
+            if min(coupe, len(lignes) - coupe) >= LONGUEUR_MINIMALE:
+                nouvelle = max(origines) + 1
+                coupees[lignes[coupe:], 6] = nouvelle
+                origines[nouvelle] = piste
+    return coupees, origines
 
 
 def _voisins(pistes: np.ndarray, debut: int, fin: int, piste: int) -> set[int]:

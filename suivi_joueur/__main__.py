@@ -120,7 +120,19 @@ def _utiliser_numeros(
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    identites = arbitre.regrouper(pistes, empreintes, reglages.arbitre, lectures, couleurs, _trajets(reglages, pistes),
+    reunion = reglages.arbitre
+    if reunion.coupe_contact:
+        avant = pistes
+        pistes, origines = contacts.separer_aux_contacts(avant, reglages.arbitre.coupe_contact)
+        # Toutes les vues servent ici : celles qui touchent la coupe disent le mieux si le joueur est resté le même.
+        vecteurs = apparence.de_chaque_detection(reglages.video, avant[:, :6], reglages.sortie / "empreintes_morceaux.npz")
+        empreintes = {piste: vues for piste in origines
+                      if len(vues := vecteurs[(pistes[:, 6] == piste) & vecteurs.any(axis=1)])}
+        reunion = replace(reunion, ressemblance=contacts.RESSEMBLANCE_MORCEAUX, ecart=0.0)
+        couleurs = {piste: couleurs[origine] for piste, origine in origines.items() if origine in couleurs}
+        lectures = numeros.renommer(lectures, avant, pistes)
+        print(f"Contacts : {len(origines) - len(np.unique(avant[:, 6]))} coupes")
+    identites = arbitre.regrouper(pistes, empreintes, reunion, lectures, couleurs, _trajets(reglages, pistes),
                                   plans.coupures(reglages.video))
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
@@ -191,6 +203,7 @@ def _entraine(reglages: config.Config) -> config.Config:
     """Mêmes réglages, avec le détecteur du relais et un dossier à part pour ses résultats."""
     return replace(
         reglages, sortie=reglages.sortie / "relais", relais=config.Relais(),
+        arbitre=replace(reglages.arbitre, coupe_contact=0.0),  # découpage étudié seulement avec le détecteur habituel
         detection=replace(reglages.detection, poids=reglages.relais.poids),
         suivi=replace(reglages.suivi, confiance_nouvelle=reglages.relais.confiance_nouvelle))
 
@@ -205,11 +218,17 @@ def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.P
             suivis.append(_suivre_seul(version))
         except ValueError as erreur:  # aucun joueur sous le clic pour ce détecteur : l'autre peut suffire
             panne = erreur
+            if reglages.relais.garder == "controle" and version.sortie == reglages.sortie:
+                raise  # le témoin ne montre jamais le joueur à la place du suivi habituel
     if len(suivis) < 2:
         if not suivis:
             raise panne
         return suivis[0]
     (pistes, du_joueur, principal), (autres, siennes, secours) = suivis
+    if reglages.relais.garder == "controle":
+        positions = relais.controler(secours, principal)
+        utilisees = {p.piste for p in positions}
+        return autres, [p for p in siennes if p in utilisees], positions
     ecart = int(pistes[:, 6].max()) + 1  # les numéros des deux suivis ne doivent pas se mélanger
     autres[:, 6] += ecart
     secours = [replace(p, piste=None if p.piste is None else p.piste + ecart) for p in secours]
@@ -238,7 +257,7 @@ def lancer(reglages: config.Config) -> None:
     """Crée la vidéo isolée et le journal, ou une version de chaque suivi si `relais.garder` vaut « deux »."""
     poids, garder = Path(reglages.relais.poids or ""), reglages.relais.garder
     if not reglages.relais.poids or garder != "deux":
-        if reglages.relais.poids and garder == "relais" and not poids.is_file():
+        if reglages.relais.poids and garder in ("relais", "controle") and not poids.is_file():
             raise FileNotFoundError(f"{poids} manque : le relais a besoin de ce fichier")
         return _isoler(reglages, reglages.sortie)
     # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
@@ -340,6 +359,8 @@ def _resultats_relais(reglages: config.Config, attendus: np.ndarray, duree: int)
         pistes, identites = _utiliser_numeros(version, pistes, identites)
         suivis.append(evaluation.positions(pistes, identites, clics, duree, _trou_max(version),
                                            video.infos(version.video).cadre, plans.coupures(version.video)))
+    if reglages.relais.garder == "controle":
+        return [evaluation.mesurer(relais.controler(suivis[1][joueur], suivis[0][joueur]), attendus, joueur) for joueur in clics]
     return [evaluation.mesurer(relais.relayer(suivis[0][joueur], suivis[1][joueur], image)[0], attendus, joueur)
             for joueur, (image, _) in clics.items()]
 

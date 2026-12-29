@@ -55,6 +55,7 @@ class Arbitre:
     ecart: float = 0.02         # avance exigée sur le deuxième candidat
     trajet: float = 0.0         # poids du trajet : avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré)
     meme_equipe: float = 0.65   # minimum pour croire deux pistes au même numéro ; deux adversaires peuvent le partager
+    coupe_contact: float = 0.0  # IoU avec un voisin à partir duquel chaque piste est coupée avant la dernière réunion (0 = jamais)
     apparence: Path | None = None  # poids SOLIDER ; les trois seuils ci-dessus dépendent du modèle. Vide : OSNet
 
 
@@ -69,7 +70,9 @@ class Relais:
 
     poids: str | None = None         # poids RF-DETR du second détecteur ; vide : pas de relais
     confiance_nouvelle: float = 0.6  # remplace suivi.confiance_nouvelle pour ce suivi
-    garder: str = "relais"           # relais, actuel (sans relais), ou deux : une vidéo de chaque, pour choisir à l'œil
+    # relais, actuel (sans relais), deux : une vidéo de chaque, pour choisir à l'œil, ou controle : le suivi habituel
+    # reste seul à montrer le joueur, et écrit PERDU quand le second suivi montre nettement un autre endroit.
+    garder: str = "relais"
 
 
 @dataclass
@@ -163,8 +166,12 @@ def charger(chemin: str | Path) -> Config:
         raise ValueError("Chaque élément de « cible.rappels » doit être [image, x, y]")
     if config.joueur.coin not in ("bas_gauche", "bas_droite"):
         raise ValueError(f"Coin inconnu : {config.joueur.coin} (choix : bas_gauche, bas_droite)")
-    if config.relais.garder not in ("relais", "actuel", "deux"):
-        raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux)")
+    if config.relais.garder not in ("relais", "actuel", "deux", "controle"):
+        raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux, controle)")
+    if config.arbitre.coupe_contact and not (config.arbitre.actif and config.numeros.actif):
+        raise ValueError("arbitre.coupe_contact demande arbitre.actif et numeros.actif")
+    if config.arbitre.coupe_contact and config.arbitre.apparence:
+        raise ValueError("arbitre.coupe_contact n'est réglé que pour OSNet : laisser arbitre.apparence vide")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:
         raise ValueError("La largeur et la hauteur du rendu doivent être paires (codec H.264)")
     return config
