@@ -56,6 +56,7 @@ class Arbitre:
     trajet: float = 0.0         # poids du trajet : avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré)
     meme_equipe: float = 0.65   # minimum pour croire deux pistes au même numéro ; deux adversaires peuvent le partager
     coupe_contact: float = 0.0  # IoU avec un voisin à partir duquel chaque piste est coupée avant la dernière réunion (0 = jamais)
+    continuite: float = 0.0     # après cette coupe, avantage donné à deux morceaux de la même piste (0 = toutes les pistes à égalité)
     apparence: Path | None = None  # poids SOLIDER ; les trois seuils ci-dessus dépendent du modèle. Vide : OSNet
 
 
@@ -170,6 +171,8 @@ def charger(chemin: str | Path) -> Config:
         raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux, controle)")
     if config.arbitre.coupe_contact and not (config.arbitre.actif and config.numeros.actif):
         raise ValueError("arbitre.coupe_contact demande arbitre.actif et numeros.actif")
+    if config.arbitre.continuite and not config.arbitre.coupe_contact:
+        raise ValueError("arbitre.continuite ne sert qu'avec arbitre.coupe_contact")
     if config.arbitre.coupe_contact and config.arbitre.apparence:
         raise ValueError("arbitre.coupe_contact n'est réglé que pour OSNet : laisser arbitre.apparence vide")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:

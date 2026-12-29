@@ -120,7 +120,7 @@ def _utiliser_numeros(
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    reunion = reglages.arbitre
+    reunion, origines = reglages.arbitre, {}
     if reunion.coupe_contact:
         avant = pistes
         pistes, origines = contacts.separer_aux_contacts(avant, reglages.arbitre.coupe_contact)
@@ -132,7 +132,12 @@ def _utiliser_numeros(
         couleurs = {piste: couleurs[origine] for piste, origine in origines.items() if origine in couleurs}
         lectures = numeros.renommer(lectures, avant, pistes)
         print(f"Contacts : {len(origines) - len(np.unique(avant[:, 6]))} coupes")
-    identites = arbitre.regrouper(pistes, empreintes, reunion, lectures, couleurs, _trajets(reglages, pistes),
+    trajets = _trajets(reglages, pistes)
+    if reunion.continuite:
+        # L'avantage de continuité s'ajoute à celui du trajet : les deux sont pesés ici, plus dans l'arbitre.
+        trajets = contacts.liens(origines, reunion.continuite, trajets, reunion.trajet)
+        reunion = replace(reunion, trajet=1.0)
+    identites = arbitre.regrouper(pistes, empreintes, reunion, lectures, couleurs, trajets,
                                   plans.coupures(reglages.video))
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites

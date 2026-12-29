@@ -6,7 +6,8 @@ import pytest
 from suivi_joueur import __main__ as programme
 from suivi_joueur import apparence, config, detection
 from suivi_joueur.cible import Etat, Position
-from suivi_joueur.contacts import separer_aux_contacts
+from suivi_joueur.arbitre import regrouper
+from suivi_joueur.contacts import liens, separer_aux_contacts
 from suivi_joueur.numeros import Lecture, renommer
 from suivi_joueur.relais import controler
 
@@ -42,6 +43,27 @@ def test_une_lecture_suit_son_morceau():
     apres, _ = separer_aux_contacts(avant, 0.4)
     lectures = renommer([Lecture(3, 1, "7", 0.9), Lecture(15, 1, "7", 0.9)], avant, apres)
     assert [l.piste for l in lectures] == [1, 3]
+
+
+def test_a_ressemblance_egale_deux_morceaux_de_la_meme_piste_restent_ensemble():
+    pistes, origines = separer_aux_contacts(croisement(), 0.4)
+    empreintes = {1: np.array([[1.0, 0.0]]), 2: np.array([[0.99, 0.141]]), 3: np.array([[0.99, 0.141]]), 4: np.array([[1.0, 0.0]])}
+    reglages = config.Arbitre(ressemblance=0.7, ecart=0.0, trajet=1.0)
+    assert regrouper(pistes, empreintes, reglages) == {1: 1, 2: 2, 3: 2, 4: 1}
+    assert regrouper(pistes, empreintes, reglages, trajets=liens(origines, 0.06, None, 0.0)) == {1: 1, 2: 2, 3: 1, 4: 2}
+
+
+def test_la_continuite_s_ajoute_au_trajet():
+    trajets = {(1, 2): 1.0, (2, 1): -np.inf, (1, 3): 0.5, (3, 1): 0.0, (2, 3): 0.0, (3, 2): 0.0}
+    resultat = liens({1: 1, 2: 2, 3: 1}, 0.06, trajets, 0.05)
+    assert resultat[1, 2] == 0.05 and resultat[2, 1] == -np.inf and resultat[1, 3] == pytest.approx(0.085)
+
+
+def test_la_continuite_seule_est_refusee(tmp_path):
+    fichier = tmp_path / "c.yaml"
+    fichier.write_text("video: v.mp4\nsortie: s\ncible: {image: 0, point: [1, 1]}\narbitre: {continuite: 0.06}\n")
+    with pytest.raises(ValueError, match="continuite"):
+        config.charger(fichier)
 
 
 def suivi(*places):
