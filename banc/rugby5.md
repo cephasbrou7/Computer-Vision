@@ -1,0 +1,38 @@
+# Rugby : couper les pistes aux contacts, règle écrite avant la mesure
+
+Écrit le 29 décembre 2026, avant de recevoir les vidéos de la mesure et avant toute annotation.
+
+**D'où vient l'idée.** Deux IA externes ont relu le projet. Copilot proposait de découper les pistes avant de les réunir, et toutes deux de s'abstenir quand le suivi n'est pas sûr. Leurs idées ont été essayées sur des pistes déjà calculées. La découpe de l'article GTA et les portraits multiples n'apportent rien ici. Couper à chaque contact semble utile.
+
+**Ce que fait la version mesurée.**
+
+1. Le suivi habituel est calculé comme aujourd'hui.
+2. Chaque piste est coupée à l'image où elle touche le plus un autre joueur (`arbitre.coupe_contact: 0.4`), si chaque morceau garde au moins 5 images.
+3. L'arbitre réunit les morceaux qui se ressemblent : ressemblance 0,7, sans écart exigé. Il compare toutes les vues dégagées de chaque morceau.
+4. Le [détecteur entraîné sur le rugby](rugby3.md) sert de témoin (`relais.garder: controle`). Quand il montre un autre endroit (IoU sous 0,1) pendant 5 images de suite, le programme écrit `PERDU`. Il ne montre jamais le joueur à la place du suivi habituel.
+
+**Ce que donnent les 22 extraits déjà utilisés** (150 joueurs, un clic sur la première image, juste / ailleurs) :
+
+| | Actuel | Version mesurée |
+|---|---|---|
+| 12 extraits de réglage | 78,4 / 4,5 | 82,2 / 3,2 |
+| 10 autres extraits | 75,2 / 3,4 | 79,6 / 4,6 |
+| Les 22 | 76,9 / 4,0 | 81,0 / 3,8 |
+
+Ces chiffres ne prouvent rien, pour trois raisons :
+
+- environ 80 variantes ont été comparées sur ces mêmes extraits ;
+- le gain vient surtout de deux extraits (`canada`, de 51 à 90 %, et `k725`, de 36 à 75 %, un seul joueur) ; `es2` recule de 96 à 85 % ;
+- le choix des vues compte beaucoup. Avec les huit vues les plus dégagées, comme ailleurs dans le programme, le score tombe à 71,1 / 3,3. Avec des vues tirées au hasard, il va de 78,3 à 81,7. Toutes les vues sont donc gardées, pour ne pas dépendre d'un tirage.
+
+## La mesure
+
+- **Les vidéos.** Des vidéos libres de Wikimedia Commons, de passages jamais utilisés ici. On garde les dix premières de la liste ci-dessous qui conviennent. Une vidéo qui montre un match déjà utilisé, ou déjà retenu plus haut dans la liste, est écartée et signalée.
+- **Le passage.** Le premier de la vidéo qui montre du jeu, sans changement de plan, avec au moins cinq joueurs reconnaissables sur sa première image. 250 images, ou moins si le plan est plus court, avec un minimum de 150. Il est choisi à l'œil, sans lancer le suivi.
+- **Les annotations.** Publiées avant de lancer les suivis, avec les règles des mesures précédentes : un clic au centre de chaque joueur connu à la première image, sans numéro ni rappel ; un joueur connu sur moins de 50 images est retiré.
+- **Une seule mesure**, avec le programme figé dans Git : version actuelle, puis version ci-dessus.
+- **S'il y a moins de dix passages valables**, la mesure n'est pas lancée avant d'avoir complété la liste.
+
+**La décision.** La nouvelle version est adoptée au rugby si, en moyenne sur les dix passages, les images justes montent d'au moins 2 points sans hausse des images ailleurs. Sinon, le programme actuel reste. Le résultat est publié dans les deux cas. Les 47 % du test final restent le score officiel du rugby.
+
+**Liste, dans l'ordre.** Oyonnax – Bourg-en-Bresse 2018-2019 ; Maroochydore try at Uni ; Uni – Caloundra, 26 avril 2014 ; Uruguay – Russie 2015 (Try) ; Uruguay – Chili 2016 (vidéo 1) ; puis Challenger de Montevideo 2024 : hommes samedi V1, V4, V5, V6, hommes dimanche V3, V5, V7, femmes samedi V1, V3, femmes dimanche V1.

@@ -24,6 +24,8 @@ Mesuré une seule fois, le 25 et le 26 décembre 2026, avec le programme figé. 
 
 Intervalle à 95 % de la moyenne : de 67,7 à 79,3 % pour la version figée, de 65,5 à 77,9 % avec des réglages communs, de 49,2 à 61,0 % pour le suivi seul. Écart entre la version figée et les réglages communs : de +0,1 à +4,0 points. Écart avec le suivi seul : de +13,4 à +23,3 points.
 
+Précision ajoutée le 29 décembre 2026 : ces intervalles tirent au sort les joueurs, mais gardent les mêmes matchs. En tirant aussi les matchs, celui de la version figée va de 62 à 84 %. C'est ce chiffre qu'il faut citer pour parler d'autres matchs. Les scores ne changent pas.
+
 Sur 95 joueurs, 58 sont suivis correctement dans au moins 95 % des images, et 17 dans moins de la moitié.
 
 ## Ce que nous en concluons

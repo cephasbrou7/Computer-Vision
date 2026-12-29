@@ -30,6 +30,8 @@ def empreintes(chemin_video: Path, pistes: np.ndarray, cache: Path, poids: Path 
     Les vues sont dans l'ordre du temps. `poids` désigne un modèle SOLIDER ; sans lui, c'est OSNet.
     """
     vues = choisir_vues(pistes)
+    if not len(vues):  # aucune piste assez longue
+        return {}
     encodeur = f"solider_{hashlib.sha256(poids.read_bytes()).hexdigest()[:12]}" if poids else ENCODEUR
     connus = _lire_cache(cache, encodeur)
     # Une vue ne dépend que de l'image et de la boîte : corriger un numéro de piste ne la recalcule pas.
@@ -48,13 +50,13 @@ def de_chaque_detection(chemin_video: Path, detections: np.ndarray, cache: Path)
 
     Une vue où deux joueurs se superposent montre un peu des deux : s'en servir ferait suivre le mauvais.
     """
-    chevauchement = _chevauchement(detections)
+    recouvrement = chevauchement(detections)
     cle = hashlib.sha256(f"{ENCODEUR} {VUE_DEGAGEE}".encode() + detections.tobytes()).hexdigest()
     if cache.is_file():
         with np.load(cache) as contenu:
             if str(contenu["cle"]) == cle:
                 return contenu["vecteurs"]
-    degagees = chevauchement <= VUE_DEGAGEE
+    degagees = recouvrement <= VUE_DEGAGEE
     if not degagees.any():
         return np.zeros((len(detections), 1), np.float32)
     trouves = _encoder(chemin_video, detections[degagees], None)
@@ -67,7 +69,7 @@ def de_chaque_detection(chemin_video: Path, detections: np.ndarray, cache: Path)
 
 def choisir_vues(pistes: np.ndarray) -> np.ndarray:
     """Choisit des vues réparties dans le temps, où le joueur est dégagé et net."""
-    qualite = pistes[:, 5] - 2 * _chevauchement(pistes)
+    qualite = pistes[:, 5] - 2 * chevauchement(pistes)
 
     choisies = []
     for piste in np.unique(pistes[:, 6]):
@@ -79,7 +81,7 @@ def choisir_vues(pistes: np.ndarray) -> np.ndarray:
     return pistes[np.sort(np.array(choisies, dtype=int))]
 
 
-def _chevauchement(boites: np.ndarray) -> np.ndarray:
+def chevauchement(boites: np.ndarray) -> np.ndarray:
     """Pour chaque ligne (image, boîte…), le plus grand IoU avec une autre boîte de la même image."""
     resultat = np.zeros(len(boites))
     for image in np.unique(boites[:, 0]):

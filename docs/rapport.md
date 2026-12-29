@@ -87,7 +87,7 @@ Le banc a servi plusieurs fois à accepter ou à refuser un changement. Son scor
 - **Nos réglages par sport comptent peu** : 1,9 point, dû surtout à trois joueurs. Avec le même réglage partout, le programme resterait proche de son score. C'est plutôt rassurant : il ne dépend pas d'ajustements fins.
 - **L'architecture compte beaucoup** : 18 points de plus que le suivi seul.
 
-Avec 95 joueurs, la moyenne se situe entre 68 et 79 % (intervalle à 95 %). Les images ailleurs sont à 4,9 %. Le détail est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
+L'intervalle à 95 % va de 62 à 84 % : il est large, parce que le test ne compte que trois matchs par sport. Les images ailleurs sont à 4,9 %. Le détail est dans [RESULTAT.md](../banc/test_final/RESULTAT.md).
 
 **Un second essai au rugby, sans gain.** Nous avons rouvert les réglages du rugby seulement, avec huit extraits d'autres matchs. Deux corrections sur quatre y semblaient utiles. Mesurées une seule fois sur quatre matchs jamais vus (29 joueurs), elles n'apportent rien : 63,1 % avant comme après. Nous ne les avons donc pas gardées. Cette mesure précise le défaut : le programme suit bien les joueurs filmés de loin (83 et 85 %), mais perd ceux qui sortent de l'image juste après le clic (34 et 51 % sur les matchs filmés de près). Le détail est dans [banc/rugby](../banc/rugby/RESULTAT.md).
 

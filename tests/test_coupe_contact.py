@@ -1,0 +1,110 @@
+"""Découpage aux contacts et contrôle par un second suivi."""
+
+import numpy as np
+import pytest
+
+from suivi_joueur import __main__ as programme
+from suivi_joueur import apparence, config, detection
+from suivi_joueur.cible import Etat, Position
+from suivi_joueur.contacts import separer_aux_contacts
+from suivi_joueur.numeros import Lecture, renommer
+from suivi_joueur.relais import controler
+
+
+def piste(numero, places, debut=0):
+    return [(debut + i, x, 0, x + 10, 20, 0.9, numero) for i, x in enumerate(places)]
+
+
+def croisement():
+    """La piste 2 vient toucher la piste 1 à l'image 10, puis repart."""
+    return np.array(piste(1, [100] * 21) + piste(2, [100 - 5 * abs(i - 10) + 2 for i in range(21)]), dtype=float)
+
+
+def test_chaque_piste_est_coupee_au_plus_fort_du_contact():
+    pistes, origines = separer_aux_contacts(croisement(), 0.4)
+    assert origines == {1: 1, 2: 2, 3: 1, 4: 2}
+    assert pistes[pistes[:, 6] == 3, 0].tolist() == list(range(10, 21))
+    assert pistes[:, :6].tolist() == croisement()[:, :6].tolist()
+
+
+def test_sans_contact_rien_n_est_coupe():
+    pistes = np.array(piste(1, [0] * 20) + piste(2, [100] * 20), dtype=float)
+    assert np.array_equal(separer_aux_contacts(pistes, 0.4)[0], pistes)
+
+
+def test_un_morceau_trop_court_n_est_pas_cree():
+    pistes = np.array(piste(1, [0] * 20) + piste(2, [0, 0, 100, 100, 100, 100, 100]), dtype=float)
+    assert separer_aux_contacts(pistes, 0.4)[1] == {1: 1, 2: 2}
+
+
+def test_une_lecture_suit_son_morceau():
+    avant = croisement()
+    apres, _ = separer_aux_contacts(avant, 0.4)
+    lectures = renommer([Lecture(3, 1, "7", 0.9), Lecture(15, 1, "7", 0.9)], avant, apres)
+    assert [l.piste for l in lectures] == [1, 3]
+
+
+def suivi(*places):
+    return [Position(i, Etat.PERDU) if x is None else Position(i, Etat.SUIVI, 0, (x, 0, x + 10, 20)) for i, x in enumerate(places)]
+
+
+def vus(positions):
+    return [p.boite is not None for p in positions]
+
+
+def test_une_contradiction_durable_efface_aussi_son_debut():
+    assert vus(controler(suivi(*[0] * 8), suivi(0, 50, 50, 50, 50, 50, 0, 0))) == [True] + [False] * 5 + [True] * 2
+
+
+def test_une_contradiction_breve_ou_un_temoin_absent_ne_changent_rien():
+    principal = suivi(*[0] * 8)
+    assert controler(principal, suivi(0, 50, 50, 50, 50, 0, 50, 50)) == principal
+    assert controler(principal, suivi(*[None] * 8)) == principal
+
+
+def test_le_temoin_ne_montre_jamais_le_joueur_a_la_place_du_suivi():
+    assert vus(controler(suivi(0, None, None), suivi(0, 0, 0))) == [True, False, False]
+
+
+def reglages(tmp_path, **options):
+    return config.Config(video=tmp_path / "v.mp4", sortie=tmp_path, relais=config.Relais(poids="x.pth", garder="controle"),
+                         arbitre=config.Arbitre(coupe_contact=0.4), **options)
+
+
+def test_le_programme_garde_le_suivi_habituel_et_le_fait_controler(tmp_path, monkeypatch):
+    versions = []
+
+    def seul(version):
+        versions.append(version)
+        x = 50 if version.detection.poids else 0
+        return np.array(piste(0, [x] * 6), dtype=float), [0], suivi(*[0] * 6) if x == 0 else suivi(0, *[50] * 5)
+
+    monkeypatch.setattr(programme, "_suivre_seul", seul)
+    pistes, du_joueur, positions = programme.suivre(reglages(tmp_path))
+    assert [v.arbitre.coupe_contact for v in versions] == [0.0, 0.4]
+    assert pistes[0, 1] == 0 and vus(positions) == [True] + [False] * 5
+
+
+def test_sans_le_suivi_habituel_le_temoin_ne_suffit_pas(tmp_path, monkeypatch):
+    def seul(version):
+        if not version.detection.poids:
+            raise ValueError("personne")
+        return np.array(piste(0, [0] * 6), dtype=float), [0], suivi(*[0] * 6)
+
+    monkeypatch.setattr(programme, "_suivre_seul", seul)
+    with pytest.raises(ValueError, match="personne"):
+        programme.suivre(reglages(tmp_path))
+
+
+def test_des_pistes_toutes_trop_courtes_ne_donnent_pas_d_empreinte(tmp_path):
+    assert apparence.empreintes(tmp_path / "v.mp4", np.array(piste(1, [0] * 3), dtype=float), tmp_path / "c.npz") == {}
+
+
+def test_d_autres_poids_sous_le_meme_nom_refont_la_detection(tmp_path, monkeypatch):
+    monkeypatch.setattr(detection.video, "rythme", lambda _: type("R", (), {"change": False})())
+    video, poids = tmp_path / "v.mp4", tmp_path / "p.pth"
+    video.touch()
+    poids.write_bytes(b"ancien")
+    cle = detection._cle(video, config.Detection(poids=str(poids)))
+    poids.write_bytes(b"nouveau")
+    assert detection._cle(video, config.Detection(poids=str(poids))) != cle

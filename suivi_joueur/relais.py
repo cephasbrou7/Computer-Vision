@@ -10,12 +10,31 @@ from collections import deque
 
 import numpy as np
 
-from .cible import Position
+from .cible import Etat, Position
 from .geometrie import iou
 
 MEMOIRE = 15    # dernières images où les deux suivis donnent une position
 ACCORD = 0.5    # part de ces images où ils doivent montrer le même joueur
 MEME_BOITE = 0.5  # IoU à partir duquel ils montrent le même joueur
+
+CONTRAIRE = 0.1   # IoU sous lequel les deux suivis montrent deux endroits différents
+DUREE_CONTRAIRE = 5  # images de suite avant de ne plus croire le suivi habituel
+
+
+def controler(suivi: list[Position], temoin: list[Position]) -> list[Position]:
+    """Renvoie `suivi`, avec PERDU partout où `temoin` montre nettement un autre endroit pendant plusieurs images."""
+    resultat, debut = list(suivi), None
+    for image, (position, autre) in enumerate(zip(suivi, temoin)):
+        contraire = None not in (position.boite, autre.boite) and iou(
+            np.array(position.boite), np.array([autre.boite]))[0] < CONTRAIRE
+        if not contraire:
+            debut = None
+            continue
+        debut = image if debut is None else debut
+        if image - debut + 1 >= DUREE_CONTRAIRE:
+            for perdue in range(debut, image + 1):
+                resultat[perdue] = Position(perdue, Etat.PERDU)
+    return resultat
 
 
 def relayer(principal: list[Position], secours: list[Position], clic: int) -> tuple[list[Position], np.ndarray]:

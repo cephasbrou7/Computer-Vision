@@ -104,6 +104,12 @@ def ajouter_choix(lectures: list[Lecture], piste: int, image: int, numero: str) 
     return lectures + [Lecture(image, piste, numero, 1.0)] * POIDS_UTILISATEUR
 
 
+def renommer(lectures: list[Lecture], avant: np.ndarray, apres: np.ndarray) -> list[Lecture]:
+    """Donne à chaque lecture le nouveau numéro de sa piste. `avant` et `apres` ont les mêmes lignes."""
+    nouveaux = {(int(a[0]), int(a[6])): int(b[6]) for a, b in zip(avant, apres)}
+    return [Lecture(l.image, nouveaux.get((l.image, l.piste), l.piste), l.numero, l.confiance) for l in lectures]
+
+
 def separer(
     pistes: np.ndarray, lectures: list[Lecture], empreintes: dict[int, np.ndarray],
     couleurs: dict[int, np.ndarray] | None = None, meme_equipe: float = 0.65,
