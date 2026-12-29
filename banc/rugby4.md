@@ -52,3 +52,7 @@ Chiffres en %. « Ailleurs » : images où le programme montre un autre endroit 
 Ces passages sont plus faciles que ceux du test final : 89 % n'est pas un progrès sur les 47 %, qui restent le score officiel du rugby.
 
 **Ce que la mesure apprend.** Six joueurs gagnent plus de 10 points, quatre en perdent plus de 10. Trois de ces quatre échecs ont la même forme : dans la première seconde après le clic, le suivi du détecteur entraîné part sur un voisin collé au joueur, et le suivi habituel n'a plus la main. Si l'on pouvait garder pour chaque joueur la meilleure des deux vidéos, on aurait 97,3 % juste et 2,7 % ailleurs. C'est un plafond calculé après coup avec les réponses, pas un score du programme.
+
+## Ce qu'on en fait
+
+Le 29 décembre 2026, Cephas a choisi de créer les deux vidéos pour la vidéo officielle de rugby et de garder la meilleure à l'œil (`relais.garder: deux` dans `configs/rendu/rugby.yaml`). C'est une aide humaine, comme un second clic : aucun score automatique ne la compte.

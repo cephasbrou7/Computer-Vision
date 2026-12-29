@@ -11,6 +11,12 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
+# Deux suivis au rugby. « deux » crée une vidéo de chaque, dans sorties/rendu/rugby/actuel et .../relais.
+# Regarder les deux, écrire ici la meilleure (actuel ou relais), puis relancer.
+relais:
+  poids: poids/rugby.pth   # détecteur entraîné sur le rugby, à déposer dans poids/
+  garder: deux
+
 joueur:           # une information inconnue reste vide : ""
   nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette
   numero: ""      # seulement s'il est certain, car il aide aussi à reconnaître le joueur

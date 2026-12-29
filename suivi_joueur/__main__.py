@@ -19,6 +19,7 @@ from . import plans, relais, rendu, silhouette, suivi, video
 from .etiquette import boites_voisines
 
 LIVRABLES = Path("livrables")
+FICHIERS = ("joueur_isole.mp4", "journal.csv")  # ce que « lancer » crée et que « livrer » copie
 PHOTOS = 36  # nombre maximal de photos sur la planche
 
 
@@ -196,7 +197,7 @@ def _entraine(reglages: config.Config) -> config.Config:
 
 def suivre(reglages: config.Config) -> tuple[np.ndarray, list[int], list[cible.Position]]:
     """Suit le joueur choisi. Renvoie toutes les pistes, celles du joueur, puis sa position à chaque image."""
-    if not reglages.relais.poids:
+    if not reglages.relais.poids or reglages.relais.garder == "actuel":
         return _suivre_seul(reglages)
     suivis = []
     for version in (_entraine(reglages), replace(reglages, relais=config.Relais())):
@@ -234,31 +235,60 @@ def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[c
 
 
 def lancer(reglages: config.Config) -> None:
+    """Crée la vidéo isolée et le journal, ou une version de chaque suivi si `relais.garder` vaut « deux »."""
+    poids, garder = Path(reglages.relais.poids or ""), reglages.relais.garder
+    if not reglages.relais.poids or garder != "deux":
+        if reglages.relais.poids and garder == "relais" and not poids.is_file():
+            raise FileNotFoundError(f"{poids} manque : le relais a besoin de ce fichier")
+        return _isoler(reglages, reglages.sortie)
+    # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
+    for dossier in (reglages.sortie, reglages.sortie / "actuel", reglages.sortie / "relais"):
+        for nom in FICHIERS:
+            (dossier / nom).unlink(missing_ok=True)
+    versions = {"actuel": replace(reglages, relais=config.Relais()), "relais": reglages}
+    if not poids.is_file():
+        print(f"{poids} manque : seule la version « actuel » est calculée")
+        del versions["relais"]
+    echecs = {}
+    for nom, version in versions.items():
+        print(f"Version « {nom} »")
+        try:
+            _isoler(version, reglages.sortie / nom)
+        except ValueError as erreur:  # aucun joueur sous le clic : l'autre version peut suffire
+            print(f"Version « {nom} » impossible : {erreur}")
+            echecs[nom] = erreur
+    if len(echecs) == len(versions):
+        raise next(iter(echecs.values()))
+    print("Regardez les vidéos, écrivez la meilleure dans relais.garder (actuel ou relais), puis relancez")
+
+
+def _isoler(reglages: config.Config, dossier: Path) -> None:
+    dossier.mkdir(parents=True, exist_ok=True)
     infos, cadence, coupures = video.infos(reglages.video), video.rythme(reglages.video), plans.coupures(reglages.video)
     if cadence.change:
         print(f"Vidéo ramenée à {infos.ips:.4g} images par seconde")
     if coupures:
         print("Changements de plan : " + ", ".join(f"{image / infos.ips:.1f} s" for image in coupures))
     pistes, du_joueur, positions = suivre(reglages)
-    journal.ecrire(reglages.sortie / "journal.csv", positions, infos.ips, cadence)
+    journal.ecrire(dossier / "journal.csv", positions, infos.ips, cadence)
     print("Rendu en cours…")
     debut = time.perf_counter()
     if reglages.rendu.silhouette:
         images = silhouette.silhouettes(reglages.video, positions, contour.Contoureur(reglages.contour.modele))
     else:
         images = ((image, None) for image in video.lire(reglages.video))
-    rendu.rendre(images, positions, infos, reglages.sortie / "joueur_isole.mp4",
+    rendu.rendre(images, positions, infos, dossier / "joueur_isole.mp4",
                  reglages.rendu, boites_voisines(pistes, positions), reglages.joueur, reglages.affichage, coupures)
     print(f"Rendu : {time.perf_counter() - debut:.1f} s")
     etats = Counter(p.etat.value for p in positions)
     print(f"Joueur suivi (pistes {', '.join(map(str, du_joueur))}) : " + ", ".join(f"{etat} {n}/{len(positions)}" for etat, n in etats.items()))
-    print(f"Résultats dans {reglages.sortie}")
+    print(f"Résultats dans {dossier}")
 
 
 def livrer(reglages: config.Config) -> None:
     """Copie la vidéo isolée et le journal dans livrables/, seul dossier de résultats gardé par Git."""
     dossier = LIVRABLES / reglages.sortie.name
-    fichiers = [reglages.sortie / nom for nom in ("joueur_isole.mp4", "journal.csv")]
+    fichiers = [reglages.sortie / nom for nom in FICHIERS]
     for fichier in fichiers:
         if not fichier.is_file():
             raise FileNotFoundError(f"{fichier} manque : lancez d'abord « lancer »")

@@ -69,6 +69,7 @@ class Relais:
 
     poids: str | None = None         # poids RF-DETR du second détecteur ; vide : pas de relais
     confiance_nouvelle: float = 0.6  # remplace suivi.confiance_nouvelle pour ce suivi
+    garder: str = "relais"           # relais, actuel (sans relais), ou deux : une vidéo de chaque, pour choisir à l'œil
 
 
 @dataclass
@@ -162,6 +163,8 @@ def charger(chemin: str | Path) -> Config:
         raise ValueError("Chaque élément de « cible.rappels » doit être [image, x, y]")
     if config.joueur.coin not in ("bas_gauche", "bas_droite"):
         raise ValueError(f"Coin inconnu : {config.joueur.coin} (choix : bas_gauche, bas_droite)")
+    if config.relais.garder not in ("relais", "actuel", "deux"):
+        raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux)")
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:
         raise ValueError("La largeur et la hauteur du rendu doivent être paires (codec H.264)")
     return config
