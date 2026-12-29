@@ -35,4 +35,6 @@ Ces chiffres ne prouvent rien, pour trois raisons :
 
 **La décision.** La nouvelle version est adoptée au rugby si, en moyenne sur les dix passages, les images justes montent d'au moins 2 points sans hausse des images ailleurs. Sinon, le programme actuel reste. Le résultat est publié dans les deux cas. Les 47 % du test final restent le score officiel du rugby.
 
-**Liste, dans l'ordre.** Oyonnax – Bourg-en-Bresse 2018-2019 ; Maroochydore try at Uni ; Uni – Caloundra, 26 avril 2014 ; Uruguay – Russie 2015 (Try) ; Uruguay – Chili 2016 (vidéo 1) ; puis Challenger de Montevideo 2024 : hommes samedi V1, V4, V5, V6, hommes dimanche V3, V5, V7, femmes samedi V1, V3, femmes dimanche V1.
+**Liste, dans l'ordre.** Oyonnax – Bourg-en-Bresse 2018-2019 ; Maroochydore try at Uni ; Uni – Caloundra, 26 avril 2014 ; Uruguay – Chili 2016 (vidéo 1) ; puis Challenger de Montevideo 2024 : hommes samedi V1, V4, V5, V6, hommes dimanche V3, V5, V7, femmes samedi V1, V3 ; puis Punta del Este 2019 : n° 19, 22, 23, 24.
+
+**Liste corrigée le 29 décembre 2026**, avant d'avoir reçu ou ouvert une seule de ces vidéos. Deux vidéos de la première version avaient déjà servi : Uruguay – Russie 2015 (test final) et Montevideo 2024, femmes dimanche V1 (banc). Elles sont retirées. Les quatre de Punta del Este 2019 les remplacent. Montevideo 2024 et Punta del Este 2019 ont déjà fourni des extraits de réglage : ces matchs seraient nouveaux, mais pas les tournois. Chaque vidéo sera comparée aux matchs déjà utilisés avant d'être retenue.
