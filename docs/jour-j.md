@@ -2,7 +2,7 @@
 
 Les vidéos arrivent 48 heures avant la date limite (18 janvier 2027, minuit). Objectif : tout est prêt le 17 janvier au soir. Ces étapes ont été répétées le 27 décembre 2026 avec quatre vidéos de remplacement.
 
-**Ne changez aucun réglage de suivi.** Le programme est figé, et ses scores ont été mesurés ainsi. Seuls changent la vidéo, le joueur, les seconds clics, le choix entre les deux vidéos de rugby et les textes affichés.
+**Ne changez aucun réglage de suivi.** Le programme est figé, et ses scores ont été mesurés ainsi. Seuls changent la vidéo, le joueur, les seconds clics, le choix entre les deux vidéos au basketball et au rugby et les textes affichés.
 
 ## Avant l'arrivée des vidéos
 
@@ -42,6 +42,7 @@ Compter environ une heure et quart sans carte graphique pour quatre extraits de 
 ## 4. Regarder et corriger
 
 - [ ] Regarder chaque `sorties/rendu/<sport>/joueur_isole.mp4` en entier, à côté de la vidéo d'origine. Est-ce toujours le même joueur ?
+- [ ] **Au basketball, il y a deux vidéos à comparer** : `sorties/rendu/basketball/actuel/joueur_isole.mp4` et `sorties/rendu/basketball/coupe/joueur_isole.mp4`. `coupe` garde plus souvent le bon joueur, mais montre aussi un peu plus souvent quelqu'un d'autre : surveiller surtout les moments qui suivent un contact. Noter celle qui reste le plus longtemps sur le bon joueur ; à égalité, prendre `actuel`. Écrire ce choix dans `configs/rendu/basketball.yaml`, à la ligne `garder` (`actuel` ou `coupe`), puis relancer le basketball seul. La vidéo à rendre est alors `sorties/rendu/basketball/joueur_isole.mp4`. Tant que le choix n'est pas fait, l'étape 5 refuse le basketball.
 - [ ] **Au rugby, il y a deux vidéos à comparer** : `sorties/rendu/rugby/actuel/joueur_isole.mp4` et `sorties/rendu/rugby/relais/joueur_isole.mp4`. Noter celle qui reste le plus longtemps sur le bon joueur ; à égalité, prendre `actuel`. Écrire ce choix dans `configs/rendu/rugby.yaml`, à la ligne `garder` (`actuel` ou `relais`), puis relancer le rugby seul (commande plus bas, une à trois minutes). La vidéo à rendre est alors `sorties/rendu/rugby/joueur_isole.mp4`. Tant que le choix n'est pas fait, l'étape 5 refuse le rugby.
 - [ ] **Au rugby, regarder d'abord les moments à vérifier** dans la vidéo `actuel`. Le programme les affiche à la fin et les garde dans `sorties/rendu/rugby/a_verifier.txt`. À ces moments, un autre suivi montre un autre endroit : au moins un des deux se trompe, et rien ne dit lequel. La liste ne remplace pas la vidéo entière : elle manque les moments où tous les suivis se trompent ensemble.
 - [ ] S'il est perdu alors qu'il est à l'image, ou si la vidéo passe sur un autre joueur : ajouter un second clic. Regarder le moment où il réapparaît, par exemple 8,5 secondes, lire le numéro de l'image et le point, puis écrire `rappels: [[image, x, y]]` :
@@ -70,7 +71,7 @@ Compter environ une heure et quart sans carte graphique pour quatre extraits de 
 
 - [ ] `README.md` : retirer la phrase « Les vidéos officielles ne sont pas encore arrivées » et corriger « État du projet ».
 - [ ] `livrables/LISEZMOI.md` : retirer la même phrase.
-- [ ] `docs/rapport.md` : changer la date en haut, et ajouter une partie « Les quatre vidéos officielles ». Pour chaque sport : le joueur choisi, le nombre de seconds clics, la part des images où il est suivi (dernières lignes du calcul), ce qui a marché, ce qui a échoué. Au rugby, dire que la vidéo a été choisie à l'œil entre deux suivis, et laquelle. Le dire quand le programme se trompe : l'analyse critique vaut 4 points.
+- [ ] `docs/rapport.md` : changer la date en haut, et ajouter une partie « Les quatre vidéos officielles ». Pour chaque sport : le joueur choisi, le nombre de seconds clics, la part des images où il est suivi (dernières lignes du calcul), ce qui a marché, ce qui a échoué. Au basketball et au rugby, dire que la vidéo a été choisie à l'œil entre deux suivis, et laquelle. Le dire quand le programme se trompe : l'analyse critique vaut 4 points.
 - [ ] Pitch et fiche du jury : ajouter ces mêmes résultats.
 
 ## 7. Contrôler comme le correcteur, puis déposer

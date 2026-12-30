@@ -130,3 +130,28 @@ def test_d_autres_poids_sous_le_meme_nom_refont_la_detection(tmp_path, monkeypat
     cle = detection._cle(video, config.Detection(poids=str(poids)))
     poids.write_bytes(b"nouveau")
     assert detection._cle(video, config.Detection(poids=str(poids))) != cle
+
+
+def _ecrire(tmp_path, arbitre):
+    chemin = tmp_path / "c.yaml"
+    chemin.write_text(f"video: v.mp4\nsortie: {tmp_path / 'basketball'}\narbitre: {arbitre}\n", encoding="utf-8")
+    return config.charger(chemin)
+
+
+def test_deux_cree_une_video_avec_et_sans_coupe(tmp_path, monkeypatch):
+    faits = []
+    monkeypatch.setattr(programme, "_isoler", lambda r, dossier: faits.append((dossier.name, r.arbitre.coupe_contact, r.arbitre.continuite)))
+    ancienne = tmp_path / "basketball" / "joueur_isole.mp4"
+    ancienne.parent.mkdir()
+    ancienne.touch()
+    programme.lancer(_ecrire(tmp_path, "{coupe_contact: 0.3, continuite: 0.06, garder: deux}"))
+    assert faits == [("actuel", 0.0, 0.0), ("coupe", 0.3, 0.06)]
+    assert not ancienne.exists()  # rien à rendre tant que le choix n'est pas fait
+
+
+def test_le_choix_garde_ou_retire_la_coupe(tmp_path):
+    assert _ecrire(tmp_path, "{coupe_contact: 0.3, continuite: 0.06, garder: coupe}").arbitre.coupe_contact == 0.3
+    actuel = _ecrire(tmp_path, "{coupe_contact: 0.3, continuite: 0.06, garder: actuel}").arbitre
+    assert (actuel.coupe_contact, actuel.continuite) == (0.0, 0.0)
+    with pytest.raises(ValueError, match="demande arbitre.coupe_contact"):
+        _ecrire(tmp_path, "{garder: deux}")
