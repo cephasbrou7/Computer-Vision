@@ -43,6 +43,7 @@ Compter environ une heure et quart sans carte graphique pour quatre extraits de 
 
 - [ ] Regarder chaque `sorties/rendu/<sport>/joueur_isole.mp4` en entier, à côté de la vidéo d'origine. Est-ce toujours le même joueur ?
 - [ ] **Au rugby, il y a deux vidéos à comparer** : `sorties/rendu/rugby/actuel/joueur_isole.mp4` et `sorties/rendu/rugby/relais/joueur_isole.mp4`. Noter celle qui reste le plus longtemps sur le bon joueur ; à égalité, prendre `actuel`. Écrire ce choix dans `configs/rendu/rugby.yaml`, à la ligne `garder` (`actuel` ou `relais`), puis relancer le rugby seul (commande plus bas, une à trois minutes). La vidéo à rendre est alors `sorties/rendu/rugby/joueur_isole.mp4`. Tant que le choix n'est pas fait, l'étape 5 refuse le rugby.
+- [ ] **Au rugby, regarder d'abord les moments à vérifier** dans la vidéo `actuel`. Le programme les affiche à la fin et les garde dans `sorties/rendu/rugby/a_verifier.txt`. À ces moments, un autre suivi montre un autre endroit : au moins un des deux se trompe, et rien ne dit lequel. La liste ne remplace pas la vidéo entière : elle manque les moments où tous les suivis se trompent ensemble.
 - [ ] S'il est perdu alors qu'il est à l'image, ou si la vidéo passe sur un autre joueur : ajouter un second clic. Regarder le moment où il réapparaît, par exemple 8,5 secondes, lire le numéro de l'image et le point, puis écrire `rappels: [[image, x, y]]` :
 
   ```bash

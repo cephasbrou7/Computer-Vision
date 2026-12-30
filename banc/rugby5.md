@@ -69,3 +69,20 @@ Chiffres en %. « Ailleurs » : images où le programme montre un autre endroit 
 - La mesure ne dit pas si cette baisse vient de la découpe ou du témoin, car les deux étaient allumés ensemble.
 
 Ces passages sont courts et plus faciles que ceux du test final : 92 % n'est pas un progrès sur les 47 %, qui restent le score officiel du rugby.
+
+## Ce qu'on en garde : une alarme
+
+Le suivi ne change pas, mais les deux autres suivis servent de témoins. Avec `relais.alarme: true`, le programme liste les moments où l'un d'eux montre un autre endroit que le suivi habituel (IoU sous 0,1 pendant 5 images de suite) : le suivi du détecteur entraîné, et le suivi découpé aux contacts. Une personne regarde ces moments, puis corrige avec un second clic si besoin.
+
+Sur les dix passages ci-dessus (56 joueurs) :
+
+| | Détecteur entraîné seul | Les deux témoins |
+|---|---|---|
+| Joueurs confondus pendant au moins 5 images, signalés | 3 sur 7 | 6 sur 7 |
+| Images où le programme montre un autre endroit, signalées | 212 sur 570 | 542 sur 570 |
+| Alertes | 11 | 19 |
+| dont justes / fausses / invérifiables | 4 / 2 / 5 | 8 / 3 / 8 |
+
+Seules les images où la position du joueur est connue sont comptées. « Invérifiable » : la position du joueur n'est pas connue à ce moment.
+
+**Ce n'est pas une nouvelle mesure.** L'alarme a été choisie après avoir vu ces passages, donc ces chiffres sont optimistes. Elle ne change aucun score du programme, et elle ne remplace pas de regarder la vidéo en entier : un joueur sur sept lui échappe ici.

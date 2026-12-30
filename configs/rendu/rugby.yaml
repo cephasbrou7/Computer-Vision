@@ -16,6 +16,7 @@ suivi:
 relais:
   poids: poids/rugby.pth   # détecteur entraîné sur le rugby, à déposer dans poids/
   garder: deux
+  alarme: true   # liste dans a_verifier.txt les moments à regarder en premier
 
 joueur:           # une information inconnue reste vide : ""
   nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette

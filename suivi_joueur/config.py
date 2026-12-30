@@ -74,6 +74,7 @@ class Relais:
     # relais, actuel (sans relais), deux : une vidéo de chaque, pour choisir à l'œil, ou controle : le suivi habituel
     # reste seul à montrer le joueur, et écrit PERDU quand le second suivi montre nettement un autre endroit.
     garder: str = "relais"
+    alarme: bool = False  # avec relais ou deux : liste les moments où un autre suivi contredit le suivi habituel
 
 
 @dataclass

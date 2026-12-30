@@ -1,11 +1,14 @@
 """Relais entre deux suivis : qui garde la main, et quand l'autre prend la suite."""
 
+from types import SimpleNamespace
+
+import numpy as np
 import pytest
 
 from suivi_joueur import __main__ as programme
 from suivi_joueur import config
 from suivi_joueur.cible import Etat, Position
-from suivi_joueur.relais import relayer
+from suivi_joueur.relais import desaccords, relayer
 
 
 def suivi(*places):
@@ -69,3 +72,36 @@ def test_sans_le_fichier_des_poids_seule_la_version_actuelle_est_faite(tmp_path,
     programme.lancer(reglages(tmp_path, "actuel"))
     with pytest.raises(FileNotFoundError, match="absent.pth"):
         programme.lancer(reglages(tmp_path, "relais"))
+
+
+def test_l_alarme_liste_les_desaccords_durables_et_reunit_les_proches():
+    habituel = suivi(*[0] * 40)
+    temoin = suivi(*[0] * 5, *[50] * 6, *[0] * 3, *[50] * 6, *[0] * 10, *[50] * 4, *[None] * 6)
+    assert desaccords(habituel, [temoin], 10) == [(5, 20)]  # le dernier écart dure 4 images : trop court
+    assert desaccords(habituel, [habituel, habituel], 10) == []
+    assert desaccords(habituel, [habituel, temoin], 10) == [(5, 20)]  # un seul témoin suffit
+
+
+@pytest.mark.parametrize("alarme", [True, False])
+def test_l_alarme_utilise_les_deux_temoins_sans_changer_le_suivi(tmp_path, monkeypatch, alarme):
+    pistes = np.array([[i, 0, 0, 10, 20, 0.9, 0] for i in range(30)], dtype=float)
+    monkeypatch.setattr(programme.video, "infos", lambda _: SimpleNamespace(ips=10.0))
+    monkeypatch.setattr(programme, "_points", lambda _: [(0, (5, 10))])
+    faits = []
+
+    def seul(version):
+        faits.append(version.arbitre.coupe_contact)
+        if version.sortie != tmp_path:
+            return pistes.copy(), [0], suivi(*[0] * 3, *[50] * 7, *[0] * 20)  # détecteur entraîné
+        return pistes.copy(), [0], suivi(*[0] * 20, *[90 if version.arbitre.coupe_contact else 0] * 10)
+
+    monkeypatch.setattr(programme, "_suivre_seul", seul)
+    choix = reglages(tmp_path, "deux")
+    choix.relais.alarme = alarme
+    _, _, positions = programme.suivre(choix)
+    assert abscisses(positions) == [0] * 3 + [50] * 7 + [0] * 20  # le relais, comme sans alarme
+    assert faits == ([0, 0, 0.4] if alarme else [0, 0])
+    fichier = tmp_path / "a_verifier.txt"
+    assert fichier.exists() == alarme
+    if alarme:
+        assert fichier.read_text(encoding="utf-8").splitlines()[1:] == ["de 0.3 à 1.0 s", "de 2.0 à 3.0 s"]
