@@ -121,7 +121,7 @@ def _utiliser_numeros(
     if coupes:
         empreintes = apparence.empreintes(reglages.video, pistes, cache, modele)
         couleurs = maillots.par_piste(reglages.video, pistes, apparence.choisir_vues(pistes))
-    reunion = reglages.arbitre
+    reunion, origines = reglages.arbitre, {}
     if reunion.coupe_contact:
         avant = pistes
         pistes, origines = contacts.separer_aux_contacts(avant, reglages.arbitre.coupe_contact)
@@ -133,7 +133,12 @@ def _utiliser_numeros(
         couleurs = {piste: couleurs[origine] for piste, origine in origines.items() if origine in couleurs}
         lectures = numeros.renommer(lectures, avant, pistes)
         print(f"Contacts : {len(origines) - len(np.unique(avant[:, 6]))} coupes")
-    identites = arbitre.regrouper(pistes, empreintes, reunion, lectures, couleurs, _trajets(reglages, pistes),
+    trajets = _trajets(reglages, pistes)
+    if reunion.continuite:
+        # L'avantage de continuité s'ajoute à celui du trajet : les deux sont pesés ici, plus dans l'arbitre.
+        trajets = contacts.liens(origines, reunion.continuite, trajets, reunion.trajet)
+        reunion = replace(reunion, trajet=1.0)
+    identites = arbitre.regrouper(pistes, empreintes, reunion, lectures, couleurs, trajets,
                                   plans.coupures(reglages.video))
     print(f"Numéros : {time.perf_counter() - debut:.1f} s, {lues} lectures sûres, {coupes} pistes coupées")
     return pistes, identites
@@ -271,37 +276,50 @@ def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[c
         pistes, du_joueur, _nb_images(reglages), _trou_max(reglages), video.infos(reglages.video).cadre, plans.coupures(reglages.video))
 
 
+def sans_coupe(reglages: config.Config) -> config.Config:
+    """Le programme habituel : mêmes réglages, sans la coupe aux contacts."""
+    return replace(reglages, arbitre=replace(reglages.arbitre, coupe_contact=0.0, continuite=0.0, garder="coupe"))
+
+
 def lancer(reglages: config.Config) -> None:
-    """Crée la vidéo isolée et le journal, ou une version de chaque suivi si `relais.garder` vaut « deux »."""
+    """Crée la vidéo isolée et le journal, ou une vidéo par version si `relais.garder` ou `arbitre.garder` vaut « deux »."""
+    if reglages.arbitre.garder == "deux":
+        return _comparer(reglages, "arbitre.garder", {"actuel": sans_coupe(reglages),
+                                                      "coupe": replace(reglages, arbitre=replace(reglages.arbitre, garder="coupe"))})
     poids, garder = Path(reglages.relais.poids or ""), reglages.relais.garder
     if not reglages.relais.poids or garder != "deux":
         if reglages.relais.poids and garder in ("relais", "controle") and not poids.is_file():
             raise FileNotFoundError(f"{poids} manque : le relais a besoin de ce fichier")
         return _isoler(reglages, reglages.sortie)
     (reglages.sortie / ALARME).unlink(missing_ok=True)
-    # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
-    for dossier in (reglages.sortie, reglages.sortie / "actuel", reglages.sortie / "relais"):
-        for nom in FICHIERS:
-            (dossier / nom).unlink(missing_ok=True)
     versions = {"actuel": replace(reglages, relais=config.Relais()), "relais": reglages}
     if not poids.is_file():
         print(f"{poids} manque : seule la version « actuel » est calculée")
-        del versions["relais"]
-    echecs = {}
-    for nom, version in versions.items():
+        versions["relais"] = None
+    _comparer(reglages, "relais.garder", versions)
+
+
+def _comparer(reglages: config.Config, cle: str, versions: dict[str, config.Config | None]) -> None:
+    """Crée une vidéo par version, dans un sous-dossier à son nom. Une version vide n'est pas calculée."""
+    # Rien à rendre tant que le choix n'est pas fait : une ancienne vidéo ne doit pas passer pour la bonne.
+    for dossier in (reglages.sortie, *(reglages.sortie / nom for nom in versions)):
+        for nom in FICHIERS:
+            (dossier / nom).unlink(missing_ok=True)
+    echecs, essayees = {}, {nom: version for nom, version in versions.items() if version}
+    for nom, version in essayees.items():
         print(f"Version « {nom} »")
         try:
             _isoler(version, reglages.sortie / nom)
         except ValueError as erreur:  # aucun joueur sous le clic : l'autre version peut suffire
             print(f"Version « {nom} » impossible : {erreur}")
             echecs[nom] = erreur
-    if len(echecs) == len(versions):
+    if len(echecs) == len(essayees):
         raise next(iter(echecs.values()))
     if (reglages.sortie / ALARME).is_file():
         print((reglages.sortie / ALARME).read_text(encoding="utf-8").strip())
     elif reglages.relais.alarme:
         print("Alarme impossible : il faut que les deux versions trouvent le joueur")
-    print("Regardez les vidéos, écrivez la meilleure dans relais.garder (actuel ou relais), puis relancez")
+    print(f"Regardez les vidéos, écrivez la meilleure dans {cle} ({' ou '.join(versions)}), puis relancez")
 
 
 def _isoler(reglages: config.Config, dossier: Path) -> None:

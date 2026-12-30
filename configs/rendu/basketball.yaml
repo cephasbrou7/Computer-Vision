@@ -11,6 +11,13 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
+# Deux versions au basketball. « deux » crée une vidéo de chaque, dans sorties/rendu/basketball/actuel et .../coupe.
+# Regarder les deux, écrire ici la meilleure (actuel ou coupe), puis relancer. Mesure : banc/basket_hand.md
+arbitre:
+  coupe_contact: 0.3   # couper le suivi quand deux joueurs se touchent, puis réunir les morceaux qui se ressemblent
+  continuite: 0.06
+  garder: deux
+
 joueur:           # une information inconnue reste vide : ""
   nom: ""         # à remplir si le numéro est inconnu : sans nom ni numéro, pas de présentation ni d'étiquette
   numero: ""      # seulement s'il est certain, car il aide aussi à reconnaître le joueur

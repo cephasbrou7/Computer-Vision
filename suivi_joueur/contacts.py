@@ -204,6 +204,17 @@ def separer_aux_contacts(pistes: np.ndarray, seuil: float) -> tuple[np.ndarray, 
     return coupees, origines
 
 
+def liens(
+    origines: dict[int, int], continuite: float, trajets: dict[tuple[int, int], float] | None, poids: float,
+) -> dict[tuple[int, int], float]:
+    """Avantage de chaque paire de morceaux : même piste avant la coupe, et trajet vraisemblable.
+
+    Le plus souvent, le suivi ne s'est pas trompé au contact : à ressemblance égale, mieux vaut le croire.
+    """
+    return {(a, b): continuite * (origines[a] == origines[b]) + (poids * trajets[a, b] if trajets else 0.0)
+            for a in origines for b in origines if a != b}
+
+
 def _voisins(pistes: np.ndarray, debut: int, fin: int, piste: int) -> set[int]:
     """Pistes dont la boîte touche celle du joueur pendant l'épisode."""
     proches: set[int] = set()

@@ -56,7 +56,10 @@ class Arbitre:
     trajet: float = 0.0         # poids du trajet : avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré)
     meme_equipe: float = 0.65   # minimum pour croire deux pistes au même numéro ; deux adversaires peuvent le partager
     coupe_contact: float = 0.0  # IoU avec un voisin à partir duquel chaque piste est coupée avant la dernière réunion (0 = jamais)
-    apparence: Path | None = None  # poids SOLIDER ; les trois seuils ci-dessus dépendent du modèle. Vide : OSNet
+    continuite: float = 0.0     # après cette coupe, avantage donné à deux morceaux de la même piste (0 = toutes les pistes à égalité)
+    # coupe (couper si coupe_contact est donné), actuel (sans coupe), deux : une vidéo de chaque, pour choisir à l'œil
+    garder: str = "coupe"
+    apparence: Path | None = None  # poids SOLIDER ; les seuils ci-dessus dépendent du modèle. Vide : OSNet
 
 
 @dataclass
@@ -171,8 +174,18 @@ def charger(chemin: str | Path) -> Config:
         raise ValueError(f"relais.garder inconnu : {config.relais.garder} (choix : relais, actuel, deux, controle)")
     if config.arbitre.coupe_contact and not (config.arbitre.actif and config.numeros.actif):
         raise ValueError("arbitre.coupe_contact demande arbitre.actif et numeros.actif")
+    if config.arbitre.continuite and not config.arbitre.coupe_contact:
+        raise ValueError("arbitre.continuite ne sert qu'avec arbitre.coupe_contact")
     if config.arbitre.coupe_contact and config.arbitre.apparence:
         raise ValueError("arbitre.coupe_contact n'est réglé que pour OSNet : laisser arbitre.apparence vide")
+    if config.arbitre.garder not in ("coupe", "actuel", "deux"):
+        raise ValueError(f"arbitre.garder inconnu : {config.arbitre.garder} (choix : coupe, actuel, deux)")
+    if config.arbitre.garder == "deux" and not config.arbitre.coupe_contact:
+        raise ValueError("arbitre.garder: deux demande arbitre.coupe_contact")
+    if config.arbitre.garder == "deux" and config.relais.poids:
+        raise ValueError("arbitre.garder: deux ne se combine pas avec le relais")
+    if config.arbitre.garder == "actuel":
+        config.arbitre.coupe_contact = config.arbitre.continuite = 0.0
     if config.rendu.largeur % 2 or config.rendu.hauteur % 2:
         raise ValueError("La largeur et la hauteur du rendu doivent être paires (codec H.264)")
     return config
