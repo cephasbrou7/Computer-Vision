@@ -32,3 +32,33 @@ Ces chiffres ne prouvent rien : ces extraits ont servi à choisir le réglage, p
 - Les 12 matchs du test final ne servent pas, et le test final n'est pas refait.
 
 **La décision, sport par sport.** La nouvelle version est adoptée si, en moyenne sur les cinq matchs, les images justes montent d'au moins 2 points sans hausse des images ailleurs. Sinon, le programme actuel reste pour ce sport. Le résultat est publié dans les deux cas. Le score officiel reste celui du test final. Football et rugby ne changent pas.
+
+## Le résultat
+
+Mesuré une seule fois, le 30 décembre 2026 : dix passages, 101 joueurs. Les [annotations](basket_hand/annotations/LISEZMOI.md) ont été publiées avant le calcul, dans le commit e196b4f. Les vingt calculs sont allés au bout du premier coup. Une séquence de basketball a été remplacée et deux vidéos de handball écartées : les raisons sont dans le même dossier.
+
+| Basketball | Joueurs | Actuel : juste / ailleurs | Coupe : juste / ailleurs |
+|---|---|---|---|
+| `b_42Vr` | 10 | 51,2 / 4,2 | 70,5 / 15,2 |
+| `b_6OLC` | 8 | 79,5 / 9,6 | 82,6 / 9,2 |
+| `b_6oTx` | 8 | 83,8 / 0,6 | 93,1 / 5,0 |
+| `b_7FTs` | 9 | 83,3 / 8,4 | 88,5 / 7,7 |
+| `b_82W4` | 9 | 68,3 / 10,4 | 85,4 / 7,5 |
+| **Moyenne** | **44** | **73,2 / 6,6** | **84,0 / 8,9** |
+
+| Handball | Joueurs | Actuel : juste / ailleurs | Coupe : juste / ailleurs |
+|---|---|---|---|
+| `h_1060` | 11 | 89,9 / 8,2 | 89,9 / 8,2 |
+| `h_38c6` | 11 | 81,4 / 4,5 | 81,4 / 5,0 |
+| `h_3b59` | 11 | 71,6 / 2,8 | 79,9 / 3,3 |
+| `h_4226` | 13 | 79,7 / 0,1 | 78,0 / 0,1 |
+| `h_692f` | 11 | 72,7 / 2,3 | 67,7 / 3,0 |
+| **Moyenne** | **57** | **79,0 / 3,6** | **79,4 / 3,9** |
+
+Chiffres en %. Pour refaire ces tableaux : `python banc/basket_hand/mesurer.py bilan`.
+
+**Handball : la nouvelle version n'est pas adoptée.** Le gain est de 0,3 point (intervalle à 95 % : −2,9 à +4,7). Quatre joueurs gagnent plus de 10 points, trois en perdent plus de 10.
+
+**Basketball : la règle n'est pas remplie, malgré un gain net.** Les images justes montent de 10,8 points (intervalle à 95 % : +5,2 à +16,4), dans les cinq matchs. Douze joueurs gagnent plus de 10 points, aucun n'en perd plus de 10. Mais les images ailleurs montent de 6,6 à 8,9 %, et la règle refusait toute hausse. Le programme garde donc son comportement. `arbitre.coupe_contact` et `arbitre.continuite` restent des options, éteintes par défaut.
+
+**D'où vient la hausse des images ailleurs au basketball.** Surtout de trois joueurs que le programme actuel perd déjà : deux dans `b_42Vr` (4 % et 0 % d'images justes dans les deux versions), un dans `b_6oTx` (37 %, puis 55 %). Au lieu d'écrire `PERDU`, la nouvelle version montre quelqu'un d'autre. Dans les trois autres matchs, les images ailleurs baissent. Cette lecture est faite après la mesure : elle ne change pas la décision.
