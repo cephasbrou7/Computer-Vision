@@ -57,7 +57,7 @@ Pour traiter d'autres vidéos, comme les vidéos officielles :
    docker compose up rendu
    ```
 
-   Au basketball et au rugby, le programme crée deux vidéos. Au basketball (`actuel` et `coupe`), écrivez la meilleure dans `configs/rendu/basketball.yaml` (`arbitre.garder`), puis relancez ce sport. Au rugby (`actuel` et `relais`), écrivez-la dans `configs/rendu/rugby.yaml` (`relais.garder`). `relais` demande le fichier `poids/rugby.pth`, absent du dépôt.
+   Au basketball et au rugby, le programme crée deux vidéos. Au basketball (`coupe`, la version du programme, et `actuel`, l'ancienne), écrivez la meilleure dans `configs/rendu/basketball.yaml` (`arbitre.garder`), puis relancez ce sport. Au rugby (`actuel` et `relais`), écrivez-la dans `configs/rendu/rugby.yaml` (`relais.garder`). `relais` demande le fichier `poids/rugby.pth`, absent du dépôt.
 4. Remplissez `livrables/`, le seul dossier de résultats gardé par Git, avec les vidéos, les journaux et une page qui les présente (environ 2 minutes par sport sans GPU) :
 
    ```bash
@@ -370,7 +370,7 @@ Couper une piste quand son apparence change brusquement a été essayé pour ce 
 
 ## Banc de mesure
 
-Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 80 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Sur 40 matchs neufs et 284 joueurs, il obtient 83 % en moyenne : environ 86 % au football et au handball, 74 % au basketball et 84 % au rugby. Au rugby, seuls comptent les 31 matchs d'au moins cinq joueurs notés, une règle fixée après les mesures : sans elle, le score est de 80 %. La plupart de ces passages sont courts ; sur les plus longs, il est de 68 % ([détail](banc/rugby_ensemble.md)). Au rugby, un second clic sur le joueur perdu, nécessaire pour un joueur sur quatre, porte le score de 72 à 92 % sur quatorze autres matchs ([estimation](banc/rugby2/RESULTAT.md)). Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
+Vingt-trois passages réservés, dans quatre sports, servent à décider si une nouvelle version est meilleure que l'ancienne. La version actuelle suit le bon joueur dans 83 % des images au football (treize passages), 80 % au handball, 81 % au basketball et 84 % au rugby, soit 82 % en moyenne. Sur 40 matchs neufs et 284 joueurs, il obtient 83 % en moyenne : environ 86 % au football et au handball, 74 % au basketball et 84 % au rugby. Au rugby, seuls comptent les 31 matchs d'au moins cinq joueurs notés, une règle fixée après les mesures : sans elle, le score est de 80 %. La plupart de ces passages sont courts ; sur les plus longs, il est de 68 % ([détail](banc/rugby_ensemble.md)). Au rugby, un second clic sur le joueur perdu, nécessaire pour un joueur sur quatre, porte le score de 72 à 92 % sur quatorze autres matchs ([estimation](banc/rugby2/RESULTAT.md)). Ces scores du basketball sont ceux de l'ancienne version : depuis, le programme coupe le suivi à chaque contact entre deux joueurs, et passe de 77 à 84 % d'images justes sur douze autres matchs neufs ([mesure](banc/basket_nba.md)). Au rugby et au handball, les moments les plus confus ne sont pas comptés : ces scores ne se comparent pas d'un sport à l'autre. Méthode, limites et commandes : [banc/LISEZMOI.md](banc/LISEZMOI.md).
 
 ## Refaire une mesure
 

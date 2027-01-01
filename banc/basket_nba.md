@@ -26,3 +26,34 @@ Ces chiffres ne prouvent rien : ces extraits ont servi à choisir. Une centaine 
 - Les 12 matchs du test final ne servent pas, et le test final n'est pas refait.
 
 **La décision.** La version prudente est adoptée pour le basketball si, en moyenne sur les matchs, les images justes montent d'au moins 2 points par rapport au programme actuel, sans hausse des images ailleurs. Sinon, le programme actuel reste. La version coupe est mesurée pour comparer, elle ne peut pas être adoptée. Le résultat est publié dans tous les cas. Le score officiel reste celui du test final. Football, handball et rugby ne changent pas.
+
+## Le résultat
+
+Mesuré une seule fois, le 1er janvier 2027 : douze matchs, 99 joueurs. Les [annotations](basket_nba/annotations/LISEZMOI.md) ont été publiées avant le calcul, dans le commit 35ffecb. Les calculs sont allés au bout du premier coup. Aucun match n'a été remplacé. Les extraits écartés sont dans le même dossier.
+
+| Match | Joueurs | Actuel : juste / ailleurs | Coupe : juste / ailleurs | Coupe prudente : juste / ailleurs |
+|---|---|---|---|---|
+| `n_0002` | 8 | 67,0 / 11,3 | 74,9 / 11,3 | 72,4 / 11,3 |
+| `n_0085` | 6 | 70,9 / 12,9 | 82,0 / 12,0 | 82,0 / 12,0 |
+| `n_0146` | 10 | 94,4 / 0,0 | 94,9 / 1,9 | 94,9 / 1,9 |
+| `n_0159` | 10 | 70,4 / 14,2 | 70,5 / 20,5 | 70,5 / 20,5 |
+| `n_0189` | 6 | 72,2 / 8,5 | 83,3 / 8,0 | 83,3 / 8,0 |
+| `n_0193` | 9 | 90,9 / 0,0 | 99,9 / 0,0 | 99,9 / 0,0 |
+| `n_0215` | 7 | 83,2 / 0,0 | 92,2 / 0,5 | 92,2 / 0,4 |
+| `n_0222` | 7 | 99,2 / 0,0 | 99,2 / 0,0 | 99,2 / 0,0 |
+| `n_0227` | 9 | 84,5 / 5,7 | 84,5 / 5,7 | 84,5 / 5,7 |
+| `n_0235` | 9 | 40,8 / 26,7 | 54,8 / 23,3 | 54,8 / 23,3 |
+| `n_0236` | 8 | 78,5 / 3,1 | 86,9 / 1,5 | 86,9 / 0,0 |
+| `n_0268` | 10 | 77,3 / 6,2 | 86,5 / 4,9 | 86,4 / 1,9 |
+| **Moyenne** | **99** | **77,4 / 7,4** | **84,1 / 7,5** | **83,9 / 7,1** |
+
+Chiffres en %. Pour refaire ce tableau : `python banc/basket_nba/mesurer.py bilan`.
+
+**La règle est remplie : la version prudente est adoptée au basketball.** Les images justes montent de 6,5 points (intervalle à 95 % : +3,6 à +9,1) et aucun match ne recule. Dix-sept joueurs gagnent plus de 10 points, aucun n'en perd plus de 10.
+
+**Ce que ce résultat ne dit pas.**
+
+- Les images ailleurs baissent de 0,3 point, mais l'intervalle va de −1,7 à +1,3 : on peut dire qu'elles ne montent pas nettement, pas qu'elles baissent.
+- L'abstention change peu de chose ici. La version coupe, sans elle, fait presque pareil (84,1 / 7,5). Sur les extraits de réglage, l'abstention retirait 3 points d'images ailleurs ; ici, 0,4. Le gain vient surtout de la coupe aux contacts.
+- Deux matchs restent difficiles : `n_0159` passe de 14 à 20 % d'images ailleurs, et `n_0235` n'atteint que 55 % d'images justes.
+- Ces extraits durent 9 à 13 secondes. Les chiffres ne se comparent pas directement à ceux du test final (74,4 %), mesurés sur d'autres matchs avec l'ancienne version.

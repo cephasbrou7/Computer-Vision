@@ -1,0 +1,10 @@
+passage,sport,statut,joueur,images,correctes,ailleurs,transferts,duree,erreur
+n_0235,basketball,nouveau,1,317,183,0,0,396,
+n_0235,basketball,nouveau,2,365,183,119,2,396,
+n_0235,basketball,nouveau,3,353,0,321,6,396,
+n_0235,basketball,nouveau,4,369,0,352,1,396,
+n_0235,basketball,nouveau,5,313,94,160,1,396,
+n_0235,basketball,nouveau,6,292,119,0,2,396,
+n_0235,basketball,nouveau,7,346,340,0,1,396,
+n_0235,basketball,nouveau,8,378,342,0,0,396,
+n_0235,basketball,nouveau,9,302,0,0,0,396,"Aucun joueur près du point (524.85, 215.4) sur l'image 0"
