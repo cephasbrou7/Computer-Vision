@@ -10,6 +10,12 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
+# Adopté le 1er janvier 2027 après une mesure sur douze matchs neufs : banc/basket_nba.md
+arbitre:
+  coupe_contact: 0.3      # couper le suivi quand deux joueurs se touchent, puis réunir les morceaux qui se ressemblent
+  continuite: 0.06        # petit avantage aux morceaux d'une même piste
+  ecart_morceaux: 0.015   # en cas de doute entre deux joueurs, écrire PERDU au lieu de choisir au hasard
+
 joueur:
   numero: 1
   equipe: Équipe blanche

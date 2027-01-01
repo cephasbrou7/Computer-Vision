@@ -11,11 +11,12 @@ cible:
 suivi:
   confiance_forte: 0.3   # les joueurs se chevauchent souvent : le détecteur est moins sûr de lui
 
-# Deux versions au basketball. « deux » crée une vidéo de chaque, dans sorties/rendu/basketball/actuel et .../coupe.
-# Regarder les deux, écrire ici la meilleure (actuel ou coupe), puis relancer. Mesure : banc/basket_hand.md
+# « deux » crée deux vidéos : .../coupe, avec les réglages de configs/basketball.yaml, et .../actuel, l'ancien suivi sans coupe.
+# Regarder les deux, écrire ici la meilleure (coupe ou actuel), puis relancer. Mesure : banc/basket_nba.md
 arbitre:
-  coupe_contact: 0.3   # couper le suivi quand deux joueurs se touchent, puis réunir les morceaux qui se ressemblent
+  coupe_contact: 0.3      # couper le suivi quand deux joueurs se touchent, puis réunir les morceaux qui se ressemblent
   continuite: 0.06
+  ecart_morceaux: 0.015   # en cas de doute entre deux joueurs, écrire PERDU au lieu de choisir au hasard
   garder: deux
 
 joueur:           # une information inconnue reste vide : ""

@@ -1,13 +1,12 @@
 """Tests sur des données fabriquées : ni modèle, ni vidéo de match nécessaires."""
 
 import csv
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from suivi_joueur.__main__ import sans_coupe
 from suivi_joueur import apparence, arbitre, cible, config, contacts, evaluation, journal, maillots, rendu, stats, suivi, video
 from suivi_joueur.__main__ import executer
 from suivi_joueur.bandeau import Presentation
@@ -169,8 +168,8 @@ def test_configuration_refuse_une_cle_inconnue(tmp_path):
 def test_les_videos_officielles_gardent_les_reglages_figes(sport):
     racine = Path(__file__).resolve().parent.parent
     exemple, officielle = (config.charger(racine / dossier / f"{sport}.yaml") for dossier in ("configs", "configs/rendu"))
-    if officielle.arbitre.garder == "deux":  # deux vidéos : celle nommée « actuel » garde les réglages figés
-        officielle = sans_coupe(officielle)
+    if officielle.arbitre.garder == "deux":  # deux vidéos : celle nommée « coupe » a les réglages du programme
+        officielle = replace(officielle, arbitre=replace(officielle.arbitre, garder="coupe"))
     for section in ("detection", "suivi", "contour", "arbitre", "numeros", "rendu", "affichage"):
         assert getattr(officielle, section) == getattr(exemple, section), section
     assert officielle.sortie.name == sport  # livrables/ et la page prennent ce nom

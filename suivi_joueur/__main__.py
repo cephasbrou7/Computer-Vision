@@ -129,7 +129,7 @@ def _utiliser_numeros(
         vecteurs = apparence.de_chaque_detection(reglages.video, avant[:, :6], reglages.sortie / "empreintes_morceaux.npz")
         empreintes = {piste: vues for piste in origines
                       if len(vues := vecteurs[(pistes[:, 6] == piste) & vecteurs.any(axis=1)])}
-        reunion = replace(reunion, ressemblance=contacts.RESSEMBLANCE_MORCEAUX, ecart=0.0)
+        reunion = replace(reunion, ressemblance=contacts.RESSEMBLANCE_MORCEAUX, ecart=reunion.ecart_morceaux)
         couleurs = {piste: couleurs[origine] for piste, origine in origines.items() if origine in couleurs}
         lectures = numeros.renommer(lectures, avant, pistes)
         print(f"Contacts : {len(origines) - len(np.unique(avant[:, 6]))} coupes")
@@ -278,7 +278,7 @@ def _suivre_seul(reglages: config.Config) -> tuple[np.ndarray, list[int], list[c
 
 def sans_coupe(reglages: config.Config) -> config.Config:
     """Le programme habituel : mêmes réglages, sans la coupe aux contacts."""
-    return replace(reglages, arbitre=replace(reglages.arbitre, coupe_contact=0.0, continuite=0.0, garder="coupe"))
+    return replace(reglages, arbitre=replace(reglages.arbitre, coupe_contact=0.0, continuite=0.0, ecart_morceaux=0.0, garder="coupe"))
 
 
 def lancer(reglages: config.Config) -> None:

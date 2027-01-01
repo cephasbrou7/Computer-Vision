@@ -155,3 +155,19 @@ def test_le_choix_garde_ou_retire_la_coupe(tmp_path):
     assert (actuel.coupe_contact, actuel.continuite) == (0.0, 0.0)
     with pytest.raises(ValueError, match="demande arbitre.coupe_contact"):
         _ecrire(tmp_path, "{garder: deux}")
+
+
+def test_en_cas_de_doute_un_morceau_reste_seul():
+    """Après le contact, les deux joueurs ressemblent presque autant au premier : ne pas choisir au hasard."""
+    pistes, origines = separer_aux_contacts(croisement(), 0.4)
+    empreintes = {1: np.array([[1.0, 0.0]]), 2: np.array([[0.995, 0.1]]), 3: np.array([[0.999, 0.045]]), 4: np.array([[1.0, 0.01]])}
+    unies = liens(origines, 0.0, None, 0.0)
+    assert len(set(regrouper(pistes, empreintes, config.Arbitre(ressemblance=0.7, ecart=0.0, trajet=1.0), trajets=unies).values())) == 2
+    assert len(set(regrouper(pistes, empreintes, config.Arbitre(ressemblance=0.7, ecart=0.015, trajet=1.0), trajets=unies).values())) == 4
+
+
+def test_l_ecart_des_morceaux_demande_la_coupe(tmp_path):
+    assert _ecrire(tmp_path, "{coupe_contact: 0.3, ecart_morceaux: 0.015}").arbitre.ecart_morceaux == 0.015
+    assert _ecrire(tmp_path, "{coupe_contact: 0.3, ecart_morceaux: 0.015, garder: actuel}").arbitre.ecart_morceaux == 0.0
+    with pytest.raises(ValueError, match="ecart_morceaux"):
+        _ecrire(tmp_path, "{ecart_morceaux: 0.015}")
