@@ -35,6 +35,7 @@ arbitre:
   trajet: 0.05        # avantage donné à la piste qui reprend là où l'autre s'arrête (0 = ignoré)
   coupe_contact: 0    # 0.3 : couper le suivi à chaque contact, puis réunir les morceaux qui se ressemblent (0 = jamais)
   continuite: 0       # après cette coupe, avantage donné à deux morceaux de la même piste
+  ecart_morceaux: 0   # après cette coupe, avance exigée sur le deuxième candidat (0.015) : en cas de doute, ne montrer personne
   garder: coupe       # avec coupe_contact : coupe, actuel (sans coupe) ou deux (une vidéo de chaque, à choisir à l'œil)
 
 numeros:
