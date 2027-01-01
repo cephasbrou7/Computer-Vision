@@ -1,6 +1,6 @@
 # Rapport : suivre et isoler un joueur dans quatre sports
 
-> Version du 30 décembre 2026. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
+> Version du 1er janvier 2027. Les résultats sur les vidéos officielles seront ajoutés à leur réception. Le détail de chaque essai est dans l'[annexe](essais.md).
 
 ## 1. Le problème
 
@@ -30,6 +30,12 @@ Une règle guide nos choix : si le programme n'est pas sûr, il écrit `PERDU`. 
 | Absence de moins d'une seconde | Une piste qui recommence au même endroit est raccordée. |
 | Retour plus tardif | OSNet résume l'apparence de chaque piste, et un arbitre les compare toutes. Deux pistes visibles en même temps ne peuvent pas être le même joueur. Si un coéquipier ressemble presque autant à la cible, l'arbitre s'abstient. Au football et au handball, le trajet doit aussi être possible. |
 | Coéquipiers qui se ressemblent | PARSeq, que nous avons entraîné sur des maillots, lit les numéros. Une lecture seule est souvent fausse, donc les lectures d'une même piste votent. |
+
+Nous avons choisi les modèles de cette étape en les essayant :
+
+- **SAM 2.1, dans sa plus petite version (`tiny`).** Deux boîtes qui se superposent ne se séparent pas, deux silhouettes si. Sur 7 extraits de basketball déjà utilisés (62 joueurs), la grande version n'apporte pas de gain : 72,2 % d'images justes contre 75,6 %, pour environ 2,3 fois plus de temps sans GPU. L'écart vient surtout d'un seul extrait. Détail en [annexe](essais.md#une-version-plus-grosse-de-sam).
+- **OSNet.** Il a déjà appris à reconnaître des sportifs. Un modèle plus puissant, SOLIDER, que nous avons entraîné, obtient le même score sur 13 passages du banc (77,5 % contre 77,4 %), mais montre un autre endroit deux fois plus souvent (5,8 % des images contre 2,8 %). Détail dans le [README](../README.md#entraîner-un-meilleur-modèle-dapparence).
+- **PARSeq.** Sans entraînement, il lit mal les maillots (39 % de bonnes réponses). Après le nôtre, il atteint 88 %. Nous ne l'avons pas comparé à un autre lecteur.
 
 L'utilisateur peut donner le numéro du joueur, ou le désigner une seconde fois s'il est perdu. Ce second clic n'est utilisé dans aucun score de ce rapport.
 
@@ -177,6 +183,7 @@ Il faut donc compter 3 à 5 minutes avec un GPU pour 20 secondes de match. Chaqu
 - Au football, pour les joueurs serrés : couper une piste quand son apparence change, contrôler les échanges entre deux joueurs après un contact, ajouter la couleur du maillot au suivi ou à l'arbitre. Aucune de ces idées ne faisait mieux que les deux corrections gardées sur les matchs de réglage.
 - Au rugby, couper une piste dont le maillot change et couper plus tôt quand deux numéros sont lus : un point gagné au réglage, aucun sur quatre matchs nouveaux.
 - Au rugby, vérifier le clic avec le contour et s'en servir pour retrouver le joueur perdu dans les deux premières secondes : 3,5 points gagnés au réglage, 1,4 sur dix matchs nouveaux.
+- Au basketball, remplacer SAM 2.1 `tiny` par la version `large`, ou lui donner une mémoire qui distingue les sosies (DAM4SAM) : aucun gain sur 7 extraits déjà utilisés.
 - Couper au maillot sans regarder les voisins : le score du basketball tombait à 63,1 %.
 
 ## 8. Limites et suite
