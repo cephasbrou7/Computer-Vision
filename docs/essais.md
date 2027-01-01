@@ -162,6 +162,28 @@ Un test final sur douze matchs jamais ouverts complète ce banc : [protocole](..
 - **Lire les numéros aide dans quatre passages sur treize**, et ne fait plus baisser aucun score. Le plus gros gain est de 21 points, sur `v_BdD9xu0E2H4_c013`.
 - **`hand_tt_570-600` était le passage de handball où le programme se trompait le plus de joueur** (17 % d'images ailleurs, 7 % depuis que le contour vérifie le clic).
 
+## Une version plus grosse de SAM
+
+Le basketball perd surtout des joueurs quand ils se touchent. Nous avons donc essayé, le 31 décembre 2026, deux variantes de SAM 2.1 à la place de la version `tiny`, sans rien changer d'autre :
+
+- `large`, la plus grosse version publiée ;
+- DAM4SAM, qui garde les poids de `tiny` mais retient aussi les sosies du joueur. Nous avons réécrit cette mémoire d'après l'étude, sans reprendre le code des auteurs.
+
+L'essai porte sur un extrait par match, soit 7 extraits de basketball et 62 joueurs. Ces extraits avaient déjà servi. Entre parenthèses, la part d'images où le programme montre un autre endroit :
+
+| Extrait | Joueurs | `tiny` | DAM4SAM | `large` |
+| --- | --- | --- | --- | --- |
+| `v_00HRwkvvjtQ_c003` | 10 | 96,6 % (0,0 %) | 96,6 % (0,0 %) | 96,7 % (0,0 %) |
+| `v_4r8QL_wglzQ_c001` | 10 | 96,9 % (0,0 %) | 96,9 % (0,0 %) | 96,9 % (0,0 %) |
+| `v_5ekaksddqrc_c001` | 10 | 52,3 % (5,2 %) | 52,3 % (5,2 %) | 54,8 % (5,1 %) |
+| `v_BdD9xu0E2H4_c013` | 10 | 75,6 % (7,7 %) | 75,6 % (7,7 %) | 72,7 % (6,6 %) |
+| `v_BgwzTUxJaeU_c012` | 10 | 39,0 % (11,8 %) | 38,9 % (7,0 %) | 40,1 % (11,4 %) |
+| `v_aVfJwdQxCsU_c001` | 3 | 80,6 % (0,0 %) | 80,6 % (0,0 %) | 80,6 % (0,0 %) |
+| `v_bQNDRprvpus_c008` | 9 | 88,2 % (0,8 %) | 74,1 % (4,4 %) | 63,7 % (4,1 %) |
+| **Moyenne** | **62** | **75,6 % (3,6 %)** | **73,6 % (3,5 %)** | **72,2 % (3,9 %)** |
+
+Aucune variante n'apporte de gain, donc `tiny` reste. Nous ne concluons pas que les deux autres sont moins bonnes : sans le dernier extrait, les trois versions se valent (73,5 %, 73,5 % et 73,6 %). Sur 4 cœurs sans GPU, `large` demande environ 2,3 fois plus de temps que `tiny`. Nous n'avons essayé ni les autres sports, ni des matchs neufs.
+
 ## Temps de calcul, étape par étape
 
 Temps mesurés sur 4 cœurs de processeur, sans GPU ni autre calcul en cours, pour un seul joueur. Ils datent d'avant le 25 décembre :
